@@ -40,3 +40,12 @@ Thumbs.db
 
 # Refact / local assistant metadata
 .refact/
+
+
+
+!data/raw/.gitkeep
+!data/interim/.gitkeep
+!data/processed/.gitkeep
+!data/reference/.gitkeep
+!reports/.gitkeep
+!reports/data_validation/.gitkeep

@@ -1,0 +1,62 @@
+schema: '2.0'
+stages:
+  ingest:
+    cmd: python -m modelops.data.ingest
+    deps:
+    - path: src/modelops/data/ingest.py
+      hash: md5
+      md5: bb856e046d714bee66dadac7465a5575
+      size: 721
+    outs:
+    - path: data/raw/breast_cancer.csv
+      hash: md5
+      md5: 24d9881fad8cfb3d94f5276d372e422b
+      size: 121955
+  validate:
+    cmd: python -m modelops.data.validate
+    deps:
+    - path: data/raw/breast_cancer.csv
+      hash: md5
+      md5: 24d9881fad8cfb3d94f5276d372e422b
+      size: 121955
+    - path: src/modelops/data/schemas.py
+      hash: md5
+      md5: da2831b1928410a8e1789f2c9f96f408
+      size: 593
+    - path: src/modelops/data/validate.py
+      hash: md5
+      md5: e2db42b35134517cdbc801d8d33b98bf
+      size: 1491
+    outs:
+    - path: reports/data_validation/breast_cancer_validation.json
+      hash: md5
+      md5: 0b82b2081ab2baea8e5ccbae7931e473
+      size: 206
+  split:
+    cmd: python -m modelops.data.split
+    deps:
+    - path: data/raw/breast_cancer.csv
+      hash: md5
+      md5: 24d9881fad8cfb3d94f5276d372e422b
+      size: 121955
+    - path: reports/data_validation/breast_cancer_validation.json
+      hash: md5
+      md5: 0b82b2081ab2baea8e5ccbae7931e473
+      size: 206
+    - path: src/modelops/data/split.py
+      hash: md5
+      md5: 03828d2576a2c17f9d4ec7bbdfa7119f
+      size: 1480
+    outs:
+    - path: data/processed/test.csv
+      hash: md5
+      md5: 8aca9110f9608ceb46200c13f13279e6
+      size: 24796
+    - path: data/processed/train.csv
+      hash: md5
+      md5: 7585ae59289628e4332a1f3de8968785
+      size: 73335
+    - path: data/processed/val.csv
+      hash: md5
+      md5: fa412a6039a3fe7b1bab2040475f8d86
+      size: 24810

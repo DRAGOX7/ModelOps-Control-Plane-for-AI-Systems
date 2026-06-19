@@ -1,0 +1,27 @@
+stages:
+  ingest:
+    cmd: python -m modelops.data.ingest
+    deps:
+      - src/modelops/data/ingest.py
+    outs:
+      - data/raw/breast_cancer.csv
+
+  validate:
+    cmd: python -m modelops.data.validate
+    deps:
+      - data/raw/breast_cancer.csv
+      - src/modelops/data/validate.py
+      - src/modelops/data/schemas.py
+    outs:
+      - reports/data_validation/breast_cancer_validation.json
+
+  split:
+    cmd: python -m modelops.data.split
+    deps:
+      - data/raw/breast_cancer.csv
+      - reports/data_validation/breast_cancer_validation.json
+      - src/modelops/data/split.py
+    outs:
+      - data/processed/train.csv
+      - data/processed/val.csv
+      - data/processed/test.csv
