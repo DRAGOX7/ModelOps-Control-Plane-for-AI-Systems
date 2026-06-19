@@ -49,3 +49,10 @@ Thumbs.db
 !data/reference/.gitkeep
 !reports/.gitkeep
 !reports/data_validation/.gitkeep
+
+# Model artifacts and reports
+models/*
+reports/evaluation/*
+
+!models/.gitkeep
+!reports/evaluation/.gitkeep
