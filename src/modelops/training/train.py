@@ -8,8 +8,10 @@ import pandas as pd
 from sklearn.ensemble import RandomForestClassifier
 
 from modelops.core.config import get_settings
+from modelops.evaluation.gates import DEFAULT_CLASSIFICATION_THRESHOLDS, evaluate_metric_gates
 from modelops.evaluation.metrics import compute_binary_classification_metrics
 from modelops.evaluation.reports import write_json_report
+from modelops.registry.model_registry import register_and_promote_model
 
 TRAIN_PATH = Path("data/processed/train.csv")
 VAL_PATH = Path("data/processed/val.csv")
@@ -64,6 +66,7 @@ def build_evaluation_report(
     train_path: Path,
     val_path: Path,
     model_params: dict[str, Any],
+    gate_result: dict[str, object],
 ) -> dict[str, Any]:
     return {
         "model_name": "baseline_random_forest",
@@ -73,11 +76,13 @@ def build_evaluation_report(
         "target_column": TARGET_COLUMN,
         "model_params": model_params,
         "metrics": metrics,
+        "promotion_gate": gate_result,
     }
 
 
 def main() -> None:
     configure_mlflow_environment()
+    settings = get_settings()
 
     mlflow.set_experiment(EXPERIMENT_NAME)
 
@@ -91,16 +96,23 @@ def main() -> None:
     }
 
     with mlflow.start_run(run_name=RUN_NAME):
+        active_run = mlflow.active_run()
+
+        if active_run is None:
+            raise RuntimeError("No active MLflow run found.")
+
         model = train_baseline_model(x_train, y_train)
         predictions = pd.Series(model.predict(x_val), index=y_val.index)
 
         metrics = compute_binary_classification_metrics(y_val, predictions).to_dict()
+        gate_result = evaluate_metric_gates(metrics)
 
         report = build_evaluation_report(
             metrics=metrics,
             train_path=TRAIN_PATH,
             val_path=VAL_PATH,
             model_params=model_params,
+            gate_result=gate_result.to_dict(),
         )
         report_path = write_json_report(report, EVALUATION_REPORT_PATH)
 
@@ -110,16 +122,49 @@ def main() -> None:
         mlflow.log_param("train_path", str(TRAIN_PATH))
         mlflow.log_param("validation_path", str(VAL_PATH))
 
-        mlflow.log_metrics(metrics)
+        for metric_name, threshold in DEFAULT_CLASSIFICATION_THRESHOLDS.items():
+            mlflow.log_param(f"gate_min_{metric_name}", threshold)
 
-        mlflow.sklearn.log_model(
+        mlflow.log_metrics(metrics)
+        mlflow.set_tag("promotion_gate_passed", str(gate_result.passed).lower())
+
+        if gate_result.failures:
+            mlflow.set_tag("promotion_gate_failures", " | ".join(gate_result.failures))
+
+        model_info = mlflow.sklearn.log_model(
             sk_model=model,
             name="model",
         )
         mlflow.log_artifact(str(report_path), artifact_path="evaluation")
 
+        registered_model_version: str | None = None
+
+        if gate_result.passed:
+            registered_model_version = register_and_promote_model(
+                model_uri=model_info.model_uri,
+                registered_model_name=settings.model_name,
+                alias=settings.model_alias,
+                run_id=active_run.info.run_id,
+                metrics=metrics,
+            )
+            mlflow.set_tag("registered_model_name", settings.model_name)
+            mlflow.set_tag("registered_model_alias", settings.model_alias)
+            mlflow.set_tag("registered_model_version", registered_model_version)
+
         print("Training completed.")
         print(f"Validation metrics: {metrics}")
+        print(f"Promotion gate passed: {gate_result.passed}")
+
+        if gate_result.failures:
+            print(f"Promotion gate failures: {gate_result.failures}")
+
+        if registered_model_version is not None:
+            print(
+                f"Registered model: {settings.model_name}, "
+                f"version: {registered_model_version}, "
+                f"alias: {settings.model_alias}"
+            )
+
         print(f"Evaluation report: {report_path}")
 
 
