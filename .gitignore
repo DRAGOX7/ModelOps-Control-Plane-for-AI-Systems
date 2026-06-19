@@ -1,0 +1,42 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Environment variables
+.env
+.env.local
+
+# VS Code
+.vscode/
+!.vscode/settings.json
+
+# Data and artifacts
+data/raw/*
+data/interim/*
+data/processed/*
+data/reference/*
+models/
+artifacts/
+mlruns/
+reports/
+
+# DVC
+.dvc/tmp/
+.dvc/cache/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Refact / local assistant metadata
+.refact/
