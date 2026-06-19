@@ -11,6 +11,12 @@ class Settings(BaseSettings):
     log_level: str = "INFO"
 
     mlflow_tracking_uri: str = "http://localhost:5000"
+    mlflow_s3_endpoint_url: str = "http://localhost:9000"
+
+    aws_access_key_id: str = "modelops"
+    aws_secret_access_key: str = "modelops123"
+    aws_default_region: str = "us-east-1"
+
     model_name: str = "baseline-classifier"
     model_alias: str = "champion"
 

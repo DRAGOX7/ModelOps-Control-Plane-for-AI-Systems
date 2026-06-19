@@ -1,0 +1,76 @@
+services:
+  postgres:
+    image: postgres:16
+    container_name: modelops-postgres
+    environment:
+      POSTGRES_USER: modelops
+      POSTGRES_PASSWORD: modelops
+      POSTGRES_DB: mlflow
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U modelops -d mlflow"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  minio:
+    image: minio/minio:latest
+    container_name: modelops-minio
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: modelops
+      MINIO_ROOT_PASSWORD: modelops123
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - minio_data:/data
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  create-mlflow-bucket:
+    image: minio/mc:latest
+    container_name: modelops-create-mlflow-bucket
+    depends_on:
+      - minio
+    entrypoint: >
+      /bin/sh -c "
+      sleep 5;
+      mc alias set local http://minio:9000 modelops modelops123;
+      mc mb -p local/mlflow-artifacts;
+      mc anonymous set none local/mlflow-artifacts;
+      exit 0;
+      "
+
+  mlflow:
+    build:
+      context: .
+      dockerfile: infra/docker/mlflow.Dockerfile
+    container_name: modelops-mlflow
+    depends_on:
+      postgres:
+        condition: service_healthy
+      create-mlflow-bucket:
+        condition: service_completed_successfully
+    environment:
+      AWS_ACCESS_KEY_ID: modelops
+      AWS_SECRET_ACCESS_KEY: modelops123
+      MLFLOW_S3_ENDPOINT_URL: http://minio:9000
+    command: >
+      mlflow server
+      --backend-store-uri postgresql://modelops:modelops@postgres:5432/mlflow
+      --default-artifact-root s3://mlflow-artifacts
+      --host 0.0.0.0
+      --port 5000
+    ports:
+      - "5000:5000"
+
+volumes:
+  postgres_data:
+  minio_data:
