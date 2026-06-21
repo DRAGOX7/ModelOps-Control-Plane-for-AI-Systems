@@ -57,9 +57,20 @@ class BreastCancerPredictionRequest(BaseModel):
 
 
 class PredictionResponse(BaseModel):
+    request_id: str
     model_name: str
     model_alias: str
+    model_uri: str
     prediction: int
     prediction_label: str
     probability_class_0: float | None
     probability_class_1: float | None
+    latency_ms: float
+
+
+class PredictionSummaryResponse(BaseModel):
+    total_predictions: int
+    average_latency_ms: float | None
+    prediction_distribution: dict[str, int]
+    latest_timestamp_utc: str | None
+    model_uri: str | None

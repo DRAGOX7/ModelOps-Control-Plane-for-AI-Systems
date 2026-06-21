@@ -56,3 +56,7 @@ reports/evaluation/*
 
 !models/.gitkeep
 !reports/evaluation/.gitkeep
+
+# Inference logs
+reports/inference/*
+!reports/inference/.gitkeep

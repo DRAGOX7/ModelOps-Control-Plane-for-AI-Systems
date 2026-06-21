@@ -1,6 +1,7 @@
 from fastapi import APIRouter
 
 from modelops.core.config import get_settings
+from modelops.monitoring.summary import get_prediction_summary
 from modelops.serving.model_loader import get_champion_model_uri
 from modelops.serving.prediction import predict_breast_cancer
 from modelops.serving.schemas import (
@@ -9,6 +10,7 @@ from modelops.serving.schemas import (
     MetadataResponse,
     ModelInfoResponse,
     PredictionResponse,
+    PredictionSummaryResponse,
 )
 
 router = APIRouter()
@@ -45,3 +47,11 @@ def model_info() -> ModelInfoResponse:
 @router.post("/predict", response_model=PredictionResponse)
 def predict(request: BreastCancerPredictionRequest) -> PredictionResponse:
     return predict_breast_cancer(request)
+
+
+@router.get(
+    "/monitoring/predictions/summary",
+    response_model=PredictionSummaryResponse,
+)
+def prediction_summary() -> PredictionSummaryResponse:
+    return PredictionSummaryResponse(**get_prediction_summary())
