@@ -60,3 +60,6 @@ reports/evaluation/*
 # Inference logs
 reports/inference/*
 !reports/inference/.gitkeep
+# Drift reports
+reports/drift/*
+!reports/drift/.gitkeep

@@ -74,3 +74,22 @@ class PredictionSummaryResponse(BaseModel):
     prediction_distribution: dict[str, int]
     latest_timestamp_utc: str | None
     model_uri: str | None
+
+
+class FeatureDriftResponse(BaseModel):
+    feature: str
+    reference_mean: float
+    current_mean: float
+    relative_mean_difference: float
+    drift_detected: bool
+
+
+class DriftReportResponse(BaseModel):
+    reference_data_path: str
+    inference_record_count: int
+    checked_feature_count: int
+    drifted_feature_count: int
+    drift_detected: bool
+    relative_mean_diff_threshold: float
+    drifted_features: list[str]
+    feature_results: list[FeatureDriftResponse]

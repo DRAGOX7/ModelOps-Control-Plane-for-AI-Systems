@@ -1,11 +1,13 @@
 from fastapi import APIRouter
 
 from modelops.core.config import get_settings
+from modelops.monitoring.drift import generate_drift_report
 from modelops.monitoring.summary import get_prediction_summary
 from modelops.serving.model_loader import get_champion_model_uri
 from modelops.serving.prediction import predict_breast_cancer
 from modelops.serving.schemas import (
     BreastCancerPredictionRequest,
+    DriftReportResponse,
     HealthResponse,
     MetadataResponse,
     ModelInfoResponse,
@@ -55,3 +57,8 @@ def predict(request: BreastCancerPredictionRequest) -> PredictionResponse:
 )
 def prediction_summary() -> PredictionSummaryResponse:
     return PredictionSummaryResponse(**get_prediction_summary())
+
+
+@router.get("/monitoring/drift/report", response_model=DriftReportResponse)
+def drift_report() -> DriftReportResponse:
+    return DriftReportResponse.model_validate(generate_drift_report())
