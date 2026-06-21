@@ -38,12 +38,13 @@ services:
     image: minio/mc:latest
     container_name: modelops-create-mlflow-bucket
     depends_on:
-      - minio
+      minio:
+        condition: service_healthy
     entrypoint: >
       /bin/sh -c "
       sleep 5;
       mc alias set local http://minio:9000 modelops modelops123;
-      mc mb -p local/mlflow-artifacts;
+      mc mb -p local/mlflow-artifacts || true;
       mc anonymous set none local/mlflow-artifacts;
       exit 0;
       "
@@ -61,15 +62,52 @@ services:
     environment:
       AWS_ACCESS_KEY_ID: modelops
       AWS_SECRET_ACCESS_KEY: modelops123
+      AWS_DEFAULT_REGION: us-east-1
       MLFLOW_S3_ENDPOINT_URL: http://minio:9000
-    command: >
-      mlflow server
-      --backend-store-uri postgresql://modelops:modelops@postgres:5432/mlflow
-      --default-artifact-root s3://mlflow-artifacts
-      --host 0.0.0.0
-      --port 5000
+    command:
+      - mlflow
+      - server
+      - --backend-store-uri
+      - postgresql://modelops:modelops@postgres:5432/mlflow
+      - --default-artifact-root
+      - s3://mlflow-artifacts
+      - --host
+      - 0.0.0.0
+      - --port
+      - "5000"
+      - --allowed-hosts
+      - "mlflow,localhost,127.0.0.1,0.0.0.0,mlflow:5000,localhost:5000,127.0.0.1:5000"
     ports:
       - "5000:5000"
+
+  api:
+    build:
+      context: .
+      dockerfile: infra/docker/api.Dockerfile
+    container_name: modelops-api
+    depends_on:
+      mlflow:
+        condition: service_started
+      minio:
+        condition: service_healthy
+    environment:
+      APP_ENV: local
+      APP_HOST: 0.0.0.0
+      APP_PORT: 8000
+      LOG_LEVEL: INFO
+      MLFLOW_TRACKING_URI: http://mlflow:5000
+      MLFLOW_S3_ENDPOINT_URL: http://minio:9000
+      AWS_ACCESS_KEY_ID: modelops
+      AWS_SECRET_ACCESS_KEY: modelops123
+      AWS_DEFAULT_REGION: us-east-1
+      MODEL_NAME: baseline-classifier
+      MODEL_ALIAS: champion
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./reports:/app/reports
+      - ./data:/app/data
+    restart: unless-stopped
 
 volumes:
   postgres_data:

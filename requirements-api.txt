@@ -1,0 +1,16 @@
+fastapi
+uvicorn[standard]
+pydantic
+pydantic-settings
+python-dotenv
+
+pandas
+numpy
+scikit-learn
+
+mlflow
+boto3
+psycopg2-binary
+
+pandera
+pyarrow
