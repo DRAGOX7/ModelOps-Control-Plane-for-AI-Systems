@@ -1,0 +1,83 @@
+from __future__ import annotations
+
+from typing import Any
+
+from fastapi import HTTPException, status
+
+
+class ApiErrorCode:
+    INVALID_CSV = "INVALID_CSV"
+    BATCH_REPORT_NOT_FOUND = "BATCH_REPORT_NOT_FOUND"
+    MODEL_RELOAD_FAILED = "MODEL_RELOAD_FAILED"
+    PREDICTION_FAILED = "PREDICTION_FAILED"
+    BATCH_PREDICTION_FAILED = "BATCH_PREDICTION_FAILED"
+
+
+def build_error_detail(
+    error_code: str,
+    message: str,
+    details: dict[str, Any] | None = None,
+) -> dict[str, object]:
+    return {
+        "error_code": error_code,
+        "message": message,
+        "details": details or {},
+    }
+
+
+def api_error(
+    status_code: int,
+    error_code: str,
+    message: str,
+    details: dict[str, Any] | None = None,
+) -> HTTPException:
+    return HTTPException(
+        status_code=status_code,
+        detail=build_error_detail(
+            error_code=error_code,
+            message=message,
+            details=details,
+        ),
+    )
+
+
+def invalid_csv_error(message: str) -> HTTPException:
+    return api_error(
+        status_code=status.HTTP_400_BAD_REQUEST,
+        error_code=ApiErrorCode.INVALID_CSV,
+        message=message,
+        details={"reason": message},
+    )
+
+
+def batch_report_not_found_error(batch_id: str) -> HTTPException:
+    return api_error(
+        status_code=status.HTTP_404_NOT_FOUND,
+        error_code=ApiErrorCode.BATCH_REPORT_NOT_FOUND,
+        message=f"Batch prediction report not found: {batch_id}",
+        details={"batch_id": batch_id},
+    )
+
+
+def model_reload_failed_error(message: str) -> HTTPException:
+    return api_error(
+        status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+        error_code=ApiErrorCode.MODEL_RELOAD_FAILED,
+        message=message,
+    )
+
+
+def prediction_failed_error(message: str) -> HTTPException:
+    return api_error(
+        status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+        error_code=ApiErrorCode.PREDICTION_FAILED,
+        message=message,
+    )
+
+
+def batch_prediction_failed_error(message: str) -> HTTPException:
+    return api_error(
+        status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+        error_code=ApiErrorCode.BATCH_PREDICTION_FAILED,
+        message=message,
+    )

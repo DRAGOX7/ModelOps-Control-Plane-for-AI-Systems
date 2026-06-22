@@ -18,6 +18,12 @@ class ModelInfoResponse(BaseModel):
     model_uri: str
 
 
+class ErrorResponse(BaseModel):
+    error_code: str
+    message: str
+    details: dict[str, object] = {}
+
+
 class BreastCancerPredictionRequest(BaseModel):
     mean_radius: float = Field(alias="mean radius", ge=0)
     mean_texture: float = Field(alias="mean texture", ge=0)

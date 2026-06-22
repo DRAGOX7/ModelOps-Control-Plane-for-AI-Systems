@@ -1,6 +1,6 @@
 from typing import Annotated
 
-from fastapi import APIRouter, File, HTTPException
+from fastapi import APIRouter, File
 
 from modelops.core.config import get_settings
 from modelops.monitoring.drift import generate_drift_report
@@ -10,6 +10,13 @@ from modelops.serving.batch_prediction import (
     predict_breast_cancer_batch,
     predict_breast_cancer_batch_csv,
     read_batch_prediction_report,
+)
+from modelops.serving.errors import (
+    batch_prediction_failed_error,
+    batch_report_not_found_error,
+    invalid_csv_error,
+    model_reload_failed_error,
+    prediction_failed_error,
 )
 from modelops.serving.model_loader import get_champion_model_uri, reload_champion_model
 from modelops.serving.prediction import predict_breast_cancer
@@ -74,7 +81,11 @@ def current_model() -> CurrentModelResponse:
 @router.post("/model/reload", response_model=ModelReloadResponse)
 def reload_model() -> ModelReloadResponse:
     settings = get_settings()
-    reload_champion_model()
+
+    try:
+        reload_champion_model()
+    except Exception as exc:
+        raise model_reload_failed_error(f"Failed to reload champion model: {exc}") from exc
 
     return ModelReloadResponse(
         model_name=settings.model_name,
@@ -86,12 +97,18 @@ def reload_model() -> ModelReloadResponse:
 
 @router.post("/predict", response_model=PredictionResponse)
 def predict(request: BreastCancerPredictionRequest) -> PredictionResponse:
-    return predict_breast_cancer(request)
+    try:
+        return predict_breast_cancer(request)
+    except Exception as exc:
+        raise prediction_failed_error(f"Prediction failed: {exc}") from exc
 
 
 @router.post("/predict/batch", response_model=BatchPredictionResponse)
 def predict_batch(request: BatchPredictionRequest) -> BatchPredictionResponse:
-    return predict_breast_cancer_batch(request)
+    try:
+        return predict_breast_cancer_batch(request)
+    except Exception as exc:
+        raise batch_prediction_failed_error(f"Batch prediction failed: {exc}") from exc
 
 
 @router.post("/predict/batch/file", response_model=BatchPredictionResponse)
@@ -101,7 +118,9 @@ async def predict_batch_file(
     try:
         return predict_breast_cancer_batch_csv(file)
     except ValueError as exc:
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
+        raise invalid_csv_error(str(exc)) from exc
+    except Exception as exc:
+        raise batch_prediction_failed_error(f"Batch CSV prediction failed: {exc}") from exc
 
 
 @router.get(
@@ -116,14 +135,15 @@ def batch_prediction_history() -> BatchPredictionHistoryResponse:
     "/predict/batch/history/{batch_id}",
     response_model=BatchPredictionReportResponse,
 )
+@router.get(
+    "/predict/batch/history/{batch_id}",
+    response_model=BatchPredictionReportResponse,
+)
 def batch_prediction_report(batch_id: str) -> BatchPredictionReportResponse:
     try:
         return read_batch_prediction_report(batch_id)
     except FileNotFoundError as exc:
-        raise HTTPException(
-            status_code=404,
-            detail=f"Batch prediction report not found: {batch_id}",
-        ) from exc
+        raise batch_report_not_found_error(batch_id) from exc
 
 
 @router.get(
