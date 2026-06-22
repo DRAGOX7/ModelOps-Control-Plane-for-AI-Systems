@@ -1,9 +1,14 @@
-from fastapi import APIRouter
+from typing import Annotated
+
+from fastapi import APIRouter, File, HTTPException
 
 from modelops.core.config import get_settings
 from modelops.monitoring.drift import generate_drift_report
 from modelops.monitoring.summary import get_prediction_summary
-from modelops.serving.batch_prediction import predict_breast_cancer_batch
+from modelops.serving.batch_prediction import (
+    predict_breast_cancer_batch,
+    predict_breast_cancer_batch_csv,
+)
 from modelops.serving.model_loader import get_champion_model_uri, reload_champion_model
 from modelops.serving.prediction import predict_breast_cancer
 from modelops.serving.schemas import (
@@ -83,6 +88,16 @@ def predict(request: BreastCancerPredictionRequest) -> PredictionResponse:
 @router.post("/predict/batch", response_model=BatchPredictionResponse)
 def predict_batch(request: BatchPredictionRequest) -> BatchPredictionResponse:
     return predict_breast_cancer_batch(request)
+
+
+@router.post("/predict/batch/file", response_model=BatchPredictionResponse)
+async def predict_batch_file(
+    file: Annotated[bytes, File()],
+) -> BatchPredictionResponse:
+    try:
+        return predict_breast_cancer_batch_csv(file)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
 @router.get(

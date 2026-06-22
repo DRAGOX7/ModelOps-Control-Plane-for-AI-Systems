@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import time
 from collections import Counter
+from io import BytesIO
 from pathlib import Path
 from uuid import uuid4
 
@@ -15,6 +16,7 @@ from modelops.serving.schemas import (
     BatchPredictionItem,
     BatchPredictionRequest,
     BatchPredictionResponse,
+    BreastCancerPredictionRequest,
 )
 
 BATCH_PREDICTION_REPORT_DIR = Path("reports/batch_predictions")
@@ -22,6 +24,13 @@ BATCH_PREDICTION_REPORT_DIR = Path("reports/batch_predictions")
 
 def generate_batch_id() -> str:
     return str(uuid4())
+
+
+def get_required_feature_columns() -> list[str]:
+    return [
+        field.alias or field_name
+        for field_name, field in BreastCancerPredictionRequest.model_fields.items()
+    ]
 
 
 def write_batch_prediction_report(
@@ -35,6 +44,26 @@ def write_batch_prediction_report(
     output_path.write_text(json.dumps(report, indent=2), encoding="utf-8")
 
     return output_path
+
+
+def load_batch_features_from_csv(csv_content: bytes) -> pd.DataFrame:
+    if not csv_content:
+        raise ValueError("CSV file is empty.")
+
+    try:
+        dataframe = pd.read_csv(BytesIO(csv_content))
+    except Exception as exc:
+        raise ValueError("Unable to parse CSV file.") from exc
+
+    required_columns = get_required_feature_columns()
+    missing_columns = [column for column in required_columns if column not in dataframe.columns]
+
+    if missing_columns:
+        raise ValueError(
+            "CSV file is missing required feature columns: " + ", ".join(missing_columns)
+        )
+
+    return dataframe[required_columns]
 
 
 def predict_breast_cancer_batch(
@@ -54,7 +83,6 @@ def predict_breast_cancer_batch(
     predictions = [int(prediction) for prediction in raw_predictions]
 
     probability_rows: list[list[float | None]] = [[None, None] for _ in predictions]
-
     predict_proba = getattr(model, "predict_proba", None)
 
     if callable(predict_proba):
@@ -102,3 +130,14 @@ def predict_breast_cancer_batch(
         latency_ms=latency_ms,
         report_path=str(report_path),
     )
+
+
+def predict_breast_cancer_batch_csv(
+    csv_content: bytes,
+) -> BatchPredictionResponse:
+    features = load_batch_features_from_csv(csv_content)
+    records = features.to_dict(orient="records")
+
+    request = BatchPredictionRequest.model_validate({"records": records})
+
+    return predict_breast_cancer_batch(request)

@@ -1,7 +1,11 @@
 from pathlib import Path
 from unittest.mock import patch
 
+import pytest
+
 from modelops.serving.batch_prediction import (
+    get_required_feature_columns,
+    load_batch_features_from_csv,
     predict_breast_cancer_batch,
     write_batch_prediction_report,
 )
@@ -81,3 +85,35 @@ def test_predict_breast_cancer_batch_returns_predictions() -> None:
     assert response.predictions[1].prediction == 1
     assert response.predictions[1].prediction_label == "benign"
     assert response.prediction_distribution == {"0": 1, "1": 1}
+
+
+def test_get_required_feature_columns_returns_model_aliases() -> None:
+    required_columns = get_required_feature_columns()
+
+    assert "mean radius" in required_columns
+    assert "worst fractal dimension" in required_columns
+    assert len(required_columns) == 30
+
+
+def test_load_batch_features_from_csv_reads_required_columns() -> None:
+    columns = list(VALID_RECORD.keys())
+    values = [str(VALID_RECORD[column]) for column in columns]
+
+    csv_content = (",".join(columns) + "\n" + ",".join(values) + "\n").encode("utf-8")
+
+    dataframe = load_batch_features_from_csv(csv_content)
+
+    assert list(dataframe.columns) == columns
+    assert len(dataframe) == 1
+
+
+def test_load_batch_features_from_csv_rejects_missing_columns() -> None:
+    csv_content = b"mean radius,mean texture\n17.99,10.38\n"
+
+    with pytest.raises(ValueError, match="missing required feature columns"):
+        load_batch_features_from_csv(csv_content)
+
+
+def test_load_batch_features_from_csv_rejects_empty_file() -> None:
+    with pytest.raises(ValueError, match="CSV file is empty"):
+        load_batch_features_from_csv(b"")
