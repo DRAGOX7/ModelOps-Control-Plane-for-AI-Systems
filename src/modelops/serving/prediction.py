@@ -1,16 +1,37 @@
+from __future__ import annotations
+
 import time
+from typing import Any
 
 import pandas as pd
 
 from modelops.core.config import get_settings
-from modelops.monitoring.prediction_logger import generate_request_id, write_prediction_log
+from modelops.monitoring.prediction_logger import (
+    generate_request_id,
+    write_prediction_log,
+)
+from modelops.serving.logging import log_event
 from modelops.serving.model_loader import get_champion_model_uri, load_champion_model
-from modelops.serving.schemas import BreastCancerPredictionRequest, PredictionResponse
+from modelops.serving.schemas import (
+    BreastCancerPredictionRequest,
+    PredictionResponse,
+)
 
-CLASS_LABELS: dict[int, str] = {
+CLASS_LABELS = {
     0: "malignant",
     1: "benign",
 }
+
+
+def _extract_probabilities(model: Any, features: pd.DataFrame) -> tuple[float | None, float | None]:
+    predict_proba = getattr(model, "predict_proba", None)
+
+    if not callable(predict_proba):
+        return None, None
+
+    probabilities = predict_proba(features)[0]
+
+    return float(probabilities[0]), float(probabilities[1])
 
 
 def predict_breast_cancer(
@@ -25,18 +46,14 @@ def predict_breast_cancer(
 
     features = pd.DataFrame([request.to_feature_dict()])
 
-    raw_prediction = model.predict(features)
-    prediction = int(raw_prediction[0])
+    raw_prediction = model.predict(features)[0]
+    prediction = int(raw_prediction)
+    prediction_label = CLASS_LABELS.get(prediction, "unknown")
 
-    probability_class_0: float | None = None
-    probability_class_1: float | None = None
-
-    predict_proba = getattr(model, "predict_proba", None)
-
-    if callable(predict_proba):
-        probabilities = predict_proba(features)
-        probability_class_0 = float(probabilities[0][0])
-        probability_class_1 = float(probabilities[0][1])
+    probability_class_0, probability_class_1 = _extract_probabilities(
+        model,
+        features,
+    )
 
     latency_ms = (time.perf_counter() - start_time) * 1000
 
@@ -46,7 +63,7 @@ def predict_breast_cancer(
         model_alias=settings.model_alias,
         model_uri=model_uri,
         prediction=prediction,
-        prediction_label=CLASS_LABELS.get(prediction, "unknown"),
+        prediction_label=prediction_label,
         probability_class_0=probability_class_0,
         probability_class_1=probability_class_1,
         latency_ms=latency_ms,
@@ -54,17 +71,28 @@ def predict_breast_cancer(
 
     write_prediction_log(
         {
-            "request_id": response.request_id,
-            "model_name": response.model_name,
-            "model_alias": response.model_alias,
-            "model_uri": response.model_uri,
-            "prediction": response.prediction,
-            "prediction_label": response.prediction_label,
-            "probability_class_0": response.probability_class_0,
-            "probability_class_1": response.probability_class_1,
-            "latency_ms": response.latency_ms,
+            "request_id": request_id,
+            "model_name": settings.model_name,
+            "model_alias": settings.model_alias,
+            "model_uri": model_uri,
             "features": request.to_feature_dict(),
+            "prediction": prediction,
+            "prediction_label": prediction_label,
+            "probability_class_0": probability_class_0,
+            "probability_class_1": probability_class_1,
+            "latency_ms": latency_ms,
         }
+    )
+
+    log_event(
+        "prediction_completed",
+        request_id=request_id,
+        model_name=settings.model_name,
+        model_alias=settings.model_alias,
+        model_uri=model_uri,
+        prediction=prediction,
+        prediction_label=prediction_label,
+        latency_ms=latency_ms,
     )
 
     return response

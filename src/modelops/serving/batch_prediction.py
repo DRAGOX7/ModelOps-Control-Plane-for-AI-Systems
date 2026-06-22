@@ -10,6 +10,7 @@ from uuid import uuid4
 import pandas as pd
 
 from modelops.core.config import get_settings
+from modelops.serving.logging import log_event
 from modelops.serving.model_loader import get_champion_model_uri, load_champion_model
 from modelops.serving.prediction import CLASS_LABELS
 from modelops.serving.schemas import (
@@ -121,6 +122,18 @@ def predict_breast_cancer_batch(
     }
 
     report_path = write_batch_prediction_report(report)
+
+    log_event(
+        "batch_prediction_completed",
+        batch_id=batch_id,
+        model_name=settings.model_name,
+        model_alias=settings.model_alias,
+        model_uri=model_uri,
+        row_count=len(prediction_items),
+        prediction_distribution=prediction_distribution,
+        latency_ms=latency_ms,
+        report_path=str(report_path),
+    )
 
     return BatchPredictionResponse(
         batch_id=batch_id,

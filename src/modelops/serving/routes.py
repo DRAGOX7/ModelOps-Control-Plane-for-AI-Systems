@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 from typing import Annotated
 
 from fastapi import APIRouter, File
@@ -18,6 +20,7 @@ from modelops.serving.errors import (
     model_reload_failed_error,
     prediction_failed_error,
 )
+from modelops.serving.logging import log_event
 from modelops.serving.model_loader import get_champion_model_uri, reload_champion_model
 from modelops.serving.prediction import predict_breast_cancer
 from modelops.serving.schemas import (
@@ -87,6 +90,13 @@ def reload_model() -> ModelReloadResponse:
     except Exception as exc:
         raise model_reload_failed_error(f"Failed to reload champion model: {exc}") from exc
 
+    log_event(
+        "model_reloaded",
+        model_name=settings.model_name,
+        model_alias=settings.model_alias,
+        model_uri=get_champion_model_uri(),
+    )
+
     return ModelReloadResponse(
         model_name=settings.model_name,
         model_alias=settings.model_alias,
@@ -118,6 +128,11 @@ async def predict_batch_file(
     try:
         return predict_breast_cancer_batch_csv(file)
     except ValueError as exc:
+        log_event(
+            "invalid_csv_upload",
+            level=30,
+            reason=str(exc),
+        )
         raise invalid_csv_error(str(exc)) from exc
     except Exception as exc:
         raise batch_prediction_failed_error(f"Batch CSV prediction failed: {exc}") from exc
@@ -135,14 +150,15 @@ def batch_prediction_history() -> BatchPredictionHistoryResponse:
     "/predict/batch/history/{batch_id}",
     response_model=BatchPredictionReportResponse,
 )
-@router.get(
-    "/predict/batch/history/{batch_id}",
-    response_model=BatchPredictionReportResponse,
-)
 def batch_prediction_report(batch_id: str) -> BatchPredictionReportResponse:
     try:
         return read_batch_prediction_report(batch_id)
     except FileNotFoundError as exc:
+        log_event(
+            "batch_report_not_found",
+            level=30,
+            batch_id=batch_id,
+        )
         raise batch_report_not_found_error(batch_id) from exc
 
 
