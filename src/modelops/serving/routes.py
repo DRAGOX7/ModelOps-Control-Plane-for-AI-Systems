@@ -3,9 +3,12 @@ from fastapi import APIRouter
 from modelops.core.config import get_settings
 from modelops.monitoring.drift import generate_drift_report
 from modelops.monitoring.summary import get_prediction_summary
+from modelops.serving.batch_prediction import predict_breast_cancer_batch
 from modelops.serving.model_loader import get_champion_model_uri, reload_champion_model
 from modelops.serving.prediction import predict_breast_cancer
 from modelops.serving.schemas import (
+    BatchPredictionRequest,
+    BatchPredictionResponse,
     BreastCancerPredictionRequest,
     CurrentModelResponse,
     DriftReportResponse,
@@ -75,6 +78,11 @@ def reload_model() -> ModelReloadResponse:
 @router.post("/predict", response_model=PredictionResponse)
 def predict(request: BreastCancerPredictionRequest) -> PredictionResponse:
     return predict_breast_cancer(request)
+
+
+@router.post("/predict/batch", response_model=BatchPredictionResponse)
+def predict_batch(request: BatchPredictionRequest) -> BatchPredictionResponse:
+    return predict_breast_cancer_batch(request)
 
 
 @router.get(

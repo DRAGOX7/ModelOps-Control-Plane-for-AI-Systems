@@ -1,0 +1,83 @@
+from pathlib import Path
+from unittest.mock import patch
+
+from modelops.serving.batch_prediction import (
+    predict_breast_cancer_batch,
+    write_batch_prediction_report,
+)
+from modelops.serving.schemas import BatchPredictionRequest
+
+VALID_RECORD = {
+    "mean radius": 17.99,
+    "mean texture": 10.38,
+    "mean perimeter": 122.8,
+    "mean area": 1001.0,
+    "mean smoothness": 0.1184,
+    "mean compactness": 0.2776,
+    "mean concavity": 0.3001,
+    "mean concave points": 0.1471,
+    "mean symmetry": 0.2419,
+    "mean fractal dimension": 0.07871,
+    "radius error": 1.095,
+    "texture error": 0.9053,
+    "perimeter error": 8.589,
+    "area error": 153.4,
+    "smoothness error": 0.006399,
+    "compactness error": 0.04904,
+    "concavity error": 0.05373,
+    "concave points error": 0.01587,
+    "symmetry error": 0.03003,
+    "fractal dimension error": 0.006193,
+    "worst radius": 25.38,
+    "worst texture": 17.33,
+    "worst perimeter": 184.6,
+    "worst area": 2019.0,
+    "worst smoothness": 0.1622,
+    "worst compactness": 0.6656,
+    "worst concavity": 0.7119,
+    "worst concave points": 0.2654,
+    "worst symmetry": 0.4601,
+    "worst fractal dimension": 0.1189,
+}
+
+
+class DummyBatchModel:
+    def predict(self, features: object) -> list[int]:
+        return [0, 1]
+
+
+def test_write_batch_prediction_report_writes_json_file(tmp_path: Path) -> None:
+    report = {
+        "batch_id": "batch-1",
+        "row_count": 2,
+        "predictions": [],
+    }
+
+    output_path = write_batch_prediction_report(report, output_dir=tmp_path)
+
+    assert output_path.exists()
+    assert output_path.name == "batch-1.json"
+
+
+def test_predict_breast_cancer_batch_returns_predictions() -> None:
+    request = BatchPredictionRequest.model_validate({"records": [VALID_RECORD, VALID_RECORD]})
+
+    with (
+        patch(
+            "modelops.serving.batch_prediction.load_champion_model",
+            return_value=DummyBatchModel(),
+        ),
+        patch(
+            "modelops.serving.batch_prediction.write_batch_prediction_report",
+            return_value=Path("reports/batch_predictions/batch.json"),
+        ),
+    ):
+        response = predict_breast_cancer_batch(request)
+
+    assert response.row_count == 2
+    assert len(response.predictions) == 2
+    assert response.predictions[0].prediction == 0
+    assert response.predictions[0].prediction_label == "malignant"
+    assert response.predictions[1].prediction == 1
+    assert response.predictions[1].prediction_label == "benign"
+    assert response.prediction_distribution == {"0": 1, "1": 1}

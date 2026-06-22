@@ -63,3 +63,7 @@ reports/inference/*
 # Drift reports
 reports/drift/*
 !reports/drift/.gitkeep
+
+# Batch prediction reports
+reports/batch_predictions/*
+!reports/batch_predictions/.gitkeep

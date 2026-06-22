@@ -106,3 +106,27 @@ class ModelReloadResponse(BaseModel):
     model_alias: str
     model_uri: str
     reloaded: bool
+
+
+class BatchPredictionRequest(BaseModel):
+    records: list[BreastCancerPredictionRequest]
+
+
+class BatchPredictionItem(BaseModel):
+    row_index: int
+    prediction: int
+    prediction_label: str
+    probability_class_0: float | None
+    probability_class_1: float | None
+
+
+class BatchPredictionResponse(BaseModel):
+    batch_id: str
+    model_name: str
+    model_alias: str
+    model_uri: str
+    row_count: int
+    predictions: list[BatchPredictionItem]
+    prediction_distribution: dict[str, int]
+    latency_ms: float
+    report_path: str
