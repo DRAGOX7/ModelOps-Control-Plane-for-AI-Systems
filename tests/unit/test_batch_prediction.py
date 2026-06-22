@@ -5,8 +5,10 @@ import pytest
 
 from modelops.serving.batch_prediction import (
     get_required_feature_columns,
+    list_batch_prediction_reports,
     load_batch_features_from_csv,
     predict_breast_cancer_batch,
+    read_batch_prediction_report,
     write_batch_prediction_report,
 )
 from modelops.serving.schemas import BatchPredictionRequest
@@ -117,3 +119,76 @@ def test_load_batch_features_from_csv_rejects_missing_columns() -> None:
 def test_load_batch_features_from_csv_rejects_empty_file() -> None:
     with pytest.raises(ValueError, match="CSV file is empty"):
         load_batch_features_from_csv(b"")
+
+
+def test_list_batch_prediction_reports_returns_history(tmp_path: Path) -> None:
+    report = {
+        "batch_id": "batch-1",
+        "model_name": "baseline-classifier",
+        "model_alias": "champion",
+        "model_uri": "models:/baseline-classifier@champion",
+        "row_count": 2,
+        "predictions": [
+            {
+                "row_index": 0,
+                "prediction": 0,
+                "prediction_label": "malignant",
+                "probability_class_0": None,
+                "probability_class_1": None,
+            },
+            {
+                "row_index": 1,
+                "prediction": 1,
+                "prediction_label": "benign",
+                "probability_class_0": None,
+                "probability_class_1": None,
+            },
+        ],
+        "prediction_distribution": {"0": 1, "1": 1},
+        "latency_ms": 12.5,
+    }
+
+    write_batch_prediction_report(report, output_dir=tmp_path)
+
+    history = list_batch_prediction_reports(report_dir=tmp_path)
+
+    assert history.batch_count == 1
+    assert history.batches[0].batch_id == "batch-1"
+    assert history.batches[0].row_count == 2
+    assert history.batches[0].prediction_distribution == {"0": 1, "1": 1}
+
+
+def test_read_batch_prediction_report_returns_full_report(tmp_path: Path) -> None:
+    report = {
+        "batch_id": "batch-1",
+        "model_name": "baseline-classifier",
+        "model_alias": "champion",
+        "model_uri": "models:/baseline-classifier@champion",
+        "row_count": 1,
+        "predictions": [
+            {
+                "row_index": 0,
+                "prediction": 0,
+                "prediction_label": "malignant",
+                "probability_class_0": None,
+                "probability_class_1": None,
+            }
+        ],
+        "prediction_distribution": {"0": 1},
+        "latency_ms": 10.0,
+    }
+
+    write_batch_prediction_report(report, output_dir=tmp_path)
+
+    batch_report = read_batch_prediction_report("batch-1", report_dir=tmp_path)
+
+    assert batch_report.batch_id == "batch-1"
+    assert batch_report.row_count == 1
+    assert batch_report.predictions[0].prediction_label == "malignant"
+
+
+def test_read_batch_prediction_report_raises_for_missing_report(
+    tmp_path: Path,
+) -> None:
+    with pytest.raises(FileNotFoundError, match="Batch prediction report not found"):
+        read_batch_prediction_report("missing-batch", report_dir=tmp_path)

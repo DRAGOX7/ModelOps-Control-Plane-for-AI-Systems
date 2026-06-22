@@ -6,12 +6,16 @@ from modelops.core.config import get_settings
 from modelops.monitoring.drift import generate_drift_report
 from modelops.monitoring.summary import get_prediction_summary
 from modelops.serving.batch_prediction import (
+    list_batch_prediction_reports,
     predict_breast_cancer_batch,
     predict_breast_cancer_batch_csv,
+    read_batch_prediction_report,
 )
 from modelops.serving.model_loader import get_champion_model_uri, reload_champion_model
 from modelops.serving.prediction import predict_breast_cancer
 from modelops.serving.schemas import (
+    BatchPredictionHistoryResponse,
+    BatchPredictionReportResponse,
     BatchPredictionRequest,
     BatchPredictionResponse,
     BreastCancerPredictionRequest,
@@ -98,6 +102,28 @@ async def predict_batch_file(
         return predict_breast_cancer_batch_csv(file)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.get(
+    "/predict/batch/history",
+    response_model=BatchPredictionHistoryResponse,
+)
+def batch_prediction_history() -> BatchPredictionHistoryResponse:
+    return list_batch_prediction_reports()
+
+
+@router.get(
+    "/predict/batch/history/{batch_id}",
+    response_model=BatchPredictionReportResponse,
+)
+def batch_prediction_report(batch_id: str) -> BatchPredictionReportResponse:
+    try:
+        return read_batch_prediction_report(batch_id)
+    except FileNotFoundError as exc:
+        raise HTTPException(
+            status_code=404,
+            detail=f"Batch prediction report not found: {batch_id}",
+        ) from exc
 
 
 @router.get(

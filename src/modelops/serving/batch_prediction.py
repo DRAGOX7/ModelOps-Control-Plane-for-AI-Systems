@@ -13,7 +13,10 @@ from modelops.core.config import get_settings
 from modelops.serving.model_loader import get_champion_model_uri, load_champion_model
 from modelops.serving.prediction import CLASS_LABELS
 from modelops.serving.schemas import (
+    BatchPredictionHistoryItem,
+    BatchPredictionHistoryResponse,
     BatchPredictionItem,
+    BatchPredictionReportResponse,
     BatchPredictionRequest,
     BatchPredictionResponse,
     BreastCancerPredictionRequest,
@@ -141,3 +144,45 @@ def predict_breast_cancer_batch_csv(
     request = BatchPredictionRequest.model_validate({"records": records})
 
     return predict_breast_cancer_batch(request)
+
+
+def get_batch_report_path(
+    batch_id: str,
+    report_dir: Path = BATCH_PREDICTION_REPORT_DIR,
+) -> Path:
+    return report_dir / f"{batch_id}.json"
+
+
+def read_batch_prediction_report(
+    batch_id: str,
+    report_dir: Path = BATCH_PREDICTION_REPORT_DIR,
+) -> BatchPredictionReportResponse:
+    report_path = get_batch_report_path(batch_id, report_dir=report_dir)
+
+    if not report_path.exists():
+        raise FileNotFoundError(f"Batch prediction report not found: {batch_id}")
+
+    raw_report = json.loads(report_path.read_text(encoding="utf-8"))
+    raw_report["report_path"] = str(report_path)
+
+    return BatchPredictionReportResponse.model_validate(raw_report)
+
+
+def list_batch_prediction_reports(
+    report_dir: Path = BATCH_PREDICTION_REPORT_DIR,
+) -> BatchPredictionHistoryResponse:
+    if not report_dir.exists():
+        return BatchPredictionHistoryResponse(batch_count=0, batches=[])
+
+    batches: list[BatchPredictionHistoryItem] = []
+
+    for report_path in sorted(report_dir.glob("*.json"), reverse=True):
+        raw_report = json.loads(report_path.read_text(encoding="utf-8"))
+        raw_report["report_path"] = str(report_path)
+
+        batches.append(BatchPredictionHistoryItem.model_validate(raw_report))
+
+    return BatchPredictionHistoryResponse(
+        batch_count=len(batches),
+        batches=batches,
+    )
