@@ -3,14 +3,16 @@ from fastapi import APIRouter
 from modelops.core.config import get_settings
 from modelops.monitoring.drift import generate_drift_report
 from modelops.monitoring.summary import get_prediction_summary
-from modelops.serving.model_loader import get_champion_model_uri
+from modelops.serving.model_loader import get_champion_model_uri, reload_champion_model
 from modelops.serving.prediction import predict_breast_cancer
 from modelops.serving.schemas import (
     BreastCancerPredictionRequest,
+    CurrentModelResponse,
     DriftReportResponse,
     HealthResponse,
     MetadataResponse,
     ModelInfoResponse,
+    ModelReloadResponse,
     PredictionResponse,
     PredictionSummaryResponse,
 )
@@ -46,6 +48,30 @@ def model_info() -> ModelInfoResponse:
     )
 
 
+@router.get("/model/current", response_model=CurrentModelResponse)
+def current_model() -> CurrentModelResponse:
+    settings = get_settings()
+
+    return CurrentModelResponse(
+        model_name=settings.model_name,
+        model_alias=settings.model_alias,
+        model_uri=get_champion_model_uri(),
+    )
+
+
+@router.post("/model/reload", response_model=ModelReloadResponse)
+def reload_model() -> ModelReloadResponse:
+    settings = get_settings()
+    reload_champion_model()
+
+    return ModelReloadResponse(
+        model_name=settings.model_name,
+        model_alias=settings.model_alias,
+        model_uri=get_champion_model_uri(),
+        reloaded=True,
+    )
+
+
 @router.post("/predict", response_model=PredictionResponse)
 def predict(request: BreastCancerPredictionRequest) -> PredictionResponse:
     return predict_breast_cancer(request)
@@ -56,7 +82,7 @@ def predict(request: BreastCancerPredictionRequest) -> PredictionResponse:
     response_model=PredictionSummaryResponse,
 )
 def prediction_summary() -> PredictionSummaryResponse:
-    return PredictionSummaryResponse(**get_prediction_summary())
+    return PredictionSummaryResponse.model_validate(get_prediction_summary())
 
 
 @router.get("/monitoring/drift/report", response_model=DriftReportResponse)

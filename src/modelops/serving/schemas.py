@@ -93,3 +93,16 @@ class DriftReportResponse(BaseModel):
     relative_mean_diff_threshold: float
     drifted_features: list[str]
     feature_results: list[FeatureDriftResponse]
+
+
+class CurrentModelResponse(BaseModel):
+    model_name: str
+    model_alias: str
+    model_uri: str
+
+
+class ModelReloadResponse(BaseModel):
+    model_name: str
+    model_alias: str
+    model_uri: str
+    reloaded: bool

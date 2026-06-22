@@ -29,3 +29,12 @@ def load_champion_model() -> Any:
     configure_mlflow_serving_environment()
     model_uri = get_champion_model_uri()
     return mlflow.pyfunc.load_model(model_uri)
+
+
+def clear_model_cache() -> None:
+    load_champion_model.cache_clear()
+
+
+def reload_champion_model() -> Any:
+    clear_model_cache()
+    return load_champion_model()
