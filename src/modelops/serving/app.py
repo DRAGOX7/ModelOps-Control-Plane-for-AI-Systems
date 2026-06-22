@@ -1,4 +1,5 @@
 from fastapi import FastAPI
+from prometheus_client import make_asgi_app
 
 from modelops.core.config import get_settings
 from modelops.core.logging import configure_logging
@@ -16,6 +17,7 @@ def create_app() -> FastAPI:
     )
 
     app.include_router(router)
+    app.mount("/metrics", make_asgi_app())
 
     return app
 

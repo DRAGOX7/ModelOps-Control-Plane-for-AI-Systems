@@ -11,6 +11,7 @@ from modelops.monitoring.prediction_logger import (
     write_prediction_log,
 )
 from modelops.serving.logging import log_event
+from modelops.serving.metrics import record_prediction_metrics
 from modelops.serving.model_loader import get_champion_model_uri, load_champion_model
 from modelops.serving.schemas import (
     BreastCancerPredictionRequest,
@@ -23,7 +24,10 @@ CLASS_LABELS = {
 }
 
 
-def _extract_probabilities(model: Any, features: pd.DataFrame) -> tuple[float | None, float | None]:
+def _extract_probabilities(
+    model: Any,
+    features: pd.DataFrame,
+) -> tuple[float | None, float | None]:
     predict_proba = getattr(model, "predict_proba", None)
 
     if not callable(predict_proba):
@@ -91,6 +95,13 @@ def predict_breast_cancer(
         model_alias=settings.model_alias,
         model_uri=model_uri,
         prediction=prediction,
+        prediction_label=prediction_label,
+        latency_ms=latency_ms,
+    )
+
+    record_prediction_metrics(
+        model_name=settings.model_name,
+        model_alias=settings.model_alias,
         prediction_label=prediction_label,
         latency_ms=latency_ms,
     )

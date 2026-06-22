@@ -5,14 +5,16 @@ import time
 from collections import Counter
 from io import BytesIO
 from pathlib import Path
+from typing import Any
 from uuid import uuid4
 
 import pandas as pd
 
 from modelops.core.config import get_settings
 from modelops.serving.logging import log_event
+from modelops.serving.metrics import record_batch_prediction_metrics
 from modelops.serving.model_loader import get_champion_model_uri, load_champion_model
-from modelops.serving.prediction import CLASS_LABELS
+from modelops.serving.prediction import CLASS_LABELS, _extract_probabilities
 from modelops.serving.schemas import (
     BatchPredictionHistoryItem,
     BatchPredictionHistoryResponse,
@@ -26,28 +28,11 @@ from modelops.serving.schemas import (
 BATCH_PREDICTION_REPORT_DIR = Path("reports/batch_predictions")
 
 
-def generate_batch_id() -> str:
-    return str(uuid4())
-
-
 def get_required_feature_columns() -> list[str]:
     return [
         field.alias or field_name
         for field_name, field in BreastCancerPredictionRequest.model_fields.items()
     ]
-
-
-def write_batch_prediction_report(
-    report: dict[str, object],
-    output_dir: Path = BATCH_PREDICTION_REPORT_DIR,
-) -> Path:
-    output_dir.mkdir(parents=True, exist_ok=True)
-
-    batch_id = str(report["batch_id"])
-    output_path = output_dir / f"{batch_id}.json"
-    output_path.write_text(json.dumps(report, indent=2), encoding="utf-8")
-
-    return output_path
 
 
 def load_batch_features_from_csv(csv_content: bytes) -> pd.DataFrame:
@@ -70,13 +55,28 @@ def load_batch_features_from_csv(csv_content: bytes) -> pd.DataFrame:
     return dataframe[required_columns]
 
 
+def write_batch_prediction_report(
+    report: dict[str, Any],
+    output_dir: Path = BATCH_PREDICTION_REPORT_DIR,
+) -> Path:
+    output_dir.mkdir(parents=True, exist_ok=True)
+
+    report_path = output_dir / f"{report['batch_id']}.json"
+    report_path.write_text(
+        json.dumps(report, indent=2),
+        encoding="utf-8",
+    )
+
+    return report_path
+
+
 def predict_breast_cancer_batch(
     request: BatchPredictionRequest,
 ) -> BatchPredictionResponse:
     start_time = time.perf_counter()
 
     settings = get_settings()
-    batch_id = generate_batch_id()
+    batch_id = str(uuid4())
     model_uri = get_champion_model_uri()
     model = load_champion_model()
 
@@ -84,39 +84,43 @@ def predict_breast_cancer_batch(
     features = pd.DataFrame(feature_rows)
 
     raw_predictions = model.predict(features)
-    predictions = [int(prediction) for prediction in raw_predictions]
 
-    probability_rows: list[list[float | None]] = [[None, None] for _ in predictions]
-    predict_proba = getattr(model, "predict_proba", None)
+    prediction_items: list[BatchPredictionItem] = []
 
-    if callable(predict_proba):
-        raw_probabilities = predict_proba(features)
-        probability_rows = [
-            [float(probabilities[0]), float(probabilities[1])]
-            for probabilities in raw_probabilities
-        ]
+    for row_index, raw_prediction in enumerate(raw_predictions):
+        prediction = int(raw_prediction)
+        prediction_label = CLASS_LABELS.get(prediction, "unknown")
 
-    prediction_items = [
-        BatchPredictionItem(
-            row_index=row_index,
-            prediction=prediction,
-            prediction_label=CLASS_LABELS.get(prediction, "unknown"),
-            probability_class_0=probability_rows[row_index][0],
-            probability_class_1=probability_rows[row_index][1],
+        row_features = features.iloc[[row_index]]
+        probability_class_0, probability_class_1 = _extract_probabilities(
+            model,
+            row_features,
         )
-        for row_index, prediction in enumerate(predictions)
-    ]
 
-    prediction_distribution = dict(Counter(str(prediction) for prediction in predictions))
+        prediction_items.append(
+            BatchPredictionItem(
+                row_index=row_index,
+                prediction=prediction,
+                prediction_label=prediction_label,
+                probability_class_0=probability_class_0,
+                probability_class_1=probability_class_1,
+            )
+        )
+
+    prediction_distribution = {
+        str(prediction): count
+        for prediction, count in Counter(item.prediction for item in prediction_items).items()
+    }
+
     latency_ms = (time.perf_counter() - start_time) * 1000
 
-    report: dict[str, object] = {
+    report = {
         "batch_id": batch_id,
         "model_name": settings.model_name,
         "model_alias": settings.model_alias,
         "model_uri": model_uri,
         "row_count": len(prediction_items),
-        "predictions": [item.model_dump() for item in prediction_items],
+        "predictions": [prediction_item.model_dump() for prediction_item in prediction_items],
         "prediction_distribution": prediction_distribution,
         "latency_ms": latency_ms,
     }
@@ -133,6 +137,13 @@ def predict_breast_cancer_batch(
         prediction_distribution=prediction_distribution,
         latency_ms=latency_ms,
         report_path=str(report_path),
+    )
+
+    record_batch_prediction_metrics(
+        model_name=settings.model_name,
+        model_alias=settings.model_alias,
+        row_count=len(prediction_items),
+        latency_ms=latency_ms,
     )
 
     return BatchPredictionResponse(
@@ -153,7 +164,6 @@ def predict_breast_cancer_batch_csv(
 ) -> BatchPredictionResponse:
     features = load_batch_features_from_csv(csv_content)
     records = features.to_dict(orient="records")
-
     request = BatchPredictionRequest.model_validate({"records": records})
 
     return predict_breast_cancer_batch(request)

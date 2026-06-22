@@ -14,6 +14,7 @@ from modelops.serving.batch_prediction import (
     read_batch_prediction_report,
 )
 from modelops.serving.errors import (
+    ApiErrorCode,
     batch_prediction_failed_error,
     batch_report_not_found_error,
     invalid_csv_error,
@@ -21,6 +22,10 @@ from modelops.serving.errors import (
     prediction_failed_error,
 )
 from modelops.serving.logging import log_event
+from modelops.serving.metrics import (
+    record_api_error_metrics,
+    record_model_reload_metrics,
+)
 from modelops.serving.model_loader import get_champion_model_uri, reload_champion_model
 from modelops.serving.prediction import predict_breast_cancer
 from modelops.serving.schemas import (
@@ -97,6 +102,11 @@ def reload_model() -> ModelReloadResponse:
         model_uri=get_champion_model_uri(),
     )
 
+    record_model_reload_metrics(
+        model_name=settings.model_name,
+        model_alias=settings.model_alias,
+    )
+
     return ModelReloadResponse(
         model_name=settings.model_name,
         model_alias=settings.model_alias,
@@ -133,6 +143,10 @@ async def predict_batch_file(
             level=30,
             reason=str(exc),
         )
+        record_api_error_metrics(
+            error_code=ApiErrorCode.INVALID_CSV,
+            endpoint="/predict/batch/file",
+        )
         raise invalid_csv_error(str(exc)) from exc
     except Exception as exc:
         raise batch_prediction_failed_error(f"Batch CSV prediction failed: {exc}") from exc
@@ -158,6 +172,10 @@ def batch_prediction_report(batch_id: str) -> BatchPredictionReportResponse:
             "batch_report_not_found",
             level=30,
             batch_id=batch_id,
+        )
+        record_api_error_metrics(
+            error_code=ApiErrorCode.BATCH_REPORT_NOT_FOUND,
+            endpoint="/predict/batch/history/{batch_id}",
         )
         raise batch_report_not_found_error(batch_id) from exc
 
