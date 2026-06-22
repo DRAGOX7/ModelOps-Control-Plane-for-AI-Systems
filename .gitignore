@@ -67,3 +67,5 @@ reports/drift/*
 # Batch prediction reports
 reports/batch_predictions/*
 !reports/batch_predictions/.gitkeep
+# Python package metadata
+*.egg-info/

@@ -1,5 +1,6 @@
 import pandas as pd
 
+from modelops.training.config import load_training_config
 from modelops.training.train import train_baseline_model
 
 
@@ -11,9 +12,13 @@ def test_train_baseline_model_fits_random_forest() -> None:
         }
     )
     y_train = pd.Series([0, 0, 1, 1])
+    config = load_training_config()
 
-    model = train_baseline_model(x_train, y_train)
+    model = train_baseline_model(x_train, y_train, config)
 
     predictions = model.predict(x_train)
 
     assert len(predictions) == len(y_train)
+    assert model.n_estimators == config.model.n_estimators
+    assert model.max_depth == config.model.max_depth
+    assert model.random_state == config.model.random_state

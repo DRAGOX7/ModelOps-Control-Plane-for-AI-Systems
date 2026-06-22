@@ -1,4 +1,13 @@
+from __future__ import annotations
+
 from dataclasses import dataclass, field
+
+DEFAULT_CLASSIFICATION_THRESHOLDS = {
+    "accuracy": 0.90,
+    "precision": 0.90,
+    "recall": 0.90,
+    "f1": 0.90,
+}
 
 
 @dataclass(frozen=True)
@@ -11,14 +20,6 @@ class GateResult:
             "passed": self.passed,
             "failures": self.failures,
         }
-
-
-DEFAULT_CLASSIFICATION_THRESHOLDS: dict[str, float] = {
-    "accuracy": 0.90,
-    "precision": 0.90,
-    "recall": 0.90,
-    "f1": 0.90,
-}
 
 
 def evaluate_metric_gates(
@@ -36,10 +37,7 @@ def evaluate_metric_gates(
 
         if metric_value < minimum_value:
             failures.append(
-                f"{metric_name}={metric_value:.4f} is below required minimum {minimum_value:.4f}"
+                f"{metric_name}={metric_value:.4f} below required minimum {minimum_value:.4f}"
             )
 
-    return GateResult(
-        passed=len(failures) == 0,
-        failures=failures,
-    )
+    return GateResult(passed=len(failures) == 0, failures=failures)
