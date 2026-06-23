@@ -2,7 +2,9 @@ from __future__ import annotations
 
 from typing import Any
 
-from fastapi import HTTPException, status
+from fastapi import HTTPException, Request, status
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
 
 
 class ApiErrorCode:
@@ -11,6 +13,7 @@ class ApiErrorCode:
     MODEL_RELOAD_FAILED = "MODEL_RELOAD_FAILED"
     PREDICTION_FAILED = "PREDICTION_FAILED"
     BATCH_PREDICTION_FAILED = "BATCH_PREDICTION_FAILED"
+    VALIDATION_ERROR = "VALIDATION_ERROR"
 
 
 def build_error_detail(
@@ -38,6 +41,29 @@ def api_error(
             message=message,
             details=details,
         ),
+    )
+
+
+async def validation_exception_handler(
+    request: Request,
+    exc: Exception,
+) -> JSONResponse:
+    if isinstance(exc, RequestValidationError):
+        errors = exc.errors()
+    else:
+        errors = [{"message": str(exc)}]
+
+    return JSONResponse(
+        status_code=422,
+        content={
+            "detail": build_error_detail(
+                error_code=ApiErrorCode.VALIDATION_ERROR,
+                message="Request validation failed.",
+                details={
+                    "errors": errors,
+                },
+            )
+        },
     )
 
 

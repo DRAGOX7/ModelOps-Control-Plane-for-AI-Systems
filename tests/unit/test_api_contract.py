@@ -148,3 +148,30 @@ def test_metrics_contract() -> None:
 
     assert response.status_code == 200
     assert "modelops_predictions_total" in response.text
+
+
+def test_predict_validation_error_contract_for_missing_fields() -> None:
+    response = client.post("/predict", json={})
+
+    assert response.status_code == 422
+    payload = response.json()
+
+    assert payload["detail"]["error_code"] == "VALIDATION_ERROR"
+    assert payload["detail"]["message"] == "Request validation failed."
+    assert "errors" in payload["detail"]["details"]
+    assert isinstance(payload["detail"]["details"]["errors"], list)
+
+
+def test_batch_predict_validation_error_contract_for_invalid_records() -> None:
+    response = client.post(
+        "/predict/batch",
+        json={"records": [{}]},
+    )
+
+    assert response.status_code == 422
+    payload = response.json()
+
+    assert payload["detail"]["error_code"] == "VALIDATION_ERROR"
+    assert payload["detail"]["message"] == "Request validation failed."
+    assert "errors" in payload["detail"]["details"]
+    assert isinstance(payload["detail"]["details"]["errors"], list)
