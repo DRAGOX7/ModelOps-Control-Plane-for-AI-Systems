@@ -1,0 +1,11 @@
+apiVersion: 1
+
+providers:
+  - name: ModelOps dashboards
+    orgId: 1
+    folder: ModelOps
+    type: file
+    disableDeletion: false
+    editable: true
+    options:
+      path: /var/lib/grafana/dashboards
