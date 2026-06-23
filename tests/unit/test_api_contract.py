@@ -1,0 +1,150 @@
+from __future__ import annotations
+
+from typing import Any
+
+import pandas as pd
+import pytest
+from fastapi.testclient import TestClient
+
+from modelops.serving.app import app
+
+client = TestClient(app)
+
+
+VALID_FEATURES: dict[str, float] = {
+    "mean radius": 17.99,
+    "mean texture": 10.38,
+    "mean perimeter": 122.8,
+    "mean area": 1001.0,
+    "mean smoothness": 0.1184,
+    "mean compactness": 0.2776,
+    "mean concavity": 0.3001,
+    "mean concave points": 0.1471,
+    "mean symmetry": 0.2419,
+    "mean fractal dimension": 0.07871,
+    "radius error": 1.095,
+    "texture error": 0.9053,
+    "perimeter error": 8.589,
+    "area error": 153.4,
+    "smoothness error": 0.006399,
+    "compactness error": 0.04904,
+    "concavity error": 0.05373,
+    "concave points error": 0.01587,
+    "symmetry error": 0.03003,
+    "fractal dimension error": 0.006193,
+    "worst radius": 25.38,
+    "worst texture": 17.33,
+    "worst perimeter": 184.6,
+    "worst area": 2019.0,
+    "worst smoothness": 0.1622,
+    "worst compactness": 0.6656,
+    "worst concavity": 0.7119,
+    "worst concave points": 0.2654,
+    "worst symmetry": 0.4601,
+    "worst fractal dimension": 0.1189,
+}
+
+
+class DummyModel:
+    def predict(self, model_input: pd.DataFrame) -> pd.DataFrame:
+        return pd.DataFrame(
+            {
+                "prediction": [0 for _ in range(len(model_input))],
+                "probability_class_0": [0.9843 for _ in range(len(model_input))],
+                "probability_class_1": [0.0157 for _ in range(len(model_input))],
+            }
+        )
+
+
+@pytest.fixture(autouse=True)
+def patch_model_loader(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(
+        "modelops.serving.prediction.load_champion_model",
+        lambda: DummyModel(),
+    )
+    monkeypatch.setattr(
+        "modelops.serving.batch_prediction.load_champion_model",
+        lambda: DummyModel(),
+    )
+    monkeypatch.setattr(
+        "modelops.serving.prediction.get_champion_model_uri",
+        lambda: "models:/baseline-classifier@champion",
+    )
+    monkeypatch.setattr(
+        "modelops.serving.batch_prediction.get_champion_model_uri",
+        lambda: "models:/baseline-classifier@champion",
+    )
+
+
+def test_health_contract() -> None:
+    response = client.get("/health")
+
+    assert response.status_code == 200
+    payload = response.json()
+
+    assert payload["status"] == "ok"
+
+
+def test_metadata_contract() -> None:
+    response = client.get("/metadata")
+
+    assert response.status_code == 200
+    payload = response.json()
+
+    assert payload["app_name"] == "modelops-control-plane"
+    assert payload["environment"] == "local"
+    assert payload["model_name"] == "baseline-classifier"
+    assert payload["model_alias"] == "champion"
+
+
+def test_predict_contract_includes_probabilities() -> None:
+    response = client.post("/predict", json=VALID_FEATURES)
+
+    assert response.status_code == 200
+    payload = response.json()
+
+    assert payload["model_name"] == "baseline-classifier"
+    assert payload["model_alias"] == "champion"
+    assert payload["model_uri"] == "models:/baseline-classifier@champion"
+    assert payload["prediction"] == 0
+    assert payload["prediction_label"] == "malignant"
+    assert payload["probability_class_0"] == 0.9843
+    assert payload["probability_class_1"] == 0.0157
+    assert isinstance(payload["latency_ms"], float)
+    assert isinstance(payload["request_id"], str)
+
+
+def test_batch_predict_contract_includes_probabilities() -> None:
+    response = client.post(
+        "/predict/batch",
+        json={"records": [VALID_FEATURES, VALID_FEATURES]},
+    )
+
+    assert response.status_code == 200
+    payload = response.json()
+
+    assert payload["model_name"] == "baseline-classifier"
+    assert payload["model_alias"] == "champion"
+    assert payload["model_uri"] == "models:/baseline-classifier@champion"
+    assert payload["row_count"] == 2
+    assert payload["prediction_distribution"] == {"0": 2}
+    assert isinstance(payload["batch_id"], str)
+    assert isinstance(payload["latency_ms"], float)
+    assert isinstance(payload["report_path"], str)
+
+    predictions: list[dict[str, Any]] = payload["predictions"]
+    assert len(predictions) == 2
+
+    for row_index, prediction in enumerate(predictions):
+        assert prediction["row_index"] == row_index
+        assert prediction["prediction"] == 0
+        assert prediction["prediction_label"] == "malignant"
+        assert prediction["probability_class_0"] == 0.9843
+        assert prediction["probability_class_1"] == 0.0157
+
+
+def test_metrics_contract() -> None:
+    response = client.get("/metrics/")
+
+    assert response.status_code == 200
+    assert "modelops_predictions_total" in response.text
