@@ -1,10 +1,10 @@
 from __future__ import annotations
 
-import os
 from pathlib import Path
+from typing import Any
 
 import mlflow
-import mlflow.sklearn
+import mlflow.pyfunc
 import pandas as pd
 from sklearn.ensemble import RandomForestClassifier
 
@@ -18,29 +18,24 @@ from modelops.training.config import (
     flatten_config_for_mlflow,
     load_training_config,
 )
+from modelops.training.pyfunc_model import BreastCancerPyFuncModel
 
 
-def configure_mlflow_environment() -> None:
-    settings = get_settings()
-
-    os.environ.setdefault("MLFLOW_S3_ENDPOINT_URL", settings.mlflow_s3_endpoint_url)
-    os.environ.setdefault("AWS_ACCESS_KEY_ID", settings.aws_access_key_id)
-    os.environ.setdefault("AWS_SECRET_ACCESS_KEY", settings.aws_secret_access_key)
-    os.environ.setdefault("AWS_DEFAULT_REGION", settings.aws_default_region)
-
-    mlflow.set_tracking_uri(settings.mlflow_tracking_uri)
-
-
-def load_features_and_target(
-    data_path: Path,
+def load_training_data(
+    train_path: str | Path,
+    validation_path: str | Path,
     target_column: str,
-) -> tuple[pd.DataFrame, pd.Series]:
-    dataframe = pd.read_csv(data_path)
+) -> tuple[pd.DataFrame, pd.Series, pd.DataFrame, pd.Series]:
+    train_data = pd.read_csv(train_path)
+    validation_data = pd.read_csv(validation_path)
 
-    features = dataframe.drop(columns=[target_column])
-    target = dataframe[target_column]
+    x_train = train_data.drop(columns=[target_column])
+    y_train = train_data[target_column]
 
-    return features, target
+    x_validation = validation_data.drop(columns=[target_column])
+    y_validation = validation_data[target_column]
+
+    return x_train, y_train, x_validation, y_validation
 
 
 def train_baseline_model(
@@ -58,102 +53,107 @@ def train_baseline_model(
     return model
 
 
-def build_evaluation_report(
-    config: TrainingConfig,
+def _log_training_parameters(
+    training_config_params: dict[str, Any],
+) -> None:
+    for key, value in training_config_params.items():
+        mlflow.log_param(key, value)
+
+
+def _log_training_metrics(
     metrics: dict[str, float],
-    gate_result: object,
-) -> dict[str, object]:
-    return {
-        "model": {
-            "name": config.model.name,
-            "type": config.model.type,
-            "random_state": config.model.random_state,
-            "n_estimators": config.model.n_estimators,
-            "max_depth": config.model.max_depth,
-        },
-        "data": {
-            "train_path": str(config.data.train_path),
-            "validation_path": str(config.data.validation_path),
-            "target_column": config.data.target_column,
-        },
-        "metrics": metrics,
-        "promotion_gate": gate_result,
-    }
+) -> None:
+    for key, value in metrics.items():
+        mlflow.log_metric(key, value)
 
 
 def main() -> None:
-    configure_mlflow_environment()
-
     settings = get_settings()
     training_config = load_training_config()
 
-    x_train, y_train = load_features_and_target(
-        training_config.data.train_path,
-        training_config.data.target_column,
-    )
-    x_val, y_val = load_features_and_target(
-        training_config.data.validation_path,
-        training_config.data.target_column,
+    mlflow.set_tracking_uri(settings.mlflow_tracking_uri)
+    mlflow.set_experiment(training_config.experiment.name)
+
+    x_train, y_train, x_validation, y_validation = load_training_data(
+        train_path=training_config.data.train_path,
+        validation_path=training_config.data.validation_path,
+        target_column=training_config.data.target_column,
     )
 
-    model = train_baseline_model(x_train, y_train, training_config)
-    predictions = model.predict(x_val)
+    model = train_baseline_model(
+        x_train=x_train,
+        y_train=y_train,
+        config=training_config,
+    )
 
-    metrics = compute_binary_classification_metrics(y_val, predictions).to_dict()
+    validation_predictions = model.predict(x_validation)
+    validation_metrics = compute_binary_classification_metrics(
+        y_true=y_validation,
+        y_pred=validation_predictions,
+    )
+    validation_metrics_dict = validation_metrics.to_dict()
+
     gate_result = evaluate_metric_gates(
-        metrics,
+        metrics=validation_metrics_dict,
         thresholds=training_config.evaluation.thresholds,
     )
 
-    evaluation_report = build_evaluation_report(
-        training_config,
-        metrics,
-        gate_result.to_dict(),
-    )
+    evaluation_report: dict[str, Any] = {
+        "metrics": validation_metrics_dict,
+        "gate": gate_result.to_dict(),
+        "model": {
+            "name": training_config.model.name,
+            "type": training_config.model.type,
+            "random_state": training_config.model.random_state,
+            "n_estimators": training_config.model.n_estimators,
+            "max_depth": training_config.model.max_depth,
+        },
+        "data": {
+            "train_path": str(training_config.data.train_path),
+            "validation_path": str(training_config.data.validation_path),
+            "target_column": training_config.data.target_column,
+        },
+    }
 
     write_json_report(
-        evaluation_report,
-        training_config.evaluation.report_path,
+        report=evaluation_report,
+        output_path=Path(training_config.evaluation.report_path),
     )
 
-    with mlflow.start_run(
-        experiment_id=mlflow.set_experiment(training_config.experiment.name).experiment_id,
-        run_name=training_config.experiment.run_name,
-    ):
-        active_run = mlflow.active_run()
+    registered_model_version: str | None = None
 
-        if active_run is None:
-            raise RuntimeError("MLflow active run was not created.")
+    with mlflow.start_run(run_name=training_config.experiment.run_name) as run:
+        _log_training_parameters(flatten_config_for_mlflow(training_config))
+        _log_training_metrics(validation_metrics_dict)
 
-        mlflow.log_params(flatten_config_for_mlflow(training_config))
-        mlflow.log_metrics(metrics)
-        mlflow.set_tag("promotion_gate_passed", str(gate_result.passed).lower())
+        mlflow.log_dict(
+            evaluation_report,
+            artifact_file="evaluation_report.json",
+        )
 
-        if gate_result.failures:
-            mlflow.set_tag(
-                "promotion_gate_failures",
-                "; ".join(gate_result.failures),
-            )
-
-        model_info = mlflow.sklearn.log_model(
-            sk_model=model,
+        model_info = mlflow.pyfunc.log_model(
             name=training_config.registry.artifact_name,
+            python_model=BreastCancerPyFuncModel(model),
+            pip_requirements=[
+                "mlflow",
+                "pandas",
+                "numpy",
+                "scikit-learn",
+                "cloudpickle",
+            ],
         )
 
-        mlflow.log_artifact(
-            str(training_config.evaluation.report_path),
-            artifact_path="evaluation",
-        )
-
-        registered_model_version: str | None = None
+        mlflow.set_tag("model_type", training_config.model.type)
+        mlflow.set_tag("promotion_gate_passed", str(gate_result.passed))
+        mlflow.set_tag("model_output_format", "prediction_with_probabilities")
 
         if gate_result.passed:
             registered_model_version = register_and_promote_model(
                 model_uri=model_info.model_uri,
                 registered_model_name=settings.model_name,
                 alias=settings.model_alias,
-                run_id=active_run.info.run_id,
-                metrics=metrics,
+                run_id=run.info.run_id,
+                metrics=validation_metrics_dict,
             )
 
             mlflow.set_tag("registered_model_name", settings.model_name)
@@ -161,7 +161,7 @@ def main() -> None:
             mlflow.set_tag("registered_model_version", registered_model_version)
 
     print("Training completed.")
-    print(f"Validation metrics: {metrics}")
+    print(f"Validation metrics: {validation_metrics_dict}")
     print(f"Promotion gate passed: {gate_result.passed}")
 
     if gate_result.failures:
@@ -173,6 +173,8 @@ def main() -> None:
             f"{settings.model_name}, version: {registered_model_version}, "
             f"alias: {settings.model_alias}"
         )
+    else:
+        print("Model was not registered because the promotion gate failed.")
 
     print(f"Evaluation report: {training_config.evaluation.report_path}")
 

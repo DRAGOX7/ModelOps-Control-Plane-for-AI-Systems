@@ -34,30 +34,52 @@ def _extract_probabilities(
         return None, None
 
     probabilities = predict_proba(features)[0]
-
     return float(probabilities[0]), float(probabilities[1])
+
+
+def _extract_prediction_output(
+    model_output: Any,
+    model: Any,
+    features: pd.DataFrame,
+) -> tuple[int, float | None, float | None]:
+    if isinstance(model_output, pd.DataFrame):
+        prediction = int(model_output.loc[0, "prediction"])
+
+        probability_class_0 = model_output.loc[0, "probability_class_0"]
+        probability_class_1 = model_output.loc[0, "probability_class_1"]
+
+        probability_class_0 = None if pd.isna(probability_class_0) else float(probability_class_0)
+        probability_class_1 = None if pd.isna(probability_class_1) else float(probability_class_1)
+
+        return prediction, probability_class_0, probability_class_1
+
+    prediction = int(model_output[0])
+    probability_class_0, probability_class_1 = _extract_probabilities(
+        model,
+        features,
+    )
+
+    return prediction, probability_class_0, probability_class_1
 
 
 def predict_breast_cancer(
     request: BreastCancerPredictionRequest,
 ) -> PredictionResponse:
     start_time = time.perf_counter()
-
     settings = get_settings()
     request_id = generate_request_id()
     model_uri = get_champion_model_uri()
     model = load_champion_model()
 
     features = pd.DataFrame([request.to_feature_dict()])
+    model_output = model.predict(features)
 
-    raw_prediction = model.predict(features)[0]
-    prediction = int(raw_prediction)
-    prediction_label = CLASS_LABELS.get(prediction, "unknown")
-
-    probability_class_0, probability_class_1 = _extract_probabilities(
-        model,
-        features,
+    prediction, probability_class_0, probability_class_1 = _extract_prediction_output(
+        model_output=model_output,
+        model=model,
+        features=features,
     )
+    prediction_label = CLASS_LABELS.get(prediction, "unknown")
 
     latency_ms = (time.perf_counter() - start_time) * 1000
 

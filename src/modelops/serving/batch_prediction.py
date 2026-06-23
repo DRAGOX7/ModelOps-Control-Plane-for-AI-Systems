@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import time
 from collections import Counter
+from datetime import datetime, timezone
 from io import BytesIO
 from pathlib import Path
 from typing import Any
@@ -62,39 +63,132 @@ def write_batch_prediction_report(
     output_dir.mkdir(parents=True, exist_ok=True)
 
     report_path = output_dir / f"{report['batch_id']}.json"
+
+    report_with_path = {
+        **report,
+        "report_path": report.get("report_path", str(report_path)),
+    }
+
     report_path.write_text(
-        json.dumps(report, indent=2),
+        json.dumps(report_with_path, indent=2),
         encoding="utf-8",
     )
 
     return report_path
 
 
+def get_batch_report_path(
+    batch_id: str,
+    report_dir: Path = BATCH_PREDICTION_REPORT_DIR,
+) -> Path:
+    return report_dir / f"{batch_id}.json"
+
+
+def read_batch_prediction_report(
+    batch_id: str,
+    report_dir: Path = BATCH_PREDICTION_REPORT_DIR,
+) -> BatchPredictionReportResponse:
+    report_path = get_batch_report_path(batch_id=batch_id, report_dir=report_dir)
+
+    if not report_path.exists():
+        raise FileNotFoundError(f"Batch prediction report not found: {batch_id}")
+
+    raw_report = json.loads(report_path.read_text(encoding="utf-8"))
+    return BatchPredictionReportResponse.model_validate(raw_report)
+
+
+def list_batch_prediction_reports(
+    report_dir: Path = BATCH_PREDICTION_REPORT_DIR,
+) -> BatchPredictionHistoryResponse:
+    if not report_dir.exists():
+        return BatchPredictionHistoryResponse(batch_count=0, batches=[])
+
+    batches: list[BatchPredictionHistoryItem] = []
+
+    for report_path in sorted(
+        report_dir.glob("*.json"),
+        key=lambda path: path.stat().st_mtime,
+        reverse=True,
+    ):
+        raw_report = json.loads(report_path.read_text(encoding="utf-8"))
+
+        batches.append(
+            BatchPredictionHistoryItem(
+                batch_id=raw_report["batch_id"],
+                model_name=raw_report["model_name"],
+                model_alias=raw_report["model_alias"],
+                model_uri=raw_report["model_uri"],
+                row_count=raw_report["row_count"],
+                prediction_distribution=raw_report["prediction_distribution"],
+                latency_ms=raw_report["latency_ms"],
+                report_path=raw_report["report_path"],
+            )
+        )
+
+    return BatchPredictionHistoryResponse(
+        batch_count=len(batches),
+        batches=batches,
+    )
+
+
+def _extract_prediction_value(
+    model_output: Any,
+    row_index: int,
+) -> int:
+    if isinstance(model_output, pd.DataFrame):
+        return int(model_output.loc[row_index, "prediction"])
+
+    return int(model_output[row_index])
+
+
+def _extract_probability_values(
+    model_output: Any,
+    model: Any,
+    features: pd.DataFrame,
+    row_index: int,
+) -> tuple[float | None, float | None]:
+    if isinstance(model_output, pd.DataFrame):
+        probability_class_0 = model_output.loc[row_index, "probability_class_0"]
+        probability_class_1 = model_output.loc[row_index, "probability_class_1"]
+
+        probability_class_0 = None if pd.isna(probability_class_0) else float(probability_class_0)
+        probability_class_1 = None if pd.isna(probability_class_1) else float(probability_class_1)
+
+        return probability_class_0, probability_class_1
+
+    row_features = features.iloc[[row_index]]
+    return _extract_probabilities(model, row_features)
+
+
 def predict_breast_cancer_batch(
     request: BatchPredictionRequest,
 ) -> BatchPredictionResponse:
     start_time = time.perf_counter()
-
     settings = get_settings()
     batch_id = str(uuid4())
     model_uri = get_champion_model_uri()
     model = load_champion_model()
 
-    feature_rows = [record.to_feature_dict() for record in request.records]
-    features = pd.DataFrame(feature_rows)
+    features = pd.DataFrame(
+        [record.to_feature_dict() for record in request.records],
+    )
 
-    raw_predictions = model.predict(features)
+    model_output = model.predict(features)
 
     prediction_items: list[BatchPredictionItem] = []
 
-    for row_index, raw_prediction in enumerate(raw_predictions):
-        prediction = int(raw_prediction)
+    for row_index in range(len(features)):
+        prediction = _extract_prediction_value(
+            model_output=model_output,
+            row_index=row_index,
+        )
         prediction_label = CLASS_LABELS.get(prediction, "unknown")
 
-        row_features = features.iloc[[row_index]]
-        probability_class_0, probability_class_1 = _extract_probabilities(
-            model,
-            row_features,
+        probability_class_0, probability_class_1 = _extract_probability_values(
+            model_output=model_output,
+            model=model,
+            features=features,
+            row_index=row_index,
         )
 
         prediction_items.append(
@@ -114,8 +208,9 @@ def predict_breast_cancer_batch(
 
     latency_ms = (time.perf_counter() - start_time) * 1000
 
-    report = {
+    report: dict[str, Any] = {
         "batch_id": batch_id,
+        "created_at": datetime.now(timezone.utc).isoformat(),
         "model_name": settings.model_name,
         "model_alias": settings.model_alias,
         "model_uri": model_uri,
@@ -123,9 +218,11 @@ def predict_breast_cancer_batch(
         "predictions": [prediction_item.model_dump() for prediction_item in prediction_items],
         "prediction_distribution": prediction_distribution,
         "latency_ms": latency_ms,
+        "report_path": "",
     }
 
     report_path = write_batch_prediction_report(report)
+    report["report_path"] = str(report_path)
 
     log_event(
         "batch_prediction_completed",
@@ -159,53 +256,9 @@ def predict_breast_cancer_batch(
     )
 
 
-def predict_breast_cancer_batch_csv(
-    csv_content: bytes,
-) -> BatchPredictionResponse:
+def predict_breast_cancer_batch_csv(csv_content: bytes) -> BatchPredictionResponse:
     features = load_batch_features_from_csv(csv_content)
     records = features.to_dict(orient="records")
     request = BatchPredictionRequest.model_validate({"records": records})
 
     return predict_breast_cancer_batch(request)
-
-
-def get_batch_report_path(
-    batch_id: str,
-    report_dir: Path = BATCH_PREDICTION_REPORT_DIR,
-) -> Path:
-    return report_dir / f"{batch_id}.json"
-
-
-def read_batch_prediction_report(
-    batch_id: str,
-    report_dir: Path = BATCH_PREDICTION_REPORT_DIR,
-) -> BatchPredictionReportResponse:
-    report_path = get_batch_report_path(batch_id, report_dir=report_dir)
-
-    if not report_path.exists():
-        raise FileNotFoundError(f"Batch prediction report not found: {batch_id}")
-
-    raw_report = json.loads(report_path.read_text(encoding="utf-8"))
-    raw_report["report_path"] = str(report_path)
-
-    return BatchPredictionReportResponse.model_validate(raw_report)
-
-
-def list_batch_prediction_reports(
-    report_dir: Path = BATCH_PREDICTION_REPORT_DIR,
-) -> BatchPredictionHistoryResponse:
-    if not report_dir.exists():
-        return BatchPredictionHistoryResponse(batch_count=0, batches=[])
-
-    batches: list[BatchPredictionHistoryItem] = []
-
-    for report_path in sorted(report_dir.glob("*.json"), reverse=True):
-        raw_report = json.loads(report_path.read_text(encoding="utf-8"))
-        raw_report["report_path"] = str(report_path)
-
-        batches.append(BatchPredictionHistoryItem.model_validate(raw_report))
-
-    return BatchPredictionHistoryResponse(
-        batch_count=len(batches),
-        batches=batches,
-    )
