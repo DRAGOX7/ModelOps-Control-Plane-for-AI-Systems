@@ -131,6 +131,7 @@ services:
     volumes:
       - ./reports:/app/reports
       - ./data:/app/data
+      - ./configs:/app/configs
     restart: unless-stopped
     
 volumes:
