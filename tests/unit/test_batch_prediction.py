@@ -9,6 +9,7 @@ from modelops.serving.batch_prediction import (
     list_batch_prediction_reports,
     load_batch_features_from_csv,
     predict_breast_cancer_batch,
+    predict_breast_cancer_batch_csv,
     read_batch_prediction_report,
     write_batch_prediction_report,
 )
@@ -51,6 +52,14 @@ VALID_RECORD = {
 class DummyBatchModel:
     def predict(self, features: object) -> list[int]:
         return [0, 1]
+
+
+class DummyProbabilisticBatchModel:
+    def predict(self, features: object) -> list[int]:
+        return [0]
+
+    def predict_proba(self, features: object) -> list[list[float]]:
+        return [[0.91, 0.09]]
 
 
 def test_write_batch_prediction_report_writes_json_file(tmp_path: Path) -> None:
@@ -111,6 +120,18 @@ def test_load_batch_features_from_csv_reads_required_columns() -> None:
     assert len(dataframe) == 1
 
 
+def test_load_batch_features_from_csv_ignores_extra_columns() -> None:
+    columns = [*VALID_RECORD.keys(), "extra note"]
+    values = [*(str(VALID_RECORD[column]) for column in VALID_RECORD), "ignored"]
+
+    csv_content = (",".join(columns) + "\n" + ",".join(values) + "\n").encode("utf-8")
+
+    dataframe = load_batch_features_from_csv(csv_content)
+
+    assert list(dataframe.columns) == list(BREAST_CANCER_FEATURE_COLUMN_NAMES)
+    assert "extra note" not in dataframe.columns
+
+
 def test_load_batch_features_from_csv_rejects_missing_columns() -> None:
     csv_content = b"mean radius,mean texture\n17.99,10.38\n"
 
@@ -121,6 +142,62 @@ def test_load_batch_features_from_csv_rejects_missing_columns() -> None:
 def test_load_batch_features_from_csv_rejects_empty_file() -> None:
     with pytest.raises(ValueError, match="CSV file is empty"):
         load_batch_features_from_csv(b"")
+
+
+def test_load_batch_features_from_csv_rejects_non_numeric_values() -> None:
+    record = {**VALID_RECORD, "mean radius": "not-a-number"}
+    columns = list(record)
+    values = [str(record[column]) for column in columns]
+    csv_content = (",".join(columns) + "\n" + ",".join(values) + "\n").encode("utf-8")
+
+    with pytest.raises(ValueError, match="non-numeric values.*mean radius"):
+        load_batch_features_from_csv(csv_content)
+
+
+def test_predict_breast_cancer_batch_csv_report_contains_metadata() -> None:
+    captured_report: dict[str, object] = {}
+
+    def capture_report(report: dict[str, object]) -> Path:
+        captured_report.update(report)
+        return Path("reports/batch_predictions/batch.json")
+
+    columns = list(VALID_RECORD)
+    values = [str(VALID_RECORD[column]) for column in columns]
+    csv_content = (",".join(columns) + "\n" + ",".join(values) + "\n").encode("utf-8")
+
+    with (
+        patch(
+            "modelops.serving.batch_prediction.load_champion_model",
+            return_value=DummyProbabilisticBatchModel(),
+        ),
+        patch(
+            "modelops.serving.batch_prediction.write_batch_prediction_report",
+            side_effect=capture_report,
+        ),
+    ):
+        response = predict_breast_cancer_batch_csv(csv_content)
+
+    assert captured_report["batch_id"] == response.batch_id
+    assert isinstance(captured_report["created_at"], str)
+    assert captured_report["input_type"] == "csv_upload"
+    assert captured_report["row_count"] == 1
+    assert captured_report["model_name"] == "baseline-classifier"
+    assert captured_report["model_alias"] == "champion"
+    assert captured_report["model_uri"] == response.model_uri
+    assert captured_report["prediction_distribution"] == {"0": 1}
+    assert captured_report["report_path"] == ""
+
+    predictions = captured_report["predictions"]
+    assert isinstance(predictions, list)
+    assert predictions == [
+        {
+            "row_index": 0,
+            "prediction": 0,
+            "prediction_label": "malignant",
+            "probability_class_0": 0.91,
+            "probability_class_1": 0.09,
+        }
+    ]
 
 
 def test_list_batch_prediction_reports_returns_history(tmp_path: Path) -> None:

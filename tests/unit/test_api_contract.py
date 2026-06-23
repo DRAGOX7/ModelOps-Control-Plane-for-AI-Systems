@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections.abc import Mapping, Sequence
 from typing import Any
 
 import pandas as pd
@@ -43,6 +44,12 @@ VALID_FEATURES: dict[str, float] = {
     "worst symmetry": 0.4601,
     "worst fractal dimension": 0.1189,
 }
+
+
+def _csv_content(records: Sequence[Mapping[str, object]]) -> bytes:
+    columns = list(VALID_FEATURES)
+    rows = [",".join(str(record[column]) for column in columns) for record in records]
+    return (",".join(columns) + "\n" + "\n".join(rows) + "\n").encode("utf-8")
 
 
 class DummyModel:
@@ -141,6 +148,78 @@ def test_batch_predict_contract_includes_probabilities() -> None:
         assert prediction["prediction_label"] == "malignant"
         assert prediction["probability_class_0"] == 0.9843
         assert prediction["probability_class_1"] == 0.0157
+
+
+def test_batch_predict_file_contract_includes_probabilities() -> None:
+    response = client.post(
+        "/predict/batch/file",
+        files={"file": ("batch.csv", _csv_content([VALID_FEATURES, VALID_FEATURES]), "text/csv")},
+    )
+
+    assert response.status_code == 200
+    payload = response.json()
+
+    assert payload["model_name"] == "baseline-classifier"
+    assert payload["model_alias"] == "champion"
+    assert payload["model_uri"] == "models:/baseline-classifier@champion"
+    assert payload["row_count"] == 2
+    assert payload["prediction_distribution"] == {"0": 2}
+
+    predictions: list[dict[str, Any]] = payload["predictions"]
+    assert len(predictions) == 2
+
+    for prediction in predictions:
+        assert prediction["prediction"] == 0
+        assert prediction["prediction_label"] == "malignant"
+        assert prediction["probability_class_0"] == 0.9843
+        assert prediction["probability_class_1"] == 0.0157
+
+
+def test_batch_predict_file_returns_invalid_csv_for_missing_column() -> None:
+    csv_content = b"mean radius,mean texture\n17.99,10.38\n"
+
+    response = client.post(
+        "/predict/batch/file",
+        files={"file": ("batch.csv", csv_content, "text/csv")},
+    )
+
+    assert response.status_code == 400
+    payload = response.json()
+
+    assert payload["detail"]["error_code"] == "INVALID_CSV"
+    assert "missing required feature columns" in payload["detail"]["message"]
+
+
+def test_batch_predict_file_returns_invalid_csv_for_empty_file() -> None:
+    response = client.post(
+        "/predict/batch/file",
+        files={"file": ("batch.csv", b"", "text/csv")},
+    )
+
+    assert response.status_code == 400
+    payload = response.json()
+
+    assert payload["detail"]["error_code"] == "INVALID_CSV"
+    assert payload["detail"]["message"] == "CSV file is empty."
+
+
+def test_batch_predict_file_returns_invalid_csv_for_non_numeric_value() -> None:
+    invalid_record: dict[str, object] = {
+        **VALID_FEATURES,
+        "mean radius": "not-a-number",
+    }
+
+    response = client.post(
+        "/predict/batch/file",
+        files={"file": ("batch.csv", _csv_content([invalid_record]), "text/csv")},
+    )
+
+    assert response.status_code == 400
+    payload = response.json()
+
+    assert payload["detail"]["error_code"] == "INVALID_CSV"
+    assert "non-numeric values" in payload["detail"]["message"]
+    assert "mean radius" in payload["detail"]["message"]
 
 
 def test_metrics_contract() -> None:

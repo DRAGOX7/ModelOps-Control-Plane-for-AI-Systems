@@ -47,7 +47,7 @@ def load_batch_features_from_csv(csv_content: bytes) -> pd.DataFrame:
         raise ValueError("Unable to parse CSV file.") from exc
 
     try:
-        return require_breast_cancer_feature_columns(dataframe)
+        features = require_breast_cancer_feature_columns(dataframe)
     except ValueError as exc:
         raise ValueError(
             str(exc).replace(
@@ -55,6 +55,22 @@ def load_batch_features_from_csv(csv_content: bytes) -> pd.DataFrame:
                 "CSV file is missing required feature columns",
             )
         ) from exc
+
+    if dataframe.empty:
+        raise ValueError("CSV file is empty.")
+
+    numeric_features = features.apply(pd.to_numeric, errors="coerce")
+    invalid_columns = [
+        column for column in get_required_feature_columns() if numeric_features[column].isna().any()
+    ]
+
+    if invalid_columns:
+        raise ValueError(
+            "CSV file contains non-numeric values in required feature columns: "
+            + ", ".join(invalid_columns)
+        )
+
+    return numeric_features
 
 
 def write_batch_prediction_report(
@@ -163,6 +179,7 @@ def _extract_probability_values(
 
 def predict_breast_cancer_batch(
     request: BatchPredictionRequest,
+    input_type: str = "json_request",
 ) -> BatchPredictionResponse:
     start_time = time.perf_counter()
     settings = get_settings()
@@ -212,6 +229,7 @@ def predict_breast_cancer_batch(
     report: dict[str, Any] = {
         "batch_id": batch_id,
         "created_at": datetime.now(timezone.utc).isoformat(),
+        "input_type": input_type,
         "model_name": settings.model_name,
         "model_alias": settings.model_alias,
         "model_uri": model_uri,
@@ -262,4 +280,4 @@ def predict_breast_cancer_batch_csv(csv_content: bytes) -> BatchPredictionRespon
     records = features.to_dict(orient="records")
     request = BatchPredictionRequest.model_validate({"records": records})
 
-    return predict_breast_cancer_batch(request)
+    return predict_breast_cancer_batch(request, input_type="csv_upload")
