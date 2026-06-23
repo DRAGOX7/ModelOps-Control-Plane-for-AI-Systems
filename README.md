@@ -176,6 +176,34 @@ The trainer service is the preferred Docker path for training. Running training
 inside the API container is kept for compatibility, but training and serving now
 have separate runtime entrypoints.
 
+## Run The Demo
+
+Run the local showcase script from PowerShell:
+
+```powershell
+./scripts/demo.ps1
+```
+
+The demo starts the API, Prometheus, and Grafana stack, waits for the API, then
+exercises health, metadata, model reload, single prediction, JSON batch
+prediction, CSV batch upload, batch history, prediction summary, drift reporting,
+and metrics endpoints.
+
+Training is optional because it registers a new model version:
+
+```powershell
+./scripts/demo.ps1 -Train
+```
+
+If the champion model is missing, the default demo performs a one-time trainer
+bootstrap because predictions cannot run without a registered champion model.
+
+Stop the stack after the demo:
+
+```powershell
+docker compose down
+```
+
 ## API Examples
 
 Health:

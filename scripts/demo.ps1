@@ -1,0 +1,243 @@
+param(
+    [switch]$Train
+)
+
+Set-StrictMode -Version Latest
+$ErrorActionPreference = "Stop"
+
+$ApiBaseUrl = "http://localhost:8000"
+
+function Write-Section {
+    param([string]$Title)
+
+    Write-Host ""
+    Write-Host "== $Title ==" -ForegroundColor Cyan
+}
+
+function Invoke-CommandChecked {
+    param(
+        [string]$FilePath,
+        [string[]]$Arguments
+    )
+
+    & $FilePath @Arguments
+
+    if ($LASTEXITCODE -ne 0) {
+        throw "Command failed with exit code ${LASTEXITCODE}: $FilePath $($Arguments -join ' ')"
+    }
+}
+
+function Convert-ToPrettyJson {
+    param([object]$Value)
+
+    Write-Host ($Value | ConvertTo-Json -Depth 20)
+}
+
+function Invoke-JsonGet {
+    param([string]$Path)
+
+    $response = Invoke-RestMethod -Method Get -Uri "$ApiBaseUrl$Path"
+    Convert-ToPrettyJson $response
+    return $response
+}
+
+function Invoke-JsonPost {
+    param(
+        [string]$Path,
+        [object]$Body = $null
+    )
+
+    if ($null -eq $Body) {
+        $response = Invoke-RestMethod -Method Post -Uri "$ApiBaseUrl$Path"
+    }
+    else {
+        $jsonBody = $Body | ConvertTo-Json -Depth 20
+        $response = Invoke-RestMethod `
+            -Method Post `
+            -Uri "$ApiBaseUrl$Path" `
+            -ContentType "application/json" `
+            -Body $jsonBody
+    }
+
+    Convert-ToPrettyJson $response
+    return $response
+}
+
+function Wait-ForApi {
+    $maxAttempts = 60
+
+    for ($attempt = 1; $attempt -le $maxAttempts; $attempt++) {
+        try {
+            $health = Invoke-RestMethod -Method Get -Uri "$ApiBaseUrl/health"
+
+            if ($health.status -eq "ok") {
+                Write-Host "API is ready."
+                return
+            }
+        }
+        catch {
+            Write-Host "Waiting for API... attempt $attempt/$maxAttempts"
+            Start-Sleep -Seconds 2
+        }
+    }
+
+    throw "API did not become ready at $ApiBaseUrl/health."
+}
+
+function Invoke-Trainer {
+    Write-Section "Training and Champion Promotion"
+    Write-Host "Running: docker compose run --rm trainer"
+    Invoke-CommandChecked "docker" @("compose", "run", "--rm", "trainer")
+}
+
+function New-BreastCancerSample {
+    return [ordered]@{
+        "mean radius" = 17.99
+        "mean texture" = 10.38
+        "mean perimeter" = 122.8
+        "mean area" = 1001.0
+        "mean smoothness" = 0.1184
+        "mean compactness" = 0.2776
+        "mean concavity" = 0.3001
+        "mean concave points" = 0.1471
+        "mean symmetry" = 0.2419
+        "mean fractal dimension" = 0.07871
+        "radius error" = 1.095
+        "texture error" = 0.9053
+        "perimeter error" = 8.589
+        "area error" = 153.4
+        "smoothness error" = 0.006399
+        "compactness error" = 0.04904
+        "concavity error" = 0.05373
+        "concave points error" = 0.01587
+        "symmetry error" = 0.03003
+        "fractal dimension error" = 0.006193
+        "worst radius" = 25.38
+        "worst texture" = 17.33
+        "worst perimeter" = 184.6
+        "worst area" = 2019.0
+        "worst smoothness" = 0.1622
+        "worst compactness" = 0.6656
+        "worst concavity" = 0.7119
+        "worst concave points" = 0.2654
+        "worst symmetry" = 0.4601
+        "worst fractal dimension" = 0.1189
+    }
+}
+
+function Convert-SampleToCsvLine {
+    param([System.Collections.Specialized.OrderedDictionary]$Sample)
+
+    $values = foreach ($key in $Sample.Keys) {
+        [string]$Sample[$key]
+    }
+
+    return $values -join ","
+}
+
+function New-DemoCsv {
+    param(
+        [System.Collections.Specialized.OrderedDictionary]$Sample,
+        [string]$Path
+    )
+
+    $header = $Sample.Keys -join ","
+    $row = Convert-SampleToCsvLine $Sample
+    $secondRow = Convert-SampleToCsvLine $Sample
+
+    Set-Content -Path $Path -Value @($header, $row, $secondRow) -Encoding UTF8
+}
+
+Write-Section "Docker Availability"
+Invoke-CommandChecked "docker" @("--version")
+Invoke-CommandChecked "docker" @("compose", "version")
+
+Write-Section "Docker Compose Config"
+Invoke-CommandChecked "docker" @("compose", "config")
+
+Write-Section "Start API, Prometheus, and Grafana"
+Invoke-CommandChecked "docker" @("compose", "up", "-d", "api", "prometheus", "grafana")
+Wait-ForApi
+
+if ($Train) {
+    Invoke-Trainer
+}
+
+Write-Section "GET /health"
+Invoke-JsonGet "/health" | Out-Null
+
+Write-Section "GET /metadata"
+Invoke-JsonGet "/metadata" | Out-Null
+
+Write-Section "GET /model/current"
+Invoke-JsonGet "/model/current" | Out-Null
+
+Write-Section "POST /model/reload"
+try {
+    Invoke-JsonPost "/model/reload" | Out-Null
+}
+catch {
+    if ($Train) {
+        throw
+    }
+
+    Write-Host "Champion model was not available. Running one-time trainer bootstrap."
+    Write-Host "This registers a model version only because the demo cannot serve predictions without one."
+    Invoke-Trainer
+    Invoke-JsonPost "/model/reload" | Out-Null
+}
+
+$sample = New-BreastCancerSample
+
+Write-Section "POST /predict"
+Invoke-JsonPost "/predict" $sample | Out-Null
+
+Write-Section "POST /predict/batch"
+$batchPayload = @{
+    records = @(
+        $sample
+        $sample
+    )
+}
+Invoke-JsonPost "/predict/batch" $batchPayload | Out-Null
+
+Write-Section "POST /predict/batch/file"
+$tempCsvPath = Join-Path ([System.IO.Path]::GetTempPath()) "modelops-demo-batch.csv"
+New-DemoCsv -Sample $sample -Path $tempCsvPath
+Write-Host "Uploading temporary CSV: $tempCsvPath"
+Invoke-CommandChecked "curl.exe" @(
+    "--fail",
+    "--silent",
+    "--show-error",
+    "-X",
+    "POST",
+    "-F",
+    "file=@$tempCsvPath",
+    "$ApiBaseUrl/predict/batch/file"
+)
+
+Write-Section "GET /predict/batch/history"
+Invoke-JsonGet "/predict/batch/history" | Out-Null
+
+Write-Section "GET /monitoring/predictions/summary"
+Invoke-JsonGet "/monitoring/predictions/summary" | Out-Null
+
+Write-Section "GET /monitoring/drift/report"
+Invoke-JsonGet "/monitoring/drift/report" | Out-Null
+
+Write-Section "GET /metrics/"
+$metricsResponse = Invoke-WebRequest -Uri "$ApiBaseUrl/metrics/" -UseBasicParsing
+Write-Host "Metrics status: $($metricsResponse.StatusCode)"
+Write-Host ($metricsResponse.Content.Substring(0, [Math]::Min(500, $metricsResponse.Content.Length)))
+
+Write-Section "Service URLs"
+Write-Host "FastAPI docs: http://localhost:8000/docs"
+Write-Host "MLflow:       http://localhost:5000"
+Write-Host "MinIO:        http://localhost:9001"
+Write-Host "Prometheus:   http://localhost:9090"
+Write-Host "Grafana:      http://localhost:3000"
+
+Write-Section "Cleanup"
+Write-Host "The stack is still running."
+Write-Host "To stop it without deleting volumes, run:"
+Write-Host "docker compose down"

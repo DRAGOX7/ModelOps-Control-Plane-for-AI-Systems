@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 from unittest.mock import patch
 
@@ -235,6 +236,29 @@ def test_list_batch_prediction_reports_returns_history(tmp_path: Path) -> None:
     assert history.batches[0].batch_id == "batch-1"
     assert history.batches[0].row_count == 2
     assert history.batches[0].prediction_distribution == {"0": 1, "1": 1}
+
+
+def test_list_batch_prediction_reports_handles_legacy_report_without_report_path(
+    tmp_path: Path,
+) -> None:
+    report = {
+        "batch_id": "legacy-batch",
+        "model_name": "baseline-classifier",
+        "model_alias": "champion",
+        "model_uri": "models:/baseline-classifier@champion",
+        "row_count": 1,
+        "predictions": [],
+        "prediction_distribution": {"0": 1},
+        "latency_ms": 10.0,
+    }
+    report_path = tmp_path / "legacy-batch.json"
+    report_path.write_text(json.dumps(report), encoding="utf-8")
+
+    history = list_batch_prediction_reports(report_dir=tmp_path)
+
+    assert history.batch_count == 1
+    assert history.batches[0].batch_id == "legacy-batch"
+    assert history.batches[0].report_path == str(report_path)
 
 
 def test_read_batch_prediction_report_returns_full_report(tmp_path: Path) -> None:

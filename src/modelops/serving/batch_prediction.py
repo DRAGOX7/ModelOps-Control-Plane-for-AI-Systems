@@ -138,7 +138,7 @@ def list_batch_prediction_reports(
                 row_count=raw_report["row_count"],
                 prediction_distribution=raw_report["prediction_distribution"],
                 latency_ms=raw_report["latency_ms"],
-                report_path=raw_report["report_path"],
+                report_path=raw_report.get("report_path", str(report_path)),
             )
         )
 
