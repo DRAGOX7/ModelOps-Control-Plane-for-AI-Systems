@@ -1,32 +1,374 @@
 # ModelOps Control Plane
 
-A production-style MLOps control plane for model training, experiment tracking, model registry, deployment, monitoring, and rollback.
+A production-style MLOps portfolio project for training, registering, serving, batch
+scoring, monitoring, and validating a breast cancer RandomForest classifier.
 
-## Current Phase
+## Executive Summary
 
-Phase 1: Local Python/FastAPI foundation.
+ModelOps Control Plane demonstrates the core systems work behind a deployable ML
+service: reproducible data preparation with DVC, model training with evaluation
+gates, MLflow experiment tracking and model registry promotion, FastAPI inference,
+Prometheus metrics, Grafana dashboards, Docker Compose runtime separation, and
+GitHub Actions CI validation.
 
-## Planned Architecture
+The project is intentionally local-first. It uses demo credentials and local Docker
+services so the complete workflow can be inspected and run without cloud accounts.
 
-dataset versioning → training → MLflow tracking → evaluation gate → model registry → FastAPI serving → monitoring → rollback
+## Problem Solved
 
-## Local Development
+Most ML demos stop at a notebook or a single prediction endpoint. This project shows
+the operational layer around a model:
+
+- how data is prepared and versioned,
+- how a model is trained and promoted only after passing quality gates,
+- how the champion model is loaded for inference,
+- how JSON and CSV batch prediction contracts are validated,
+- how predictions, latency, errors, drift, and batch activity are monitored,
+- how CI checks both Python quality and the Docker Compose runtime.
+
+## Architecture Overview
+
+```mermaid
+flowchart LR
+    raw["Raw data"] --> dvc["DVC pipeline\n ingest -> validate -> split"]
+    dvc --> data["Processed train/validation data"]
+    data --> trainer["Trainer service\n docker compose run --rm trainer"]
+    trainer --> eval["Evaluation gates"]
+    eval --> mlflow["MLflow tracking\n and model registry"]
+    mlflow --> postgres["PostgreSQL\n MLflow backend"]
+    mlflow --> minio["MinIO\n model artifacts"]
+    mlflow --> api["FastAPI serving\n champion alias"]
+    api --> json["JSON inference\n /predict, /predict/batch"]
+    api --> csv["CSV batch upload\n /predict/batch/file"]
+    api --> metrics["/metrics"]
+    metrics --> prometheus["Prometheus"]
+    prometheus --> grafana["Grafana dashboard"]
+    gha["GitHub Actions CI"] --> tests["Ruff, pytest, mypy,\n DVC, Compose smoke"]
+    tests --> api
+```
+
+## Tech Stack
+
+- API: FastAPI, Pydantic, Uvicorn
+- Model: scikit-learn RandomForestClassifier
+- Experiment tracking and registry: MLflow
+- Artifact storage: MinIO using S3-compatible APIs
+- Metadata store: PostgreSQL
+- Data pipeline: DVC
+- Monitoring: Prometheus, Grafana, prometheus-client
+- Runtime: Docker Compose
+- Quality: Ruff, pytest, mypy
+- CI: GitHub Actions with Docker Compose smoke testing
+
+## Repository Structure
+
+```text
+configs/                     Training configuration
+data/                        Local raw and processed data
+docs/                        Architecture, data card, model card, threat model
+infra/docker/                API, MLflow, and trainer Dockerfiles
+infra/grafana/               Provisioned dashboards and datasource config
+infra/prometheus/            Prometheus scrape config
+reports/                     Local evaluation and batch prediction reports
+src/modelops/core/           Shared settings and logging
+src/modelops/data/           DVC pipeline stages
+src/modelops/domain/         Breast cancer feature contract
+src/modelops/evaluation/     Metrics, gates, and report writing
+src/modelops/monitoring/     Drift, prediction logging, summaries
+src/modelops/registry/       MLflow registration and alias promotion
+src/modelops/serving/        FastAPI app, schemas, prediction, metrics
+src/modelops/training/       Training config, PyFunc wrapper, train entrypoint
+tests/                       Unit, integration, and e2e test structure
+```
+
+## End-to-End Workflow
+
+1. DVC data pipeline
+   - Ingests the breast cancer dataset.
+   - Validates schema expectations.
+   - Splits data into train, validation, and test files.
+
+2. Training
+   - The dedicated trainer service runs `python -m modelops.training.train`.
+   - Training reads `configs/training/baseline_random_forest.yaml`.
+   - Data paths, target column, model parameters, and evaluation gates are configured.
+
+3. MLflow registration and promotion
+   - Training logs parameters, metrics, an evaluation report, model signature, and input example.
+   - Passing models are registered as `baseline-classifier`.
+   - The passing version is promoted to alias `champion`.
+
+4. API serving
+   - FastAPI loads the champion model from MLflow.
+   - Public endpoints expose health, metadata, current model, reload, prediction, history, drift, and metrics.
+
+5. Batch inference
+   - JSON batch prediction supports multiple records.
+   - CSV upload validates required canonical feature columns, rejects empty and non-numeric inputs, and ignores extra columns safely.
+   - Batch reports include metadata, predictions, probabilities, distribution, row count, and report path.
+
+6. Monitoring
+   - The API exports Prometheus metrics at `/metrics/`.
+   - Prometheus scrapes the API service.
+   - Grafana provisions a `ModelOps Control Plane` dashboard for serving operations.
+
+7. CI validation
+   - GitHub Actions runs code quality gates.
+   - CI validates Docker Compose config.
+   - CI builds API, trainer, and MLflow images.
+   - CI starts the API stack and checks `/health`, `/metadata`, and `/metrics/`.
+
+## Local Setup
 
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
 pip install -r requirements.txt
+pip install -e .
 $env:PYTHONPATH="src"
-uvicorn modelops.serving.app:app --reload --host 0.0.0.0 --port 8000
 ```
 
-## Docker Training
+Run local quality gates:
 
-Run model training and registry promotion with the dedicated trainer service:
+```powershell
+ruff check .
+ruff format --check .
+pytest
+mypy src tests
+dvc dag
+docker compose config
+```
+
+## Docker Compose Commands
+
+Start the API, Prometheus, and Grafana stack:
+
+```powershell
+docker compose up -d api prometheus grafana
+```
+
+Run model training and registry promotion:
 
 ```powershell
 docker compose run --rm trainer
 ```
 
-This is the preferred Docker path for training. It replaces running training from the API
-container while preserving the API container command for compatibility.
+Build runtime images:
+
+```powershell
+docker compose build api trainer mlflow
+```
+
+Stop the stack:
+
+```powershell
+docker compose down
+```
+
+Reset local Compose volumes:
+
+```powershell
+docker compose down -v
+```
+
+The trainer service is the preferred Docker path for training. Running training
+inside the API container is kept for compatibility, but training and serving now
+have separate runtime entrypoints.
+
+## API Examples
+
+Health:
+
+```powershell
+Invoke-RestMethod http://localhost:8000/health
+```
+
+Metadata:
+
+```powershell
+Invoke-RestMethod http://localhost:8000/metadata
+```
+
+Single prediction:
+
+```powershell
+$payload = @{
+  "mean radius" = 17.99
+  "mean texture" = 10.38
+  "mean perimeter" = 122.8
+  "mean area" = 1001.0
+  "mean smoothness" = 0.1184
+  "mean compactness" = 0.2776
+  "mean concavity" = 0.3001
+  "mean concave points" = 0.1471
+  "mean symmetry" = 0.2419
+  "mean fractal dimension" = 0.07871
+  "radius error" = 1.095
+  "texture error" = 0.9053
+  "perimeter error" = 8.589
+  "area error" = 153.4
+  "smoothness error" = 0.006399
+  "compactness error" = 0.04904
+  "concavity error" = 0.05373
+  "concave points error" = 0.01587
+  "symmetry error" = 0.03003
+  "fractal dimension error" = 0.006193
+  "worst radius" = 25.38
+  "worst texture" = 17.33
+  "worst perimeter" = 184.6
+  "worst area" = 2019.0
+  "worst smoothness" = 0.1622
+  "worst compactness" = 0.6656
+  "worst concavity" = 0.7119
+  "worst concave points" = 0.2654
+  "worst symmetry" = 0.4601
+  "worst fractal dimension" = 0.1189
+} | ConvertTo-Json
+
+Invoke-RestMethod `
+  -Uri http://localhost:8000/predict `
+  -Method Post `
+  -ContentType "application/json" `
+  -Body $payload
+```
+
+Batch prediction:
+
+```powershell
+$batchPayload = @{
+  records = @(
+    $payload | ConvertFrom-Json
+  )
+} | ConvertTo-Json -Depth 4
+
+Invoke-RestMethod `
+  -Uri http://localhost:8000/predict/batch `
+  -Method Post `
+  -ContentType "application/json" `
+  -Body $batchPayload
+```
+
+CSV batch upload:
+
+```powershell
+curl.exe -X POST `
+  -F "file=@data/processed/val.csv" `
+  http://localhost:8000/predict/batch/file
+```
+
+Metrics:
+
+```powershell
+Invoke-WebRequest http://localhost:8000/metrics/
+```
+
+## Service URLs
+
+| Service | URL |
+| --- | --- |
+| FastAPI | http://localhost:8000 |
+| MLflow | http://localhost:5000 |
+| MinIO | http://localhost:9001 |
+| Prometheus | http://localhost:9090 |
+| Grafana | http://localhost:3000 |
+
+Default local MinIO credentials:
+
+```text
+username: modelops
+password: modelops123
+```
+
+Default local Grafana credentials:
+
+```text
+username: admin
+password: admin
+```
+
+## Monitoring
+
+Prometheus scrapes the API at:
+
+```text
+http://api:8000/metrics
+```
+
+Grafana provisions a dashboard titled `ModelOps Control Plane` with panels for:
+
+- API scrape health
+- prediction volume and prediction labels
+- single prediction latency p50, p95, and average
+- batch prediction throughput and row count
+- batch prediction latency
+- model reload count
+- handled API errors
+
+## GitHub Actions CI
+
+The CI workflow runs two jobs:
+
+1. `quality-gates`
+   - Installs Python dependencies.
+   - Runs Ruff, pytest, mypy, DVC DAG validation, and Docker Compose config validation.
+
+2. `compose-smoke`
+   - Builds `api`, `trainer`, and `mlflow` images.
+   - Starts the minimum API stack with Docker Compose.
+   - Verifies `/health`, `/metadata`, and `/metrics/`.
+   - Prints Compose diagnostics on failure.
+   - Always tears down the stack with `docker compose down -v`.
+
+## Key Engineering Features
+
+- Centralized breast cancer feature contract shared by API schemas, DataFrame construction, CSV validation, and MLflow signature generation.
+- Unified structured FastAPI error responses.
+- Prediction outputs include class probabilities when the model supports them.
+- Batch prediction history and report artifacts.
+- CSV validation for missing columns, empty files, and non-numeric required values.
+- Dedicated trainer service separated from API serving runtime.
+- MLflow PyFunc wrapper with signature and input example logging.
+- Prometheus metrics for predictions, latency, batch jobs, model reloads, and handled API errors.
+- Provisioned Grafana dashboard for serving operations.
+- Docker Compose smoke testing in CI.
+
+## Skills Demonstrated
+
+- MLOps system design across training, registry, serving, monitoring, and CI.
+- FastAPI API design with typed request and response contracts.
+- MLflow model tracking, artifact logging, registry promotion, and aliases.
+- Docker Compose service design and runtime separation.
+- Prometheus metric design with low-cardinality labels.
+- Grafana dashboard provisioning.
+- Data validation and reproducible pipeline thinking with DVC.
+- Test-driven API contract hardening.
+- Practical CI design for both Python checks and container smoke tests.
+
+## Known Local-Only Caveats
+
+- Docker Compose uses local demo credentials for MinIO, PostgreSQL, and Grafana. These are not production secrets.
+- The local stack does not implement authentication, TLS, cloud deployment, autoscaling, or Kubernetes.
+- MLflow may emit Git metadata warnings in slim containers because Git is not installed in those images.
+- MLflow may warn that inferred integer output schema columns cannot represent missing values. This is currently a warning from signature inference, not a failing training condition.
+- Compose volumes and local reports are development artifacts. Use `docker compose down -v` when you want a clean local reset.
+
+## Screenshots
+
+No screenshot assets are currently committed.
+
+TODO:
+
+- Add Grafana dashboard screenshot.
+- Add MLflow experiment/model registry screenshot.
+- Add API docs screenshot from FastAPI Swagger UI.
+
+## Future Improvements
+
+- Add authentication and authorization for non-local deployments.
+- Add production secret management instead of demo Compose credentials.
+- Add richer model and data drift monitoring.
+- Add automated rollback workflows based on metric or evaluation gate failures.
+- Add model explainability reports.
+- Add load testing and latency SLO checks.
+- Add cloud deployment documentation when an actual deployment target is implemented.
