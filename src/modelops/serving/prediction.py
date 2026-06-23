@@ -6,6 +6,7 @@ from typing import Any
 import pandas as pd
 
 from modelops.core.config import get_settings
+from modelops.domain.breast_cancer import build_breast_cancer_feature_frame
 from modelops.monitoring.prediction_logger import (
     generate_request_id,
     write_prediction_log,
@@ -71,7 +72,8 @@ def predict_breast_cancer(
     model_uri = get_champion_model_uri()
     model = load_champion_model()
 
-    features = pd.DataFrame([request.to_feature_dict()])
+    feature_dict = request.to_feature_dict()
+    features = build_breast_cancer_feature_frame([feature_dict])
     model_output = model.predict(features)
 
     prediction, probability_class_0, probability_class_1 = _extract_prediction_output(
@@ -101,7 +103,7 @@ def predict_breast_cancer(
             "model_name": settings.model_name,
             "model_alias": settings.model_alias,
             "model_uri": model_uri,
-            "features": request.to_feature_dict(),
+            "features": feature_dict,
             "prediction": prediction,
             "prediction_label": prediction_label,
             "probability_class_0": probability_class_0,

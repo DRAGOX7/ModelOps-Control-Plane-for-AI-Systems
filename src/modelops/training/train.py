@@ -10,6 +10,7 @@ from mlflow.models import infer_signature
 from sklearn.ensemble import RandomForestClassifier
 
 from modelops.core.config import get_settings
+from modelops.domain.breast_cancer import require_breast_cancer_feature_columns
 from modelops.evaluation.gates import evaluate_metric_gates
 from modelops.evaluation.metrics import compute_binary_classification_metrics
 from modelops.evaluation.reports import write_json_report
@@ -58,7 +59,7 @@ def build_model_signature_and_input_example(
     model: RandomForestClassifier,
     input_data: pd.DataFrame,
 ) -> tuple[Any, pd.DataFrame]:
-    input_example = input_data.head(3)
+    input_example = require_breast_cancer_feature_columns(input_data).head(3)
 
     output_example = BreastCancerPyFuncModel(model).predict(
         context=None,

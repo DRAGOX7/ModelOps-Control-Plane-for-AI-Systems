@@ -1,3 +1,7 @@
+from modelops.domain.breast_cancer import (
+    BREAST_CANCER_FEATURE_COLUMN_NAMES,
+    BREAST_CANCER_FEATURE_FIELD_NAMES,
+)
 from modelops.serving.schemas import BreastCancerPredictionRequest
 
 
@@ -39,6 +43,13 @@ def test_breast_cancer_prediction_request_exports_feature_aliases() -> None:
 
     features = request.to_feature_dict()
 
+    assert list(BreastCancerPredictionRequest.model_fields) == list(
+        BREAST_CANCER_FEATURE_FIELD_NAMES
+    )
+    assert [field.alias for field in BreastCancerPredictionRequest.model_fields.values()] == list(
+        BREAST_CANCER_FEATURE_COLUMN_NAMES
+    )
+    assert list(features) == list(BREAST_CANCER_FEATURE_COLUMN_NAMES)
     assert features["mean radius"] == 10.0
     assert features["worst fractal dimension"] == 0.08
     assert len(features) == 30

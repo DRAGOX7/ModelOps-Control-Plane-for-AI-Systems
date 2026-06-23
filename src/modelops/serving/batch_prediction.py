@@ -12,6 +12,11 @@ from uuid import uuid4
 import pandas as pd
 
 from modelops.core.config import get_settings
+from modelops.domain.breast_cancer import (
+    build_breast_cancer_feature_frame,
+    get_breast_cancer_feature_columns,
+    require_breast_cancer_feature_columns,
+)
 from modelops.serving.logging import log_event
 from modelops.serving.metrics import record_batch_prediction_metrics
 from modelops.serving.model_loader import get_champion_model_uri, load_champion_model
@@ -23,17 +28,13 @@ from modelops.serving.schemas import (
     BatchPredictionReportResponse,
     BatchPredictionRequest,
     BatchPredictionResponse,
-    BreastCancerPredictionRequest,
 )
 
 BATCH_PREDICTION_REPORT_DIR = Path("reports/batch_predictions")
 
 
 def get_required_feature_columns() -> list[str]:
-    return [
-        field.alias or field_name
-        for field_name, field in BreastCancerPredictionRequest.model_fields.items()
-    ]
+    return get_breast_cancer_feature_columns()
 
 
 def load_batch_features_from_csv(csv_content: bytes) -> pd.DataFrame:
@@ -45,15 +46,15 @@ def load_batch_features_from_csv(csv_content: bytes) -> pd.DataFrame:
     except Exception as exc:
         raise ValueError("Unable to parse CSV file.") from exc
 
-    required_columns = get_required_feature_columns()
-    missing_columns = [column for column in required_columns if column not in dataframe.columns]
-
-    if missing_columns:
+    try:
+        return require_breast_cancer_feature_columns(dataframe)
+    except ValueError as exc:
         raise ValueError(
-            "CSV file is missing required feature columns: " + ", ".join(missing_columns)
-        )
-
-    return dataframe[required_columns]
+            str(exc).replace(
+                "Missing required breast cancer feature columns",
+                "CSV file is missing required feature columns",
+            )
+        ) from exc
 
 
 def write_batch_prediction_report(
@@ -169,7 +170,7 @@ def predict_breast_cancer_batch(
     model_uri = get_champion_model_uri()
     model = load_champion_model()
 
-    features = pd.DataFrame(
+    features = build_breast_cancer_feature_frame(
         [record.to_feature_dict() for record in request.records],
     )
 

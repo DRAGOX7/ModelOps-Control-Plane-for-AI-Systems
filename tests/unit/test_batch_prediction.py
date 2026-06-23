@@ -3,6 +3,7 @@ from unittest.mock import patch
 
 import pytest
 
+from modelops.domain.breast_cancer import BREAST_CANCER_FEATURE_COLUMN_NAMES
 from modelops.serving.batch_prediction import (
     get_required_feature_columns,
     list_batch_prediction_reports,
@@ -92,6 +93,7 @@ def test_predict_breast_cancer_batch_returns_predictions() -> None:
 def test_get_required_feature_columns_returns_model_aliases() -> None:
     required_columns = get_required_feature_columns()
 
+    assert required_columns == list(BREAST_CANCER_FEATURE_COLUMN_NAMES)
     assert "mean radius" in required_columns
     assert "worst fractal dimension" in required_columns
     assert len(required_columns) == 30
