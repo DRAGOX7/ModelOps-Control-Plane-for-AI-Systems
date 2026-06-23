@@ -133,6 +133,30 @@ services:
       - ./data:/app/data
       - ./configs:/app/configs
     restart: unless-stopped
+
+  trainer:
+    build:
+      context: .
+      dockerfile: infra/docker/trainer.Dockerfile
+    depends_on:
+      mlflow:
+        condition: service_started
+      minio:
+        condition: service_healthy
+      create-mlflow-bucket:
+        condition: service_completed_successfully
+    environment:
+      MLFLOW_TRACKING_URI: http://mlflow:5000
+      MLFLOW_S3_ENDPOINT_URL: http://minio:9000
+      AWS_ACCESS_KEY_ID: modelops
+      AWS_SECRET_ACCESS_KEY: modelops123
+      AWS_DEFAULT_REGION: us-east-1
+      MODEL_NAME: baseline-classifier
+      MODEL_ALIAS: champion
+    volumes:
+      - ./reports:/app/reports
+      - ./data:/app/data
+      - ./configs:/app/configs
     
 volumes:
   postgres_data:

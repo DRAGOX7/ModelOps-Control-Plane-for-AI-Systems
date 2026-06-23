@@ -19,3 +19,14 @@ pip install -r requirements.txt
 $env:PYTHONPATH="src"
 uvicorn modelops.serving.app:app --reload --host 0.0.0.0 --port 8000
 ```
+
+## Docker Training
+
+Run model training and registry promotion with the dedicated trainer service:
+
+```powershell
+docker compose run --rm trainer
+```
+
+This is the preferred Docker path for training. It replaces running training from the API
+container while preserving the API container command for compatibility.
