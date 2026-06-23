@@ -6,6 +6,7 @@ from typing import Any
 import mlflow
 import mlflow.pyfunc
 import pandas as pd
+from mlflow.models import infer_signature
 from sklearn.ensemble import RandomForestClassifier
 
 from modelops.core.config import get_settings
@@ -53,6 +54,25 @@ def train_baseline_model(
     return model
 
 
+def build_model_signature_and_input_example(
+    model: RandomForestClassifier,
+    input_data: pd.DataFrame,
+) -> tuple[Any, pd.DataFrame]:
+    input_example = input_data.head(3)
+
+    output_example = BreastCancerPyFuncModel(model).predict(
+        context=None,
+        model_input=input_example,
+    )
+
+    signature = infer_signature(
+        model_input=input_example,
+        model_output=output_example,
+    )
+
+    return signature, input_example
+
+
 def _log_training_parameters(
     training_config_params: dict[str, Any],
 ) -> None:
@@ -87,6 +107,7 @@ def main() -> None:
     )
 
     validation_predictions = model.predict(x_validation)
+
     validation_metrics = compute_binary_classification_metrics(
         y_true=y_validation,
         y_pred=validation_predictions,
@@ -120,6 +141,11 @@ def main() -> None:
         output_path=Path(training_config.evaluation.report_path),
     )
 
+    signature, input_example = build_model_signature_and_input_example(
+        model=model,
+        input_data=x_validation,
+    )
+
     registered_model_version: str | None = None
 
     with mlflow.start_run(run_name=training_config.experiment.run_name) as run:
@@ -134,6 +160,8 @@ def main() -> None:
         model_info = mlflow.pyfunc.log_model(
             name=training_config.registry.artifact_name,
             python_model=BreastCancerPyFuncModel(model),
+            signature=signature,
+            input_example=input_example,
             pip_requirements=[
                 "mlflow",
                 "pandas",
@@ -146,6 +174,8 @@ def main() -> None:
         mlflow.set_tag("model_type", training_config.model.type)
         mlflow.set_tag("promotion_gate_passed", str(gate_result.passed))
         mlflow.set_tag("model_output_format", "prediction_with_probabilities")
+        mlflow.set_tag("model_signature_logged", "true")
+        mlflow.set_tag("model_input_example_logged", "true")
 
         if gate_result.passed:
             registered_model_version = register_and_promote_model(
