@@ -397,15 +397,17 @@ The CI workflow runs two jobs:
 - MLflow may warn that inferred integer output schema columns cannot represent missing values. This is currently a warning from signature inference, not a failing training condition.
 - Compose volumes and local reports are development artifacts. Use `docker compose down -v` when you want a clean local reset.
 
-## Screenshots
+## Portfolio Evidence
 
-No screenshot assets are currently committed.
-
-TODO:
-
-- Add Grafana dashboard screenshot.
-- Add MLflow experiment/model registry screenshot.
-- Add API docs screenshot from FastAPI Swagger UI.
+| Evidence | Caption |
+| --- | --- |
+| ![FastAPI inference and lifecycle API](docs/assets/fastapi-docs.png) | FastAPI inference and lifecycle API |
+| ![MLflow training run with evaluation metrics and promotion/signature tags](docs/assets/mlflow-training-run.png) | MLflow training run with evaluation metrics and promotion/signature tags |
+| ![MLflow registered model evidence for baseline-classifier and champion alias](docs/assets/mlflow-champion-model.png) | MLflow registered model evidence for baseline-classifier and champion alias |
+| ![Prometheus scraping modelops-api successfully](docs/assets/prometheus-targets.png) | Prometheus scraping modelops-api successfully |
+| ![Grafana dashboard showing serving, latency, and batch metrics](docs/assets/grafana-dashboard.png) | Grafana dashboard showing serving, latency, and batch metrics |
+| ![Demo script completing the reproducible local showcase flow](docs/assets/demo-script-output.png) | Demo script completing the reproducible local showcase flow |
+| ![GitHub Actions passing quality gates and Docker Compose smoke test](docs/assets/github-actions-ci.png) | GitHub Actions passing quality gates and Docker Compose smoke test |
 
 ## Future Improvements
 
