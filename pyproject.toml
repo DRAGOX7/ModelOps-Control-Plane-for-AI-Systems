@@ -23,3 +23,8 @@ disallow_untyped_defs = true
 testpaths = ["tests"]
 pythonpath = ["src"]
 addopts = "-q"
+
+[project.optional-dependencies]
+test = [
+    "httpx2",
+]
