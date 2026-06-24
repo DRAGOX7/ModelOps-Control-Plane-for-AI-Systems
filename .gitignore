@@ -15,6 +15,7 @@ env/
 # Environment variables
 .env
 .env.local
+!.env.example
 
 # VS Code
 .vscode/

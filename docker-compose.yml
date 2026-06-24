@@ -3,15 +3,15 @@ services:
     image: postgres:16
     container_name: modelops-postgres
     environment:
-      POSTGRES_USER: modelops
-      POSTGRES_PASSWORD: modelops
-      POSTGRES_DB: mlflow
+      POSTGRES_USER: ${POSTGRES_USER:-modelops}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-modelops}
+      POSTGRES_DB: ${POSTGRES_DB:-mlflow}
     ports:
       - "5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U modelops -d mlflow"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-modelops} -d ${POSTGRES_DB:-mlflow}"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -32,8 +32,8 @@ services:
     ports:
       - "3000:3000"
     environment:
-      GF_SECURITY_ADMIN_USER: admin
-      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
     volumes:
       - grafana-data:/var/lib/grafana
       - ./infra/grafana/provisioning:/etc/grafana/provisioning:ro
@@ -45,8 +45,8 @@ services:
     container_name: modelops-minio
     command: server /data --console-address ":9001"
     environment:
-      MINIO_ROOT_USER: modelops
-      MINIO_ROOT_PASSWORD: modelops123
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-modelops}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-modelops123}
     ports:
       - "9000:9000"
       - "9001:9001"
@@ -67,7 +67,7 @@ services:
     entrypoint: >
       /bin/sh -c "
       sleep 5;
-      mc alias set local http://minio:9000 modelops modelops123;
+      mc alias set local http://minio:9000 ${MINIO_ROOT_USER:-modelops} ${MINIO_ROOT_PASSWORD:-modelops123};
       mc mb -p local/mlflow-artifacts || true;
       mc anonymous set none local/mlflow-artifacts;
       exit 0;
@@ -84,15 +84,15 @@ services:
       create-mlflow-bucket:
         condition: service_completed_successfully
     environment:
-      AWS_ACCESS_KEY_ID: modelops
-      AWS_SECRET_ACCESS_KEY: modelops123
-      AWS_DEFAULT_REGION: us-east-1
-      MLFLOW_S3_ENDPOINT_URL: http://minio:9000
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-modelops}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-modelops123}
+      AWS_DEFAULT_REGION: ${AWS_DEFAULT_REGION:-us-east-1}
+      MLFLOW_S3_ENDPOINT_URL: ${MLFLOW_S3_ENDPOINT_URL:-http://minio:9000}
     command:
       - mlflow
       - server
       - --backend-store-uri
-      - postgresql://modelops:modelops@postgres:5432/mlflow
+      - postgresql://${POSTGRES_USER:-modelops}:${POSTGRES_PASSWORD:-modelops}@postgres:5432/${POSTGRES_DB:-mlflow}
       - --default-artifact-root
       - s3://mlflow-artifacts
       - --host
@@ -115,17 +115,17 @@ services:
       minio:
         condition: service_healthy
     environment:
-      APP_ENV: local
-      APP_HOST: 0.0.0.0
-      APP_PORT: 8000
-      LOG_LEVEL: INFO
-      MLFLOW_TRACKING_URI: http://mlflow:5000
-      MLFLOW_S3_ENDPOINT_URL: http://minio:9000
-      AWS_ACCESS_KEY_ID: modelops
-      AWS_SECRET_ACCESS_KEY: modelops123
-      AWS_DEFAULT_REGION: us-east-1
-      MODEL_NAME: baseline-classifier
-      MODEL_ALIAS: champion
+      APP_ENV: ${APP_ENV:-local}
+      APP_HOST: ${APP_HOST:-0.0.0.0}
+      APP_PORT: ${APP_PORT:-8000}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      MLFLOW_TRACKING_URI: ${MLFLOW_TRACKING_URI:-http://mlflow:5000}
+      MLFLOW_S3_ENDPOINT_URL: ${MLFLOW_S3_ENDPOINT_URL:-http://minio:9000}
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-modelops}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-modelops123}
+      AWS_DEFAULT_REGION: ${AWS_DEFAULT_REGION:-us-east-1}
+      MODEL_NAME: ${MODEL_NAME:-baseline-classifier}
+      MODEL_ALIAS: ${MODEL_ALIAS:-champion}
     ports:
       - "8000:8000"
     volumes:
@@ -146,13 +146,13 @@ services:
       create-mlflow-bucket:
         condition: service_completed_successfully
     environment:
-      MLFLOW_TRACKING_URI: http://mlflow:5000
-      MLFLOW_S3_ENDPOINT_URL: http://minio:9000
-      AWS_ACCESS_KEY_ID: modelops
-      AWS_SECRET_ACCESS_KEY: modelops123
-      AWS_DEFAULT_REGION: us-east-1
-      MODEL_NAME: baseline-classifier
-      MODEL_ALIAS: champion
+      MLFLOW_TRACKING_URI: ${MLFLOW_TRACKING_URI:-http://mlflow:5000}
+      MLFLOW_S3_ENDPOINT_URL: ${MLFLOW_S3_ENDPOINT_URL:-http://minio:9000}
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-modelops}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-modelops123}
+      AWS_DEFAULT_REGION: ${AWS_DEFAULT_REGION:-us-east-1}
+      MODEL_NAME: ${MODEL_NAME:-baseline-classifier}
+      MODEL_ALIAS: ${MODEL_ALIAS:-champion}
     volumes:
       - ./reports:/app/reports
       - ./data:/app/data

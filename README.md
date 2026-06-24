@@ -129,6 +129,22 @@ pip install -e .
 $env:PYTHONPATH="src"
 ```
 
+## Environment Setup
+
+Docker Compose uses `.env` for local overrides and also keeps safe local defaults
+in `docker-compose.yml`, so the stack still works without a committed `.env`
+file.
+
+Create a local `.env` file when you want explicit configuration:
+
+```powershell
+Copy-Item .env.example .env
+```
+
+The values in `.env.example` are local demo credentials for PostgreSQL, MinIO,
+MLflow artifact access, and Grafana. Do not use them for production, shared
+infrastructure, or cloud deployments.
+
 Run local quality gates:
 
 ```powershell
@@ -293,26 +309,26 @@ Invoke-WebRequest http://localhost:8000/metrics/
 
 ## Service URLs
 
-| Service | URL |
-| --- | --- |
-| FastAPI | http://localhost:8000 |
-| MLflow | http://localhost:5000 |
-| MinIO | http://localhost:9001 |
+| Service    | URL                   |
+| ---------- | --------------------- |
+| FastAPI    | http://localhost:8000 |
+| MLflow     | http://localhost:5000 |
+| MinIO      | http://localhost:9001 |
 | Prometheus | http://localhost:9090 |
-| Grafana | http://localhost:3000 |
+| Grafana    | http://localhost:3000 |
 
 Default local MinIO credentials:
 
 ```text
-username: modelops
-password: modelops123
+username: see MINIO_ROOT_USER in .env.example
+password: see MINIO_ROOT_PASSWORD in .env.example
 ```
 
 Default local Grafana credentials:
 
 ```text
-username: admin
-password: admin
+username: see GRAFANA_ADMIN_USER in .env.example
+password: see GRAFANA_ADMIN_PASSWORD in .env.example
 ```
 
 ## Monitoring
@@ -375,7 +391,7 @@ The CI workflow runs two jobs:
 
 ## Known Local-Only Caveats
 
-- Docker Compose uses local demo credentials for MinIO, PostgreSQL, and Grafana. These are not production secrets.
+- Docker Compose uses `.env.example` local demo credentials for MinIO, PostgreSQL, MLflow artifact access, and Grafana. These are not production secrets.
 - The local stack does not implement authentication, TLS, cloud deployment, autoscaling, or Kubernetes.
 - MLflow may emit Git metadata warnings in slim containers because Git is not installed in those images.
 - MLflow may warn that inferred integer output schema columns cannot represent missing values. This is currently a warning from signature inference, not a failing training condition.
