@@ -1,0 +1,360 @@
+# Production Hardening Plan
+
+This project is a production-style local MLOps system. It demonstrates many of
+the engineering boundaries used in production ML platforms, but it is not fully
+production-ready. It does not currently implement cloud deployment,
+Kubernetes, authentication, autoscaling, TLS termination, centralized secret
+management, or production alerting.
+
+## Current System Status
+
+Implemented today:
+
+- FastAPI inference service with health, metadata, model reload, single
+  prediction, JSON batch prediction, CSV batch prediction, batch history,
+  monitoring, drift, and metrics endpoints.
+- Dedicated Docker Compose trainer service for model training and MLflow
+  registry promotion.
+- MLflow tracking and model registry backed by PostgreSQL and MinIO.
+- DVC data pipeline for local data preparation stages.
+- Prometheus metrics and a provisioned Grafana dashboard.
+- GitHub Actions quality gates and Docker Compose smoke testing.
+- Local PowerShell demo script for a reproducible showcase flow.
+- Reusable Copier-style ModelOps template scaffold.
+
+Current scope:
+
+- Local-first portfolio system.
+- Demo credentials in `.env.example`.
+- Docker Compose runtime, not a production orchestrator.
+- No external secrets, TLS, authentication, authorization, autoscaling, or
+  managed cloud infrastructure.
+
+## What Is Already Production-Style
+
+- Clear separation of training, serving, registry, monitoring, and data
+  pipeline concerns.
+- Typed FastAPI request and response contracts.
+- Centralized feature contract for the concrete breast cancer model.
+- Structured error responses for validation and CSV upload failures.
+- Model registry alias flow using `baseline-classifier@champion`.
+- Dedicated trainer runtime instead of training inside the API container.
+- Prometheus metrics for serving operations.
+- Grafana dashboard provisioning.
+- Docker Compose smoke test in CI.
+- Local reproducibility through DVC, Docker Compose, and `scripts/demo.ps1`.
+
+## What Is Still Local/Demo-Only
+
+- Credentials are local demo values, not production secrets.
+- Docker Compose services expose ports directly on localhost.
+- MLflow, MinIO, PostgreSQL, Grafana, and FastAPI are not protected by
+  authentication in this repo.
+- No TLS termination or certificate management is implemented.
+- No production network segmentation or ingress policy is implemented.
+- No backup, restore, retention, or disaster recovery automation is implemented.
+- No autoscaling, rollout controller, blue/green deployment, or canary release
+  mechanism is implemented.
+- No alert routing to email, Slack, PagerDuty, or incident systems is
+  implemented.
+
+## Production Readiness Matrix
+
+| Area | Current state | Production requirement | Priority |
+| --- | --- | --- | --- |
+| API serving | FastAPI service with local Compose runtime | Hardened deployment target, health checks, resource limits, rollout strategy | High |
+| Authentication | Not implemented | AuthN/AuthZ for API, MLflow, Grafana, and MinIO | High |
+| Secrets | Demo `.env.example` values | Secret manager or sealed deployment secrets with rotation | High |
+| TLS/networking | Plain local HTTP | TLS termination, ingress policy, private service networking | High |
+| Database | Local PostgreSQL container | Managed or hardened PostgreSQL with backup, retention, monitoring | High |
+| Object storage | Local MinIO container | Hardened bucket policies, encryption, lifecycle rules, backup plan | High |
+| Registry | MLflow local service | Access control, registry audit trail, model approval workflow | High |
+| Monitoring | Prometheus and Grafana dashboards | Alert rules, SLOs, notification routing, retention | High |
+| Logging | Local logs and reports | Centralized structured logs with correlation IDs and audit retention | Medium |
+| CI/CD | Quality gates and Compose smoke test | Build provenance, image scanning, deploy workflows, rollback gates | Medium |
+| Data/drift | Basic drift report | Scheduled drift jobs, baselines, thresholds, alerting, retraining policy | Medium |
+| Performance | No load test gate | Load tests, latency budgets, capacity plans, resource limits | Medium |
+| Backups | Not automated | Tested backup and restore for database, artifacts, reports, configs | High |
+| Cost | Local Docker only | Resource quotas, budgets, utilization dashboards | Low |
+
+## Security Hardening
+
+Required before production:
+
+- Add a threat model for deployed infrastructure and data flows.
+- Restrict file upload handling to known-safe CSV inputs with size limits,
+  content-type checks, row limits, and scanning if required by the environment.
+- Add explicit CORS policy for real clients.
+- Add request size, timeout, and rate limits.
+- Use least-privilege service accounts for API, trainer, MLflow, object storage,
+  and database access.
+- Run containers as non-root where practical.
+- Add image signing or provenance verification if the deployment environment
+  requires it.
+
+## Authentication And Authorization
+
+Not implemented today.
+
+Production options:
+
+- Put the API behind an identity-aware gateway or reverse proxy.
+- Add OAuth2/OIDC integration for user-facing API access.
+- Use service-to-service credentials for trainer, API, MLflow, and storage.
+- Define role boundaries:
+  - inference caller,
+  - batch operator,
+  - model trainer,
+  - model approver,
+  - platform administrator.
+- Protect MLflow, Grafana, MinIO, and PostgreSQL administrative access.
+
+## Secret Management
+
+Current state:
+
+- `.env.example` contains local demo credentials.
+- Docker Compose resolves those values for local development.
+
+Production requirements:
+
+- Store credentials in a secret manager or deployment-native secret mechanism.
+- Rotate database, object storage, API, and registry credentials.
+- Avoid printing secrets in logs, CI output, or demo scripts.
+- Use separate credentials per environment: local, staging, production.
+- Use short-lived credentials where the platform supports them.
+
+## TLS And Networking
+
+Production requirements:
+
+- Terminate TLS at a trusted ingress, reverse proxy, or load balancer.
+- Keep PostgreSQL, MinIO, MLflow, and Prometheus on private networks.
+- Expose only required public API routes.
+- Restrict administrative UIs by VPN, private network, SSO, or allowlists.
+- Add network policies or firewall rules between services.
+
+## Deployment Options
+
+This repo does not implement any production deployment target. Plausible paths:
+
+- Single VM or internal server with hardened Docker Compose for a small internal
+  deployment.
+- Managed container platform for the API and trainer jobs.
+- Kubernetes for teams that need scaling, rollout controls, service accounts,
+  network policies, and managed secrets.
+- Managed MLflow-compatible service or hosted tracking backend if operations
+  cost matters more than self-hosting control.
+
+Pick the smallest deployment target that satisfies uptime, security, compliance,
+and team operations requirements.
+
+## Database And Object Storage Hardening
+
+PostgreSQL requirements:
+
+- Persistent storage outside ephemeral containers.
+- Automated backups with tested restore procedures.
+- Connection limits and pooling.
+- Version upgrades and patching process.
+- Monitoring for disk, CPU, memory, slow queries, connection saturation, and
+  backup health.
+
+Object storage requirements:
+
+- Bucket-level least privilege.
+- Server-side encryption if required.
+- Lifecycle policies for old artifacts.
+- Backup or replication strategy.
+- Artifact retention policy tied to model governance needs.
+
+## MLflow Registry Hardening
+
+Required before production:
+
+- Protect the MLflow UI and API with authentication.
+- Restrict who can register models and move aliases.
+- Record model approval metadata.
+- Keep immutable links between model version, training data version, code
+  version, metrics, and artifacts.
+- Add governance around alias changes such as `champion`, `candidate`, and
+  `rollback`.
+
+## Model Rollback Strategy
+
+Current state:
+
+- Serving loads `baseline-classifier@champion`.
+- API supports model reload.
+
+Production strategy:
+
+- Keep the previous production model version discoverable.
+- Use explicit aliases such as `champion`, `previous_champion`, and `candidate`.
+- Validate rollback with smoke predictions before switching traffic.
+- Log every alias update with actor, reason, metrics, and timestamp.
+- Document manual and automated rollback steps.
+- Add a deployment gate that blocks promotion if evaluation, latency, or drift
+  thresholds fail.
+
+## Monitoring And Alerting
+
+Current state:
+
+- Prometheus metrics and Grafana dashboard exist.
+
+Production additions:
+
+- Define SLOs for availability, latency, error rate, and prediction freshness.
+- Add alert rules for API down, high error rate, high latency, model reload
+  failures, batch failures, stale predictions, drift, disk pressure, and failed
+  scrapes.
+- Route alerts to the team's incident process.
+- Add retention planning for metrics.
+- Track both platform metrics and model-quality metrics.
+
+## Logging And Audit Trails
+
+Production requirements:
+
+- Centralized structured logs.
+- Correlation/request IDs across API, batch jobs, and model reload events.
+- Audit logs for model registration, alias changes, training runs, and batch
+  uploads.
+- Retention policies for logs and reports.
+- Privacy review for inference records and uploaded data.
+
+## Data Validation And Drift Monitoring Upgrades
+
+Current state:
+
+- CSV validation and a basic drift report exist.
+
+Production additions:
+
+- Versioned feature schemas.
+- Dataset quality checks before training and before batch inference.
+- Reference baseline management for drift comparisons.
+- Scheduled drift monitoring.
+- Alerts when drift exceeds thresholds.
+- Clear retraining and investigation policy.
+- Data leakage checks and data retention rules.
+
+## CI/CD Improvements
+
+Current state:
+
+- Ruff, pytest, mypy, DVC DAG validation, Docker Compose config validation, and
+  Compose smoke testing are implemented.
+
+Production additions:
+
+- Build and publish versioned container images.
+- Pin and scan base images.
+- Generate software bills of materials if required.
+- Add deployment workflow with environment approvals.
+- Add rollback workflow.
+- Run integration tests against staging.
+- Run contract tests against generated API schema.
+- Preserve build artifacts and test reports.
+
+## Container Security Scanning
+
+Recommended:
+
+- Scan Docker images for known vulnerabilities.
+- Fail CI for critical vulnerabilities without accepted exceptions.
+- Pin image versions and review base image updates.
+- Prefer non-root containers.
+- Minimize image contents and remove build-only tooling from runtime images.
+
+## Dependency Scanning
+
+Recommended:
+
+- Scan Python dependencies for vulnerabilities.
+- Pin direct dependencies and review transitive updates.
+- Add a scheduled dependency update workflow.
+- Keep MLflow, FastAPI, Pydantic, scikit-learn, and container base images
+  current with tested upgrades.
+
+## Load Testing And Performance Testing
+
+Required before production:
+
+- Define latency and throughput targets for single and batch prediction.
+- Load test `/predict`, `/predict/batch`, and CSV upload paths.
+- Measure cold start, reload time, and model load time.
+- Add resource limits and capacity plans for CPU, memory, and storage.
+- Test behavior with large CSV files, malformed files, and concurrent uploads.
+
+## Backup And Disaster Recovery
+
+Required:
+
+- Backup PostgreSQL metadata.
+- Backup or replicate MLflow artifacts in object storage.
+- Preserve training configs, code version, and DVC metadata.
+- Test restore into a clean environment.
+- Define recovery time objective and recovery point objective.
+- Document ownership and escalation steps.
+
+## Cost And Resource Management
+
+Recommended:
+
+- Set CPU and memory requests/limits in the deployment target.
+- Track storage growth for model artifacts, reports, logs, metrics, and
+  uploaded files.
+- Define retention policies.
+- Add dashboards for resource utilization.
+- Review whether self-hosted MLflow, MinIO, and PostgreSQL are worth operating
+  for the target use case.
+
+## Operational Runbooks
+
+Create runbooks for:
+
+- Deploying a new model version.
+- Promoting and rolling back a model alias.
+- Investigating high prediction error rate.
+- Investigating high latency.
+- Handling failed batch CSV uploads.
+- Restoring MLflow metadata and artifacts.
+- Rotating secrets.
+- Responding to drift alerts.
+- Recovering from database or object storage outage.
+
+## Suggested Staged Roadmap
+
+### 1. Local Hardening
+
+- Add request limits, file upload limits, and stricter CORS.
+- Add structured request IDs and improved audit logs.
+- Add image and dependency scanning in CI.
+- Add load-test scripts for local Compose.
+- Expand docs for rollback and incident response.
+
+### 2. Secure Staging Deployment
+
+- Choose a deployment target.
+- Replace demo credentials with environment-managed secrets.
+- Add TLS termination and restricted administrative access.
+- Deploy PostgreSQL and object storage with persistent backup.
+- Run integration, smoke, and load tests against staging.
+
+### 3. Production Deployment
+
+- Add authenticated API access.
+- Add production monitoring, alerting, and on-call routing.
+- Add formal model promotion and rollback workflow.
+- Add backup and restore validation.
+- Add deployment approvals and release notes.
+
+### 4. Operational Maturity
+
+- Add SLO reporting and error budget tracking.
+- Automate rollback where safe.
+- Add scheduled drift and data-quality jobs.
+- Add cost dashboards and retention automation.
+- Periodically rehearse incident, rollback, and disaster recovery runbooks.

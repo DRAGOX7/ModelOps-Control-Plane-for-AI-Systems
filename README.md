@@ -100,6 +100,13 @@ The template is intentionally lightweight. New projects still need to customize
 feature schemas, training code, prediction contracts, evaluation metrics, drift
 logic, and sample request bodies.
 
+## Production Hardening
+
+This project is production-style, not fully production-ready. See
+[docs/production-hardening.md](docs/production-hardening.md) for the hardening
+plan covering security, secrets, deployment, monitoring, rollback, CI/CD,
+backups, and operational runbooks.
+
 ## End-to-End Workflow
 
 1. DVC data pipeline
