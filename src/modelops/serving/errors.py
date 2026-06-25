@@ -14,6 +14,8 @@ class ApiErrorCode:
     PREDICTION_FAILED = "PREDICTION_FAILED"
     BATCH_PREDICTION_FAILED = "BATCH_PREDICTION_FAILED"
     VALIDATION_ERROR = "VALIDATION_ERROR"
+    AUTHENTICATION_FAILED = "AUTHENTICATION_FAILED"
+    AUTHORIZATION_FAILED = "AUTHORIZATION_FAILED"
 
 
 def build_error_detail(
@@ -106,4 +108,20 @@ def batch_prediction_failed_error(message: str) -> HTTPException:
         status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
         error_code=ApiErrorCode.BATCH_PREDICTION_FAILED,
         message=message,
+    )
+
+
+def authentication_failed_error() -> HTTPException:
+    return api_error(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        error_code=ApiErrorCode.AUTHENTICATION_FAILED,
+        message="Missing or invalid API key.",
+    )
+
+
+def authorization_failed_error() -> HTTPException:
+    return api_error(
+        status_code=status.HTTP_403_FORBIDDEN,
+        error_code=ApiErrorCode.AUTHORIZATION_FAILED,
+        message="Admin API key required.",
     )

@@ -20,6 +20,9 @@ class Settings(BaseSettings):
     model_name: str = "baseline-classifier"
     model_alias: str = "champion"
 
+    modelops_api_key: str | None = None
+    modelops_admin_api_key: str | None = None
+
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",

@@ -1,15 +1,17 @@
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterator, Mapping, Sequence
 from typing import Any
 
 import pandas as pd
 import pytest
 from fastapi.testclient import TestClient
 
+from modelops.core.config import get_settings
 from modelops.serving.app import app
 
 client = TestClient(app)
+API_HEADERS = {"X-API-Key": "test-api-key"}
 
 
 VALID_FEATURES: dict[str, float] = {
@@ -64,7 +66,11 @@ class DummyModel:
 
 
 @pytest.fixture(autouse=True)
-def patch_model_loader(monkeypatch: pytest.MonkeyPatch) -> None:
+def patch_model_loader(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
+    monkeypatch.setenv("MODELOPS_API_KEY", "test-api-key")
+    monkeypatch.setenv("MODELOPS_ADMIN_API_KEY", "test-admin-key")
+    get_settings.cache_clear()
+
     monkeypatch.setattr(
         "modelops.serving.prediction.load_champion_model",
         lambda: DummyModel(),
@@ -85,6 +91,8 @@ def patch_model_loader(monkeypatch: pytest.MonkeyPatch) -> None:
         "modelops.serving.routes.get_champion_model_uri",
         lambda: "models:/baseline-classifier@champion",
     )
+    yield
+    get_settings.cache_clear()
 
 
 def test_v1_metadata_includes_api_version() -> None:
@@ -101,7 +109,7 @@ def test_v1_metadata_includes_api_version() -> None:
 
 
 def test_v1_models_current_contract() -> None:
-    response = client.get("/v1/models/current")
+    response = client.get("/v1/models/current", headers=API_HEADERS)
 
     assert response.status_code == 200
     assert response.json() == {
@@ -113,7 +121,7 @@ def test_v1_models_current_contract() -> None:
 
 def test_v1_predictions_match_legacy_predict_contract() -> None:
     legacy_response = client.post("/predict", json=VALID_FEATURES)
-    v1_response = client.post("/v1/predictions", json=VALID_FEATURES)
+    v1_response = client.post("/v1/predictions", json=VALID_FEATURES, headers=API_HEADERS)
 
     assert legacy_response.status_code == 200
     assert v1_response.status_code == 200
@@ -137,6 +145,7 @@ def test_v1_predictions_batch_contract() -> None:
     response = client.post(
         "/v1/predictions/batch",
         json={"records": [VALID_FEATURES, VALID_FEATURES]},
+        headers=API_HEADERS,
     )
 
     assert response.status_code == 200
@@ -163,6 +172,7 @@ def test_v1_predictions_batch_file_contract() -> None:
     response = client.post(
         "/v1/predictions/batch/file",
         files={"file": ("batch.csv", _csv_content([VALID_FEATURES, VALID_FEATURES]), "text/csv")},
+        headers=API_HEADERS,
     )
 
     assert response.status_code == 200

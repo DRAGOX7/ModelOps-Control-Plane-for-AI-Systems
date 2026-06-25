@@ -94,7 +94,14 @@ Required before production:
 
 ## Authentication And Authorization
 
-Not implemented today.
+Current state:
+
+- The stable `/v1` product API uses simple local API-key authentication with
+  `X-API-Key`.
+- `/v1/health` and `/v1/metadata` are public.
+- `/v1/models/reload` requires the admin API key.
+- Legacy unversioned routes remain unprotected for backward compatibility.
+- This is not enterprise identity management.
 
 Production options:
 
@@ -108,6 +115,8 @@ Production options:
   - model approver,
   - platform administrator.
 - Protect MLflow, Grafana, MinIO, and PostgreSQL administrative access.
+- Add key rotation, audit logs, gateway-level controls, and RBAC before exposing
+  the API outside a local or private environment.
 
 ## Secret Management
 
@@ -274,6 +283,8 @@ Future production work:
   expected error contracts.
 - Add authentication and authorization before exposing the API outside a local
   or private environment.
+- Replace local demo API keys with secret-managed credentials and documented
+  rotation.
 - Add rate limits and quota policies for prediction and batch endpoints.
 - Plan future `/v2` migrations with contract tests and parallel support windows.
 

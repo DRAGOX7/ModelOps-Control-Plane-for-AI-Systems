@@ -185,6 +185,16 @@ The values in `.env.example` are local demo credentials for PostgreSQL, MinIO,
 MLflow artifact access, and Grafana. Do not use them for production, shared
 infrastructure, or cloud deployments.
 
+The local demo API keys are also defined in `.env.example`:
+
+```text
+MODELOPS_API_KEY=change-me-api-key
+MODELOPS_ADMIN_API_KEY=change-me-admin-key
+```
+
+These are local demo values only. Replace them before using the API in any
+shared environment.
+
 Run local quality gates:
 
 ```powershell
@@ -266,6 +276,26 @@ The `/v1` routes are the stable productized API surface. Existing unversioned
 routes such as `/predict` and `/predict/batch` remain available for backward
 compatibility. Prometheus metrics intentionally stay unversioned at `/metrics/`.
 
+## API Authentication
+
+The `/v1` product API uses simple header-based API-key authentication. This is
+local API-key auth, not enterprise identity management.
+
+Use the `X-API-Key` header:
+
+```powershell
+$headers = @{ "X-API-Key" = "change-me-api-key" }
+$adminHeaders = @{ "X-API-Key" = "change-me-admin-key" }
+```
+
+- Public: `/v1/health`, `/v1/metadata`
+- Regular key: model info/current, prediction, batch prediction, batch history,
+  monitoring summary, and drift report
+- Admin key: `/v1/models/reload`
+
+Legacy unversioned routes remain available without API-key enforcement for
+backward compatibility. `/metrics/` remains unchanged for Prometheus scraping.
+
 ## API Examples
 
 Health:
@@ -278,6 +308,23 @@ Metadata:
 
 ```powershell
 Invoke-RestMethod http://localhost:8000/v1/metadata
+```
+
+Current model:
+
+```powershell
+Invoke-RestMethod `
+  -Uri http://localhost:8000/v1/models/current `
+  -Headers $headers
+```
+
+Model reload:
+
+```powershell
+Invoke-RestMethod `
+  -Uri http://localhost:8000/v1/models/reload `
+  -Method Post `
+  -Headers $adminHeaders
 ```
 
 Single prediction:
@@ -320,6 +367,7 @@ Invoke-RestMethod `
   -Uri http://localhost:8000/v1/predictions `
   -Method Post `
   -ContentType "application/json" `
+  -Headers $headers `
   -Body $payload
 ```
 
@@ -336,6 +384,7 @@ Invoke-RestMethod `
   -Uri http://localhost:8000/v1/predictions/batch `
   -Method Post `
   -ContentType "application/json" `
+  -Headers $headers `
   -Body $batchPayload
 ```
 
@@ -343,6 +392,7 @@ CSV batch upload:
 
 ```powershell
 curl.exe -X POST `
+  -H "X-API-Key: change-me-api-key" `
   -F "file=@data/processed/val.csv" `
   http://localhost:8000/v1/predictions/batch/file
 ```

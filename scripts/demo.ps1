@@ -6,6 +6,8 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
 
 $ApiBaseUrl = "http://localhost:8000"
+$ApiKey = if ($env:MODELOPS_API_KEY) { $env:MODELOPS_API_KEY } else { "change-me-api-key" }
+$AdminApiKey = if ($env:MODELOPS_ADMIN_API_KEY) { $env:MODELOPS_ADMIN_API_KEY } else { "change-me-admin-key" }
 
 function Write-Section {
     param([string]$Title)
@@ -34,9 +36,17 @@ function Convert-ToPrettyJson {
 }
 
 function Invoke-JsonGet {
-    param([string]$Path)
+    param(
+        [string]$Path,
+        [string]$ApiKeyHeader = ""
+    )
 
-    $response = Invoke-RestMethod -Method Get -Uri "$ApiBaseUrl$Path"
+    $headers = @{}
+    if ($ApiKeyHeader) {
+        $headers["X-API-Key"] = $ApiKeyHeader
+    }
+
+    $response = Invoke-RestMethod -Method Get -Uri "$ApiBaseUrl$Path" -Headers $headers
     Convert-ToPrettyJson $response
     return $response
 }
@@ -44,11 +54,17 @@ function Invoke-JsonGet {
 function Invoke-JsonPost {
     param(
         [string]$Path,
-        [object]$Body = $null
+        [object]$Body = $null,
+        [string]$ApiKeyHeader = ""
     )
 
+    $headers = @{}
+    if ($ApiKeyHeader) {
+        $headers["X-API-Key"] = $ApiKeyHeader
+    }
+
     if ($null -eq $Body) {
-        $response = Invoke-RestMethod -Method Post -Uri "$ApiBaseUrl$Path"
+        $response = Invoke-RestMethod -Method Post -Uri "$ApiBaseUrl$Path" -Headers $headers
     }
     else {
         $jsonBody = $Body | ConvertTo-Json -Depth 20
@@ -56,6 +72,7 @@ function Invoke-JsonPost {
             -Method Post `
             -Uri "$ApiBaseUrl$Path" `
             -ContentType "application/json" `
+            -Headers $headers `
             -Body $jsonBody
     }
 
@@ -170,11 +187,11 @@ Write-Section "GET /v1/metadata"
 Invoke-JsonGet "/v1/metadata" | Out-Null
 
 Write-Section "GET /v1/models/current"
-Invoke-JsonGet "/v1/models/current" | Out-Null
+Invoke-JsonGet "/v1/models/current" $ApiKey | Out-Null
 
 Write-Section "POST /v1/models/reload"
 try {
-    Invoke-JsonPost "/v1/models/reload" | Out-Null
+    Invoke-JsonPost "/v1/models/reload" $null $AdminApiKey | Out-Null
 }
 catch {
     if ($Train) {
@@ -184,13 +201,13 @@ catch {
     Write-Host "Champion model was not available. Running one-time trainer bootstrap."
     Write-Host "This registers a model version only because the demo cannot serve predictions without one."
     Invoke-Trainer
-    Invoke-JsonPost "/v1/models/reload" | Out-Null
+    Invoke-JsonPost "/v1/models/reload" $null $AdminApiKey | Out-Null
 }
 
 $sample = New-BreastCancerSample
 
 Write-Section "POST /v1/predictions"
-Invoke-JsonPost "/v1/predictions" $sample | Out-Null
+Invoke-JsonPost "/v1/predictions" $sample $ApiKey | Out-Null
 
 Write-Section "POST /v1/predictions/batch"
 $batchPayload = @{
@@ -199,7 +216,7 @@ $batchPayload = @{
         $sample
     )
 }
-Invoke-JsonPost "/v1/predictions/batch" $batchPayload | Out-Null
+Invoke-JsonPost "/v1/predictions/batch" $batchPayload $ApiKey | Out-Null
 
 Write-Section "POST /v1/predictions/batch/file"
 $tempCsvPath = Join-Path ([System.IO.Path]::GetTempPath()) "modelops-demo-batch.csv"
@@ -209,6 +226,8 @@ Invoke-CommandChecked "curl.exe" @(
     "--fail",
     "--silent",
     "--show-error",
+    "-H",
+    "X-API-Key: $ApiKey",
     "-X",
     "POST",
     "-F",
@@ -217,13 +236,13 @@ Invoke-CommandChecked "curl.exe" @(
 )
 
 Write-Section "GET /v1/predictions/batch/history"
-Invoke-JsonGet "/v1/predictions/batch/history" | Out-Null
+Invoke-JsonGet "/v1/predictions/batch/history" $ApiKey | Out-Null
 
 Write-Section "GET /v1/monitoring/predictions/summary"
-Invoke-JsonGet "/v1/monitoring/predictions/summary" | Out-Null
+Invoke-JsonGet "/v1/monitoring/predictions/summary" $ApiKey | Out-Null
 
 Write-Section "GET /v1/monitoring/drift/report"
-Invoke-JsonGet "/v1/monitoring/drift/report" | Out-Null
+Invoke-JsonGet "/v1/monitoring/drift/report" $ApiKey | Out-Null
 
 Write-Section "GET /metrics/"
 $metricsResponse = Invoke-WebRequest -Uri "$ApiBaseUrl/metrics/" -UseBasicParsing
