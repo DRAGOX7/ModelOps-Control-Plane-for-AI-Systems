@@ -1,5 +1,12 @@
 # ModelOps Control Plane
 
+[![CI](https://github.com/DRAGOX7/ModelOps-Control-Plane-for-AI-Systems/actions/workflows/ci.yml/badge.svg)](https://github.com/DRAGOX7/ModelOps-Control-Plane-for-AI-Systems/actions/workflows/ci.yml)
+[![Python 3.11](https://img.shields.io/badge/Python-3.11-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+[![FastAPI](https://img.shields.io/badge/FastAPI-Serving-009688?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
+[![MLflow](https://img.shields.io/badge/MLflow-Tracking%20%26%20Registry-0194E2)](https://mlflow.org/)
+[![Docker Compose](https://img.shields.io/badge/Docker%20Compose-Local%20Stack-2496ED?logo=docker&logoColor=white)](https://docs.docker.com/compose/)
+[![DVC](https://img.shields.io/badge/DVC-Data%20Pipeline-945DD6)](https://dvc.org/)
+
 A production-style MLOps portfolio project for training, registering, serving, batch
 scoring, monitoring, and validating a breast cancer RandomForest classifier.
 
@@ -106,6 +113,11 @@ This project is production-style, not fully production-ready. See
 [docs/production-hardening.md](docs/production-hardening.md) for the hardening
 plan covering security, secrets, deployment, monitoring, rollback, CI/CD,
 backups, and operational runbooks.
+
+## Release Checklist
+
+See [docs/release-checklist.md](docs/release-checklist.md) for the local
+validation and tagging checklist used for the `v0.1.0` release.
 
 ## End-to-End Workflow
 
