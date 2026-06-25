@@ -1,0 +1,176 @@
+from __future__ import annotations
+
+from collections.abc import Mapping, Sequence
+from typing import Any
+
+import pandas as pd
+import pytest
+from fastapi.testclient import TestClient
+
+from modelops.serving.app import app
+
+client = TestClient(app)
+
+
+VALID_FEATURES: dict[str, float] = {
+    "mean radius": 17.99,
+    "mean texture": 10.38,
+    "mean perimeter": 122.8,
+    "mean area": 1001.0,
+    "mean smoothness": 0.1184,
+    "mean compactness": 0.2776,
+    "mean concavity": 0.3001,
+    "mean concave points": 0.1471,
+    "mean symmetry": 0.2419,
+    "mean fractal dimension": 0.07871,
+    "radius error": 1.095,
+    "texture error": 0.9053,
+    "perimeter error": 8.589,
+    "area error": 153.4,
+    "smoothness error": 0.006399,
+    "compactness error": 0.04904,
+    "concavity error": 0.05373,
+    "concave points error": 0.01587,
+    "symmetry error": 0.03003,
+    "fractal dimension error": 0.006193,
+    "worst radius": 25.38,
+    "worst texture": 17.33,
+    "worst perimeter": 184.6,
+    "worst area": 2019.0,
+    "worst smoothness": 0.1622,
+    "worst compactness": 0.6656,
+    "worst concavity": 0.7119,
+    "worst concave points": 0.2654,
+    "worst symmetry": 0.4601,
+    "worst fractal dimension": 0.1189,
+}
+
+
+def _csv_content(records: Sequence[Mapping[str, object]]) -> bytes:
+    columns = list(VALID_FEATURES)
+    rows = [",".join(str(record[column]) for column in columns) for record in records]
+    return (",".join(columns) + "\n" + "\n".join(rows) + "\n").encode("utf-8")
+
+
+class DummyModel:
+    def predict(self, model_input: pd.DataFrame) -> pd.DataFrame:
+        return pd.DataFrame(
+            {
+                "prediction": [0 for _ in range(len(model_input))],
+                "probability_class_0": [0.9843 for _ in range(len(model_input))],
+                "probability_class_1": [0.0157 for _ in range(len(model_input))],
+            }
+        )
+
+
+@pytest.fixture(autouse=True)
+def patch_model_loader(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(
+        "modelops.serving.prediction.load_champion_model",
+        lambda: DummyModel(),
+    )
+    monkeypatch.setattr(
+        "modelops.serving.batch_prediction.load_champion_model",
+        lambda: DummyModel(),
+    )
+    monkeypatch.setattr(
+        "modelops.serving.prediction.get_champion_model_uri",
+        lambda: "models:/baseline-classifier@champion",
+    )
+    monkeypatch.setattr(
+        "modelops.serving.batch_prediction.get_champion_model_uri",
+        lambda: "models:/baseline-classifier@champion",
+    )
+    monkeypatch.setattr(
+        "modelops.serving.routes.get_champion_model_uri",
+        lambda: "models:/baseline-classifier@champion",
+    )
+
+
+def test_v1_metadata_includes_api_version() -> None:
+    response = client.get("/v1/metadata")
+
+    assert response.status_code == 200
+    payload = response.json()
+
+    assert payload["app_name"] == "modelops-control-plane"
+    assert payload["environment"] == "local"
+    assert payload["model_name"] == "baseline-classifier"
+    assert payload["model_alias"] == "champion"
+    assert payload["api_version"] == "v1"
+
+
+def test_v1_models_current_contract() -> None:
+    response = client.get("/v1/models/current")
+
+    assert response.status_code == 200
+    assert response.json() == {
+        "model_name": "baseline-classifier",
+        "model_alias": "champion",
+        "model_uri": "models:/baseline-classifier@champion",
+    }
+
+
+def test_v1_predictions_match_legacy_predict_contract() -> None:
+    legacy_response = client.post("/predict", json=VALID_FEATURES)
+    v1_response = client.post("/v1/predictions", json=VALID_FEATURES)
+
+    assert legacy_response.status_code == 200
+    assert v1_response.status_code == 200
+
+    legacy_payload = legacy_response.json()
+    v1_payload = v1_response.json()
+
+    assert set(v1_payload) == set(legacy_payload)
+    assert v1_payload["model_name"] == legacy_payload["model_name"]
+    assert v1_payload["model_alias"] == legacy_payload["model_alias"]
+    assert v1_payload["model_uri"] == legacy_payload["model_uri"]
+    assert v1_payload["prediction"] == legacy_payload["prediction"]
+    assert v1_payload["prediction_label"] == legacy_payload["prediction_label"]
+    assert v1_payload["probability_class_0"] == legacy_payload["probability_class_0"]
+    assert v1_payload["probability_class_1"] == legacy_payload["probability_class_1"]
+    assert isinstance(v1_payload["latency_ms"], float)
+    assert isinstance(v1_payload["request_id"], str)
+
+
+def test_v1_predictions_batch_contract() -> None:
+    response = client.post(
+        "/v1/predictions/batch",
+        json={"records": [VALID_FEATURES, VALID_FEATURES]},
+    )
+
+    assert response.status_code == 200
+    payload = response.json()
+
+    assert payload["model_name"] == "baseline-classifier"
+    assert payload["model_alias"] == "champion"
+    assert payload["model_uri"] == "models:/baseline-classifier@champion"
+    assert payload["row_count"] == 2
+    assert payload["prediction_distribution"] == {"0": 2}
+
+    predictions: list[dict[str, Any]] = payload["predictions"]
+    assert len(predictions) == 2
+
+    for row_index, prediction in enumerate(predictions):
+        assert prediction["row_index"] == row_index
+        assert prediction["prediction"] == 0
+        assert prediction["prediction_label"] == "malignant"
+        assert prediction["probability_class_0"] == 0.9843
+        assert prediction["probability_class_1"] == 0.0157
+
+
+def test_v1_predictions_batch_file_contract() -> None:
+    response = client.post(
+        "/v1/predictions/batch/file",
+        files={"file": ("batch.csv", _csv_content([VALID_FEATURES, VALID_FEATURES]), "text/csv")},
+    )
+
+    assert response.status_code == 200
+    payload = response.json()
+
+    assert payload["model_name"] == "baseline-classifier"
+    assert payload["model_alias"] == "champion"
+    assert payload["model_uri"] == "models:/baseline-classifier@champion"
+    assert payload["row_count"] == 2
+    assert payload["prediction_distribution"] == {"0": 2}
+    assert len(payload["predictions"]) == 2

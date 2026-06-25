@@ -68,7 +68,7 @@ function Wait-ForApi {
 
     for ($attempt = 1; $attempt -le $maxAttempts; $attempt++) {
         try {
-            $health = Invoke-RestMethod -Method Get -Uri "$ApiBaseUrl/health"
+            $health = Invoke-RestMethod -Method Get -Uri "$ApiBaseUrl/v1/health"
 
             if ($health.status -eq "ok") {
                 Write-Host "API is ready."
@@ -81,7 +81,7 @@ function Wait-ForApi {
         }
     }
 
-    throw "API did not become ready at $ApiBaseUrl/health."
+    throw "API did not become ready at $ApiBaseUrl/v1/health."
 }
 
 function Invoke-Trainer {
@@ -163,18 +163,18 @@ if ($Train) {
     Invoke-Trainer
 }
 
-Write-Section "GET /health"
-Invoke-JsonGet "/health" | Out-Null
+Write-Section "GET /v1/health"
+Invoke-JsonGet "/v1/health" | Out-Null
 
-Write-Section "GET /metadata"
-Invoke-JsonGet "/metadata" | Out-Null
+Write-Section "GET /v1/metadata"
+Invoke-JsonGet "/v1/metadata" | Out-Null
 
-Write-Section "GET /model/current"
-Invoke-JsonGet "/model/current" | Out-Null
+Write-Section "GET /v1/models/current"
+Invoke-JsonGet "/v1/models/current" | Out-Null
 
-Write-Section "POST /model/reload"
+Write-Section "POST /v1/models/reload"
 try {
-    Invoke-JsonPost "/model/reload" | Out-Null
+    Invoke-JsonPost "/v1/models/reload" | Out-Null
 }
 catch {
     if ($Train) {
@@ -184,24 +184,24 @@ catch {
     Write-Host "Champion model was not available. Running one-time trainer bootstrap."
     Write-Host "This registers a model version only because the demo cannot serve predictions without one."
     Invoke-Trainer
-    Invoke-JsonPost "/model/reload" | Out-Null
+    Invoke-JsonPost "/v1/models/reload" | Out-Null
 }
 
 $sample = New-BreastCancerSample
 
-Write-Section "POST /predict"
-Invoke-JsonPost "/predict" $sample | Out-Null
+Write-Section "POST /v1/predictions"
+Invoke-JsonPost "/v1/predictions" $sample | Out-Null
 
-Write-Section "POST /predict/batch"
+Write-Section "POST /v1/predictions/batch"
 $batchPayload = @{
     records = @(
         $sample
         $sample
     )
 }
-Invoke-JsonPost "/predict/batch" $batchPayload | Out-Null
+Invoke-JsonPost "/v1/predictions/batch" $batchPayload | Out-Null
 
-Write-Section "POST /predict/batch/file"
+Write-Section "POST /v1/predictions/batch/file"
 $tempCsvPath = Join-Path ([System.IO.Path]::GetTempPath()) "modelops-demo-batch.csv"
 New-DemoCsv -Sample $sample -Path $tempCsvPath
 Write-Host "Uploading temporary CSV: $tempCsvPath"
@@ -213,17 +213,17 @@ Invoke-CommandChecked "curl.exe" @(
     "POST",
     "-F",
     "file=@$tempCsvPath",
-    "$ApiBaseUrl/predict/batch/file"
+    "$ApiBaseUrl/v1/predictions/batch/file"
 )
 
-Write-Section "GET /predict/batch/history"
-Invoke-JsonGet "/predict/batch/history" | Out-Null
+Write-Section "GET /v1/predictions/batch/history"
+Invoke-JsonGet "/v1/predictions/batch/history" | Out-Null
 
-Write-Section "GET /monitoring/predictions/summary"
-Invoke-JsonGet "/monitoring/predictions/summary" | Out-Null
+Write-Section "GET /v1/monitoring/predictions/summary"
+Invoke-JsonGet "/v1/monitoring/predictions/summary" | Out-Null
 
-Write-Section "GET /monitoring/drift/report"
-Invoke-JsonGet "/monitoring/drift/report" | Out-Null
+Write-Section "GET /v1/monitoring/drift/report"
+Invoke-JsonGet "/v1/monitoring/drift/report" | Out-Null
 
 Write-Section "GET /metrics/"
 $metricsResponse = Invoke-WebRequest -Uri "$ApiBaseUrl/metrics/" -UseBasicParsing

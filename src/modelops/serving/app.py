@@ -6,6 +6,7 @@ from modelops.core.config import get_settings
 from modelops.core.logging import configure_logging
 from modelops.serving.errors import validation_exception_handler
 from modelops.serving.routes import router
+from modelops.serving.v1_routes import router as v1_router
 
 
 def create_app() -> FastAPI:
@@ -24,6 +25,7 @@ def create_app() -> FastAPI:
     )
 
     app.include_router(router)
+    app.include_router(v1_router)
     app.mount("/metrics", make_asgi_app())
 
     return app

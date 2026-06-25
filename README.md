@@ -45,8 +45,8 @@ flowchart LR
     mlflow --> postgres["PostgreSQL\n MLflow backend"]
     mlflow --> minio["MinIO\n model artifacts"]
     mlflow --> api["FastAPI serving\n champion alias"]
-    api --> json["JSON inference\n /predict, /predict/batch"]
-    api --> csv["CSV batch upload\n /predict/batch/file"]
+    api --> json["JSON inference\n /v1/predictions, /v1/predictions/batch"]
+    api --> csv["CSV batch upload\n /v1/predictions/batch/file"]
     api --> metrics["/metrics"]
     metrics --> prometheus["Prometheus"]
     prometheus --> grafana["Grafana dashboard"]
@@ -138,7 +138,9 @@ validation and tagging checklist used for the `v0.1.0` release.
 
 4. API serving
    - FastAPI loads the champion model from MLflow.
-   - Public endpoints expose health, metadata, current model, reload, prediction, history, drift, and metrics.
+   - Stable `/v1` endpoints expose health, metadata, current model, reload, prediction, history, and drift.
+   - Legacy unversioned endpoints remain available for backward compatibility.
+   - Prometheus metrics remain available at `/metrics/`.
 
 5. Batch inference
    - JSON batch prediction supports multiple records.
@@ -239,9 +241,9 @@ Run the local showcase script from PowerShell:
 ```
 
 The demo starts the API, Prometheus, and Grafana stack, waits for the API, then
-exercises health, metadata, model reload, single prediction, JSON batch
-prediction, CSV batch upload, batch history, prediction summary, drift reporting,
-and metrics endpoints.
+exercises the stable `/v1` health, metadata, model reload, single prediction,
+JSON batch prediction, CSV batch upload, batch history, prediction summary, and
+drift reporting endpoints. Prometheus metrics are still checked at `/metrics/`.
 
 Training is optional because it registers a new model version:
 
@@ -258,18 +260,24 @@ Stop the stack after the demo:
 docker compose down
 ```
 
+## API Versioning
+
+The `/v1` routes are the stable productized API surface. Existing unversioned
+routes such as `/predict` and `/predict/batch` remain available for backward
+compatibility. Prometheus metrics intentionally stay unversioned at `/metrics/`.
+
 ## API Examples
 
 Health:
 
 ```powershell
-Invoke-RestMethod http://localhost:8000/health
+Invoke-RestMethod http://localhost:8000/v1/health
 ```
 
 Metadata:
 
 ```powershell
-Invoke-RestMethod http://localhost:8000/metadata
+Invoke-RestMethod http://localhost:8000/v1/metadata
 ```
 
 Single prediction:
@@ -309,7 +317,7 @@ $payload = @{
 } | ConvertTo-Json
 
 Invoke-RestMethod `
-  -Uri http://localhost:8000/predict `
+  -Uri http://localhost:8000/v1/predictions `
   -Method Post `
   -ContentType "application/json" `
   -Body $payload
@@ -325,7 +333,7 @@ $batchPayload = @{
 } | ConvertTo-Json -Depth 4
 
 Invoke-RestMethod `
-  -Uri http://localhost:8000/predict/batch `
+  -Uri http://localhost:8000/v1/predictions/batch `
   -Method Post `
   -ContentType "application/json" `
   -Body $batchPayload
@@ -336,7 +344,7 @@ CSV batch upload:
 ```powershell
 curl.exe -X POST `
   -F "file=@data/processed/val.csv" `
-  http://localhost:8000/predict/batch/file
+  http://localhost:8000/v1/predictions/batch/file
 ```
 
 Metrics:

@@ -258,6 +258,25 @@ Production additions:
 - Run contract tests against generated API schema.
 - Preserve build artifacts and test reports.
 
+## API Lifecycle Management
+
+Current state:
+
+- `/v1` is the stable productized API surface.
+- Unversioned routes remain available for backward compatibility.
+- `/metrics/` remains unversioned for Prometheus compatibility.
+
+Future production work:
+
+- Publish a formal API deprecation policy.
+- Define how long unversioned routes are supported before removal.
+- Add consumer onboarding docs with request examples, response schemas, and
+  expected error contracts.
+- Add authentication and authorization before exposing the API outside a local
+  or private environment.
+- Add rate limits and quota policies for prediction and batch endpoints.
+- Plan future `/v2` migrations with contract tests and parallel support windows.
+
 ## Container Security Scanning
 
 Recommended:
