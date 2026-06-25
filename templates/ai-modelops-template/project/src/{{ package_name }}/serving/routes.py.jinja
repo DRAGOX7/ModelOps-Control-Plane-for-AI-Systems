@@ -1,0 +1,29 @@
+from fastapi import APIRouter
+
+from {{ package_name }}.core.config import get_settings
+from {{ package_name }}.serving.prediction import predict_one
+from {{ package_name }}.serving.schemas import PredictionRequest, PredictionResponse
+
+router = APIRouter()
+
+
+@router.get("/health")
+def health() -> dict[str, str]:
+    return {"status": "ok"}
+
+
+@router.get("/metadata")
+def metadata() -> dict[str, str | int]:
+    settings = get_settings()
+    return {
+        "app_name": settings.app_name,
+        "environment": settings.app_env,
+        "model_name": settings.model_name,
+        "model_alias": settings.model_alias,
+        "task_type": settings.task_type,
+    }
+
+
+@router.post("/predict", response_model=PredictionResponse)
+def predict(request: PredictionRequest) -> PredictionResponse:
+    return predict_one(request)

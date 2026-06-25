@@ -1,0 +1,6 @@
+from {{ package_name }}.core.config import get_settings
+
+
+def champion_model_uri() -> str:
+    settings = get_settings()
+    return f"models:/{settings.model_name}@{settings.model_alias}"

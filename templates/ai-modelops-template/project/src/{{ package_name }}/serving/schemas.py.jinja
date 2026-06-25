@@ -1,0 +1,19 @@
+from pydantic import BaseModel, Field
+
+
+class PredictionRequest(BaseModel):
+    """TODO: Replace with project-specific feature fields."""
+
+    example_feature: float = Field(..., description="TODO: replace with a real feature.")
+
+    def to_feature_dict(self) -> dict[str, float]:
+        return {"example_feature": self.example_feature}
+
+
+class PredictionResponse(BaseModel):
+    model_name: str
+    model_alias: str
+    prediction: int | str
+    prediction_label: str
+    probability_class_0: float | None = None
+    probability_class_1: float | None = None

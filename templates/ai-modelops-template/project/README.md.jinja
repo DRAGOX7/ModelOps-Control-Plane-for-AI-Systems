@@ -1,0 +1,79 @@
+# {{ project_name }}
+
+Local-first ModelOps starter generated from the reusable AI ModelOps template.
+
+## Architecture
+
+- FastAPI serving API
+- MLflow tracking and model registry
+- PostgreSQL backend store
+- MinIO artifact store
+- Dedicated trainer container
+- Prometheus metrics
+- Grafana dashboard provisioning
+- GitHub Actions quality gates and Compose smoke test
+
+## Customize First
+
+- Define the feature schema in `src/{{ package_name }}/serving/schemas.py`.
+- Implement training in `src/{{ package_name }}/training/train.py`.
+- Implement evaluation metrics in `src/{{ package_name }}/evaluation/metrics.py`.
+- Implement registry promotion in `src/{{ package_name }}/registry/model_registry.py`.
+- Replace the demo sample body in `scripts/demo.ps1`.
+- Update model-specific docs, monitoring panels, and drift logic.
+
+## Local Setup
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+pip install -e .
+Copy-Item .env.example .env
+```
+
+## Run
+
+```powershell
+docker compose up -d api prometheus grafana
+```
+
+Train and register a model:
+
+```powershell
+docker compose run --rm trainer
+```
+
+Run the local demo:
+
+```powershell
+./scripts/demo.ps1
+```
+
+Stop services:
+
+```powershell
+docker compose down
+```
+
+## Quality Gates
+
+```powershell
+ruff check .
+ruff format --check .
+pytest
+mypy src tests
+docker compose config
+```
+
+## Model Contract
+
+- Registered model name: `{{ model_name }}`
+- Serving alias: `{{ model_alias }}`
+- Task type: `{{ task_type }}`
+- Target column: `{{ target_column }}`
+- Positive class label: `{{ positive_class_label }}`
+- Negative class label: `{{ negative_class_label }}`
+
+This scaffold uses local demo credentials only. Replace them before using shared
+or production infrastructure.

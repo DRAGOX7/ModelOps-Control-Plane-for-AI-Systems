@@ -1,0 +1,36 @@
+from functools import lru_cache
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    app_name: str = "{{ app_name }}"
+    app_env: str = "local"
+    app_host: str = "0.0.0.0"
+    app_port: int = {{ api_port }}
+    log_level: str = "INFO"
+
+    mlflow_tracking_uri: str = "http://localhost:{{ mlflow_port }}"
+    mlflow_s3_endpoint_url: str = "http://localhost:9000"
+
+    aws_access_key_id: str = "modelops"
+    aws_secret_access_key: str = "modelops123"
+    aws_default_region: str = "us-east-1"
+
+    model_name: str = "{{ model_name }}"
+    model_alias: str = "{{ model_alias }}"
+    task_type: str = "{{ task_type }}"
+    target_column: str = "{{ target_column }}"
+    positive_class_label: str = "{{ positive_class_label }}"
+    negative_class_label: str = "{{ negative_class_label }}"
+
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+    )
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()

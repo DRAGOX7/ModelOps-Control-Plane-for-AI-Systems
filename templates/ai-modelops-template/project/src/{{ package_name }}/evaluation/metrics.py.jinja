@@ -1,0 +1,13 @@
+from dataclasses import dataclass
+
+
+@dataclass(frozen=True)
+class EvaluationResult:
+    metric_name: str
+    metric_value: float
+
+
+def evaluate_predictions() -> list[EvaluationResult]:
+    """TODO: Compute task-specific evaluation metrics."""
+
+    return []

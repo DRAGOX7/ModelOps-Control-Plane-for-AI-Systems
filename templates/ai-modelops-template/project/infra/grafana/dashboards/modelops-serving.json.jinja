@@ -1,0 +1,23 @@
+{
+  "title": "{{ project_name }}",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "30s",
+  "panels": [
+    {
+      "type": "stat",
+      "title": "API Scrape Health",
+      "targets": [
+        {
+          "expr": "up{job=\"{{ app_name }}\"}"
+        }
+      ],
+      "gridPos": {
+        "h": 6,
+        "w": 8,
+        "x": 0,
+        "y": 0
+      }
+    }
+  ]
+}

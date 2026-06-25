@@ -1,0 +1,25 @@
+import logging
+
+from {{ package_name }}.core.config import get_settings
+
+logger = logging.getLogger(__name__)
+
+
+def train() -> None:
+    """TODO: Implement data loading, training, evaluation, and MLflow logging."""
+
+    settings = get_settings()
+    logger.info(
+        "training placeholder started",
+        extra={
+            "model_name": settings.model_name,
+            "model_alias": settings.model_alias,
+            "task_type": settings.task_type,
+            "target_column": settings.target_column,
+        },
+    )
+    raise NotImplementedError("Implement project-specific training before running trainer.")
+
+
+if __name__ == "__main__":
+    train()

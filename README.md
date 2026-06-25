@@ -81,6 +81,25 @@ src/modelops/training/       Training config, PyFunc wrapper, train entrypoint
 tests/                       Unit, integration, and e2e test structure
 ```
 
+## Reusable Template
+
+This repository also includes an early reusable scaffold at
+`templates/ai-modelops-template/`. It is a Copier-style template for starting a
+new local-first ModelOps project with the same broad architecture: FastAPI
+serving, a dedicated trainer service, MLflow, PostgreSQL, MinIO, Prometheus,
+Grafana, GitHub Actions, and a PowerShell demo entrypoint.
+
+Generate a future project with:
+
+```powershell
+pip install copier
+copier copy templates/ai-modelops-template ../my-new-modelops-project
+```
+
+The template is intentionally lightweight. New projects still need to customize
+feature schemas, training code, prediction contracts, evaluation metrics, drift
+logic, and sample request bodies.
+
 ## End-to-End Workflow
 
 1. DVC data pipeline

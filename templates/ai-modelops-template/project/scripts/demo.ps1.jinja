@@ -1,0 +1,67 @@
+param(
+    [switch]$Train
+)
+
+Set-StrictMode -Version Latest
+$ErrorActionPreference = "Stop"
+
+$ApiBaseUrl = "http://localhost:{{ api_port }}"
+
+function Write-Section {
+    param([string]$Title)
+
+    Write-Host ""
+    Write-Host "== $Title ==" -ForegroundColor Cyan
+}
+
+function Invoke-CommandChecked {
+    param(
+        [string]$FilePath,
+        [string[]]$Arguments
+    )
+
+    & $FilePath @Arguments
+
+    if ($LASTEXITCODE -ne 0) {
+        throw "Command failed with exit code ${LASTEXITCODE}: $FilePath $($Arguments -join ' ')"
+    }
+}
+
+Write-Section "Docker Availability"
+Invoke-CommandChecked "docker" @("--version")
+Invoke-CommandChecked "docker" @("compose", "version")
+
+if ($Train) {
+    Write-Section "Training"
+    Invoke-CommandChecked "docker" @("compose", "run", "--rm", "trainer")
+}
+
+Write-Section "Start API, Prometheus, and Grafana"
+Invoke-CommandChecked "docker" @("compose", "up", "-d", "api", "prometheus", "grafana")
+
+Write-Section "GET /health"
+Invoke-RestMethod "$ApiBaseUrl/health" | ConvertTo-Json
+
+Write-Section "GET /metadata"
+Invoke-RestMethod "$ApiBaseUrl/metadata" | ConvertTo-Json
+
+Write-Section "POST /predict"
+$body = @{
+    example_feature = 1.0
+} | ConvertTo-Json
+
+Invoke-RestMethod `
+    -Uri "$ApiBaseUrl/predict" `
+    -Method Post `
+    -ContentType "application/json" `
+    -Body $body | ConvertTo-Json
+
+Write-Section "Service URLs"
+Write-Host "FastAPI docs: http://localhost:{{ api_port }}/docs"
+Write-Host "MLflow:       http://localhost:{{ mlflow_port }}"
+Write-Host "Prometheus:   http://localhost:{{ prometheus_port }}"
+Write-Host "Grafana:      http://localhost:{{ grafana_port }}"
+
+Write-Section "Cleanup"
+Write-Host "The stack is still running. Stop it with:"
+Write-Host "docker compose down"

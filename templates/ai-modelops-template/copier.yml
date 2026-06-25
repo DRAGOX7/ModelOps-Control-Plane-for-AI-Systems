@@ -1,0 +1,72 @@
+_subdirectory: project
+_templates_suffix: .jinja
+
+project_name:
+  type: str
+  help: Human-readable project name.
+  default: AI ModelOps Control Plane
+
+project_slug:
+  type: str
+  help: Repository or directory slug.
+  default: ai-modelops-control-plane
+
+package_name:
+  type: str
+  help: Python package name. Use snake_case.
+  default: modelops_app
+
+app_name:
+  type: str
+  help: Runtime application name.
+  default: ai-modelops-control-plane
+
+model_name:
+  type: str
+  help: MLflow registered model name.
+  default: baseline-model
+
+model_alias:
+  type: str
+  help: MLflow model alias used by the serving API.
+  default: champion
+
+task_type:
+  type: str
+  help: Primary ML task type.
+  default: binary_classification
+
+target_column:
+  type: str
+  help: Training target column.
+  default: target
+
+positive_class_label:
+  type: str
+  help: Human-readable positive class label.
+  default: positive
+
+negative_class_label:
+  type: str
+  help: Human-readable negative class label.
+  default: negative
+
+api_port:
+  type: int
+  help: Host port for FastAPI.
+  default: 8000
+
+mlflow_port:
+  type: int
+  help: Host port for MLflow.
+  default: 5000
+
+grafana_port:
+  type: int
+  help: Host port for Grafana.
+  default: 3000
+
+prometheus_port:
+  type: int
+  help: Host port for Prometheus.
+  default: 9090

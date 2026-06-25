@@ -1,0 +1,18 @@
+from {{ package_name }}.core.config import get_settings
+from {{ package_name }}.serving.schemas import PredictionRequest, PredictionResponse
+
+
+def predict_one(request: PredictionRequest) -> PredictionResponse:
+    """TODO: Load the MLflow champion model and run real inference."""
+
+    settings = get_settings()
+    _features = request.to_feature_dict()
+
+    return PredictionResponse(
+        model_name=settings.model_name,
+        model_alias=settings.model_alias,
+        prediction=0,
+        prediction_label=settings.negative_class_label,
+        probability_class_0=None,
+        probability_class_1=None,
+    )
