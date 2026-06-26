@@ -1,0 +1,52 @@
+# Security Scanning
+
+This project uses baseline security scanning for the local portfolio codebase and
+Docker runtime. These checks are useful gates, not a replacement for production
+security review.
+
+## CI Scans
+
+GitHub Actions runs a `security` job after the normal quality gates:
+
+- `pip-audit --ignore-vuln CVE-2025-69872` for Python dependency vulnerability
+  scanning.
+- `bandit -r src tests --skip B101` for Python static security scanning.
+- `gitleaks detect --source . --config .gitleaks.toml --redact --verbose` for
+  secret scanning.
+- `trivy fs .` for repository filesystem vulnerability scanning.
+- `trivy image modelops-api:latest` for API image vulnerability scanning.
+
+The `pip-audit` ignore is limited to `CVE-2025-69872`, currently reported
+through DVC's `diskcache` dependency with no fixed version in the audit output.
+The Bandit `B101` skip is limited to assert statements in tests. The Gitleaks
+configuration allowlists only documented local placeholder values from
+`.env.example` and `docker-compose.yml`. The `# nosec B104` in
+`src/modelops/core/config.py` documents the intentional local Docker bind
+default.
+
+## Local Commands
+
+Install the Python security tools:
+
+```powershell
+pip install -e ".[security]"
+```
+
+Run the local scans:
+
+```powershell
+pip-audit --ignore-vuln CVE-2025-69872
+bandit -r src tests --skip B101
+gitleaks detect --source . --config .gitleaks.toml --redact --verbose
+trivy fs .
+docker compose build api
+trivy image modelops-api:latest
+```
+
+## Handling Findings
+
+- Confirm whether the finding is reachable in this project.
+- Prefer dependency upgrades or code fixes over ignores.
+- If an ignore is unavoidable, scope it to the exact finding and document why.
+- Never commit real secrets. `.env` is ignored; `.env.example` contains local
+  demo placeholders only.

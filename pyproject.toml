@@ -29,3 +29,7 @@ addopts = "-q"
 test = [
     "httpx2",
 ]
+security = [
+    "bandit[toml]",
+    "pip-audit",
+]

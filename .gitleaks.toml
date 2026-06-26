@@ -1,0 +1,9 @@
+title = "ModelOps Control Plane Gitleaks Configuration"
+
+[[allowlists]]
+description = "Documented local-only placeholder credentials used by Docker Compose demos."
+regexes = [
+  '''change-me-api-key''',
+  '''change-me-admin-key''',
+  '''modelops123''',
+]

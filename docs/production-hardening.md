@@ -82,6 +82,10 @@ Current scope:
 Required before production:
 
 - Add a threat model for deployed infrastructure and data flows.
+- Expand baseline CI security checks into a maintained security program:
+  dependency scanning, SAST, secret scanning, container scanning, SBOM
+  generation, vulnerability triage, and accepted-risk tracking.
+- Add DAST against a staging deployment once one exists.
 - Restrict file upload handling to known-safe CSV inputs with size limits,
   content-type checks, row limits, and scanning if required by the environment.
 - Add explicit CORS policy for real clients.
@@ -299,15 +303,26 @@ Future production work:
 
 ## Container Security Scanning
 
+Current state:
+
+- CI runs baseline Trivy scans against the repository filesystem and API image.
+
 Recommended:
 
 - Scan Docker images for known vulnerabilities.
 - Fail CI for critical vulnerabilities without accepted exceptions.
+- Define a container base image policy covering approved images, update cadence,
+  severity thresholds, and exception expiry.
 - Pin image versions and review base image updates.
 - Prefer non-root containers.
 - Minimize image contents and remove build-only tooling from runtime images.
+- Generate and retain SBOMs for release images.
 
 ## Dependency Scanning
+
+Current state:
+
+- CI runs baseline `pip-audit` against the Python environment.
 
 Recommended:
 
@@ -316,6 +331,8 @@ Recommended:
 - Add a scheduled dependency update workflow.
 - Keep MLflow, FastAPI, Pydantic, scikit-learn, and container base images
   current with tested upgrades.
+- Define a vulnerability triage process with ownership, severity rules,
+  remediation timelines, and documented exceptions.
 
 ## Load Testing And Performance Testing
 

@@ -6,7 +6,8 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     app_name: str = "modelops-control-plane"
     app_env: str = "local"
-    app_host: str = "0.0.0.0"
+    # Local Docker Compose bind default; production deployments should override this.
+    app_host: str = "0.0.0.0"  # nosec B104
     app_port: int = 8000
     log_level: str = "INFO"
 

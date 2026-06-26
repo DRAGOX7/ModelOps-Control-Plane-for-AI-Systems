@@ -489,7 +489,7 @@ Grafana provisions a dashboard titled `ModelOps Control Plane` with panels for:
 
 ## GitHub Actions CI
 
-The CI workflow runs two jobs:
+The CI workflow runs three jobs:
 
 1. `quality-gates`
    - Installs Python dependencies.
@@ -501,6 +501,20 @@ The CI workflow runs two jobs:
    - Verifies `/health`, `/metadata`, and `/metrics/`.
    - Prints Compose diagnostics on failure.
    - Always tears down the stack with `docker compose down -v`.
+
+3. `security`
+   - Runs `pip-audit` for Python dependency vulnerabilities.
+   - Runs `bandit` for Python static security scanning.
+   - Runs `gitleaks` for secret scanning.
+   - Runs `trivy` against the repository filesystem and API image.
+
+## Security Scanning
+
+Baseline security scanning is documented in
+[docs/security-scanning.md](docs/security-scanning.md). The checks are intended
+to catch common dependency, static-analysis, secret, and container findings
+early. They do not replace production threat modeling, secret management, or
+runtime security controls.
 
 ## Key Engineering Features
 
@@ -514,6 +528,7 @@ The CI workflow runs two jobs:
 - Prometheus metrics for predictions, latency, batch jobs, model reloads, and handled API errors.
 - Provisioned Grafana dashboard for serving operations.
 - Docker Compose smoke testing in CI.
+- Baseline CI security scanning with dependency, SAST, secret, filesystem, and image scans.
 
 ## Skills Demonstrated
 
@@ -526,11 +541,14 @@ The CI workflow runs two jobs:
 - Data validation and reproducible pipeline thinking with DVC.
 - Test-driven API contract hardening.
 - Practical CI design for both Python checks and container smoke tests.
+- Baseline security scanning and finding triage discipline.
 
 ## Known Local-Only Caveats
 
 - Docker Compose uses `.env.example` local demo credentials for MinIO, PostgreSQL, MLflow artifact access, and Grafana. These are not production secrets.
-- The local stack does not implement authentication, TLS, cloud deployment, autoscaling, or Kubernetes.
+- The stable `/v1` API has simple local API-key authentication, but the local
+  stack does not implement enterprise identity management, TLS, cloud
+  deployment, autoscaling, or Kubernetes.
 - MLflow may emit Git metadata warnings in slim containers because Git is not installed in those images.
 - MLflow may warn that inferred integer output schema columns cannot represent missing values. This is currently a warning from signature inference, not a failing training condition.
 - Compose volumes and local reports are development artifacts. Use `docker compose down -v` when you want a clean local reset.
