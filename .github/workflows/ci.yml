@@ -135,7 +135,7 @@ jobs:
           args: detect --source . --config .gitleaks.toml --redact --verbose
 
       - name: Run Trivy filesystem scan
-        uses: aquasecurity/trivy-action@0.24.0
+        uses: aquasecurity/trivy-action@v0.35.0
         with:
           scan-type: fs
           scan-ref: .
@@ -147,7 +147,7 @@ jobs:
         run: docker compose build api
 
       - name: Run Trivy API image scan
-        uses: aquasecurity/trivy-action@0.24.0
+        uses: aquasecurity/trivy-action@v0.35.0
         with:
           image-ref: modelops-api:latest
           severity: CRITICAL,HIGH
