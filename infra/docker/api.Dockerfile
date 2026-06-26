@@ -11,7 +11,8 @@ COPY src ./src
 
 RUN python -m pip install --upgrade pip \
     && pip install --no-cache-dir -r requirements-api.txt \
-    && pip install --no-cache-dir -e .
+    && pip install --no-cache-dir -e . \
+    && python -m pip install --no-cache-dir --upgrade "wheel>=0.46.2" "jaraco.context>=6.1.0"
 
 EXPOSE 8000
 
