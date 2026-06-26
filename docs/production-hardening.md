@@ -100,6 +100,8 @@ Current state:
   `X-API-Key`.
 - `/v1/health` and `/v1/metadata` are public.
 - `/v1/models/reload` requires the admin API key.
+- `/v1/models/rollback` requires the admin API key because it mutates the
+  MLflow `champion` alias.
 - Legacy unversioned routes remain unprotected for backward compatibility.
 - This is not enterprise identity management.
 
@@ -194,15 +196,22 @@ Required before production:
 Current state:
 
 - Serving loads `baseline-classifier@champion`.
-- API supports model reload.
+- API supports model version listing, admin-protected alias rollback, and model
+  reload.
 
 Production strategy:
 
 - Keep the previous production model version discoverable.
 - Use explicit aliases such as `champion`, `previous_champion`, and `candidate`.
+- Add an approval workflow before changing production aliases.
+- Emit audit logs for rollback actor, reason, source version, target version,
+  timestamp, and reload outcome.
 - Validate rollback with smoke predictions before switching traffic.
+- Alert when the production alias changes or rollback reload fails.
 - Log every alias update with actor, reason, metrics, and timestamp.
 - Document manual and automated rollback steps.
+- Require staged promotion policy checks before a rollback target can become
+  `champion`.
 - Add a deployment gate that blocks promotion if evaluation, latency, or drift
   thresholds fail.
 

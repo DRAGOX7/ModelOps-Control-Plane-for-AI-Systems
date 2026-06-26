@@ -1,5 +1,6 @@
 param(
-    [switch]$Train
+    [switch]$Train,
+    [string]$RollbackVersion = ""
 )
 
 Set-StrictMode -Version Latest
@@ -188,6 +189,20 @@ Invoke-JsonGet "/v1/metadata" | Out-Null
 
 Write-Section "GET /v1/models/current"
 Invoke-JsonGet "/v1/models/current" $ApiKey | Out-Null
+
+Write-Section "GET /v1/models/versions"
+Invoke-JsonGet "/v1/models/versions" $ApiKey | Out-Null
+
+if ($RollbackVersion) {
+    Write-Section "POST /v1/models/rollback"
+    Write-Host "Rolling champion alias back to model version: $RollbackVersion"
+    $rollbackPayload = @{
+        target_version = $RollbackVersion
+        reason = "Explicit demo rollback requested with -RollbackVersion."
+        reload_after_rollback = $true
+    }
+    Invoke-JsonPost "/v1/models/rollback" $rollbackPayload $AdminApiKey | Out-Null
+}
 
 Write-Section "POST /v1/models/reload"
 try {

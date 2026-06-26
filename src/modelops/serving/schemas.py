@@ -1,4 +1,7 @@
-from pydantic import BaseModel, Field
+from datetime import datetime
+from typing import Any
+
+from pydantic import BaseModel, Field, field_validator
 
 from modelops.domain import breast_cancer
 
@@ -117,6 +120,53 @@ class ModelReloadResponse(BaseModel):
     model_alias: str
     model_uri: str
     reloaded: bool
+
+
+class ModelVersionItem(BaseModel):
+    version: str
+    creation_timestamp: int | None
+    last_updated_timestamp: int | None
+    current_stage: str | None
+    aliases: list[str]
+    run_id: str | None
+    status: str | None
+    is_champion: bool
+
+
+class ModelVersionsResponse(BaseModel):
+    model_name: str
+    versions: list[ModelVersionItem]
+
+
+class ModelRollbackRequest(BaseModel):
+    target_version: str
+    reason: str
+    reload_after_rollback: bool = True
+
+    @field_validator("target_version", mode="before")
+    @classmethod
+    def coerce_target_version(cls, value: Any) -> str:
+        return str(value)
+
+    @field_validator("reason")
+    @classmethod
+    def reason_must_not_be_empty(cls, value: str) -> str:
+        reason = value.strip()
+        if not reason:
+            raise ValueError("Rollback reason must not be empty.")
+        return reason
+
+
+class ModelRollbackResponse(BaseModel):
+    model_name: str
+    target_version: str
+    alias: str
+    rollback_applied: bool
+    reloaded: bool
+    reason: str
+    previous_champion_version: str | None
+    current_champion_version: str
+    timestamp_utc: datetime
 
 
 class BatchPredictionRequest(BaseModel):

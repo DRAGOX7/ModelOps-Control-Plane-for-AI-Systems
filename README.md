@@ -253,12 +253,19 @@ Run the local showcase script from PowerShell:
 The demo starts the API, Prometheus, and Grafana stack, waits for the API, then
 exercises the stable `/v1` health, metadata, model reload, single prediction,
 JSON batch prediction, CSV batch upload, batch history, prediction summary, and
-drift reporting endpoints. Prometheus metrics are still checked at `/metrics/`.
+drift reporting endpoints. It also lists MLflow model versions with
+`/v1/models/versions`. Prometheus metrics are still checked at `/metrics/`.
 
 Training is optional because it registers a new model version:
 
 ```powershell
 ./scripts/demo.ps1 -Train
+```
+
+Rollback is intentionally opt-in because it changes the MLflow `champion` alias:
+
+```powershell
+./scripts/demo.ps1 -RollbackVersion 1
 ```
 
 If the champion model is missing, the default demo performs a one-time trainer
@@ -290,8 +297,8 @@ $adminHeaders = @{ "X-API-Key" = "change-me-admin-key" }
 
 - Public: `/v1/health`, `/v1/metadata`
 - Regular key: model info/current, prediction, batch prediction, batch history,
-  monitoring summary, and drift report
-- Admin key: `/v1/models/reload`
+  monitoring summary, drift report, and model version listing
+- Admin key: `/v1/models/reload`, `/v1/models/rollback`
 
 Legacy unversioned routes remain available without API-key enforcement for
 backward compatibility. `/metrics/` remains unchanged for Prometheus scraping.
@@ -326,6 +333,41 @@ Invoke-RestMethod `
   -Method Post `
   -Headers $adminHeaders
 ```
+
+## Model Rollback Workflow
+
+The model registry uses the configured model name `baseline-classifier` and
+alias `champion`. Rollback changes which MLflow model version the `champion`
+alias points to, then reloads the serving model by default.
+
+List known model versions:
+
+```powershell
+Invoke-RestMethod `
+  -Uri http://localhost:8000/v1/models/versions `
+  -Headers $headers
+```
+
+Rollback to a previous version:
+
+```powershell
+$rollbackPayload = @{
+  target_version = "1"
+  reason = "Restore previous champion after manual validation."
+  reload_after_rollback = $true
+} | ConvertTo-Json
+
+Invoke-RestMethod `
+  -Uri http://localhost:8000/v1/models/rollback `
+  -Method Post `
+  -ContentType "application/json" `
+  -Headers $adminHeaders `
+  -Body $rollbackPayload
+```
+
+The demo script does not roll back by default because rollback mutates registry
+state. Use `./scripts/demo.ps1 -RollbackVersion 1` only when you explicitly want
+to move the local `champion` alias.
 
 Single prediction:
 

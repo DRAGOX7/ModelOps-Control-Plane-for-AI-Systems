@@ -16,6 +16,19 @@ class ApiErrorCode:
     VALIDATION_ERROR = "VALIDATION_ERROR"
     AUTHENTICATION_FAILED = "AUTHENTICATION_FAILED"
     AUTHORIZATION_FAILED = "AUTHORIZATION_FAILED"
+    MODEL_VERSION_NOT_FOUND = "MODEL_VERSION_NOT_FOUND"
+    MODEL_REGISTRY_UNAVAILABLE = "MODEL_REGISTRY_UNAVAILABLE"
+    MODEL_ROLLBACK_FAILED = "MODEL_ROLLBACK_FAILED"
+
+
+def _json_safe_error_context(value: Any) -> Any:
+    if isinstance(value, dict):
+        return {key: _json_safe_error_context(item) for key, item in value.items()}
+    if isinstance(value, list):
+        return [_json_safe_error_context(item) for item in value]
+    if isinstance(value, BaseException):
+        return str(value)
+    return value
 
 
 def build_error_detail(
@@ -62,7 +75,7 @@ async def validation_exception_handler(
                 error_code=ApiErrorCode.VALIDATION_ERROR,
                 message="Request validation failed.",
                 details={
-                    "errors": errors,
+                    "errors": _json_safe_error_context(errors),
                 },
             )
         },
@@ -124,4 +137,29 @@ def authorization_failed_error() -> HTTPException:
         status_code=status.HTTP_403_FORBIDDEN,
         error_code=ApiErrorCode.AUTHORIZATION_FAILED,
         message="Admin API key required.",
+    )
+
+
+def model_version_not_found_error(model_name: str, version: str) -> HTTPException:
+    return api_error(
+        status_code=status.HTTP_404_NOT_FOUND,
+        error_code=ApiErrorCode.MODEL_VERSION_NOT_FOUND,
+        message=f"Model version not found: {model_name} version {version}",
+        details={"model_name": model_name, "version": version},
+    )
+
+
+def model_registry_unavailable_error(message: str) -> HTTPException:
+    return api_error(
+        status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+        error_code=ApiErrorCode.MODEL_REGISTRY_UNAVAILABLE,
+        message=message,
+    )
+
+
+def model_rollback_failed_error(message: str) -> HTTPException:
+    return api_error(
+        status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+        error_code=ApiErrorCode.MODEL_ROLLBACK_FAILED,
+        message=message,
     )

@@ -161,6 +161,38 @@ def test_v1_models_reload_works_with_admin_api_key() -> None:
     assert response.json()["reloaded"] is True
 
 
+def test_v1_models_versions_returns_401_without_api_key() -> None:
+    response = client.get("/v1/models/versions")
+
+    assert response.status_code == 401
+    assert response.json()["detail"]["error_code"] == "AUTHENTICATION_FAILED"
+
+
+def test_v1_models_rollback_returns_401_without_api_key() -> None:
+    response = client.post(
+        "/v1/models/rollback",
+        json={"target_version": "1", "reason": "restore previous champion"},
+    )
+
+    assert response.status_code == 401
+    assert response.json()["detail"]["error_code"] == "AUTHENTICATION_FAILED"
+
+
+def test_v1_models_rollback_returns_403_with_regular_api_key() -> None:
+    response = client.post(
+        "/v1/models/rollback",
+        json={"target_version": "1", "reason": "restore previous champion"},
+        headers={"X-API-Key": "test-api-key"},
+    )
+
+    assert response.status_code == 403
+    assert response.json()["detail"] == {
+        "error_code": "AUTHORIZATION_FAILED",
+        "message": "Admin API key required.",
+        "details": {},
+    }
+
+
 def test_legacy_predict_still_works_without_api_key() -> None:
     response = client.post("/predict", json=VALID_FEATURES)
 
