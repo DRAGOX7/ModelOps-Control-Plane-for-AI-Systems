@@ -336,11 +336,26 @@ Recommended:
 
 ## Load Testing And Performance Testing
 
+Current state:
+
+- CI runs a short k6 smoke load test against the local `/v1` API.
+- A moderate local k6 prediction test exists for developer-run checks.
+- These tests are not production capacity certification.
+
 Required before production:
 
-- Define latency and throughput targets for single and batch prediction.
-- Load test `/predict`, `/predict/batch`, and CSV upload paths.
+- Define SLOs for availability, latency, error rate, and prediction freshness.
+- Define p95 and p99 latency targets for single prediction, JSON batch
+  prediction, and CSV upload paths.
+- Load test `/v1/predictions`, `/v1/predictions/batch`, and CSV upload paths
+  against a staging environment with representative traffic.
+- Add stress tests, spike tests, and soak tests.
 - Measure cold start, reload time, and model load time.
+- Add request timeouts, worker/concurrency limits, and failure-mode tests.
+- Add autoscaling policy only after measuring real bottlenecks in the chosen
+  deployment target.
+- Alert on high p95/p99 latency, elevated error rate, saturation, failed reloads,
+  and stale prediction activity.
 - Add resource limits and capacity plans for CPU, memory, and storage.
 - Test behavior with large CSV files, malformed files, and concurrent uploads.
 

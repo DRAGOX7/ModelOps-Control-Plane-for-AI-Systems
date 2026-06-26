@@ -499,6 +499,7 @@ The CI workflow runs three jobs:
    - Builds `api`, `trainer`, and `mlflow` images.
    - Starts the minimum API stack with Docker Compose.
    - Verifies `/health`, `/metadata`, and `/metrics/`.
+   - Runs a short k6 smoke load test against `/v1`.
    - Prints Compose diagnostics on failure.
    - Always tears down the stack with `docker compose down -v`.
 
@@ -516,6 +517,21 @@ to catch common dependency, static-analysis, secret, and container findings
 early. They do not replace production threat modeling, secret management, or
 runtime security controls.
 
+## Load Testing And Reliability Limits
+
+Baseline k6 load tests are documented in
+[docs/reliability-limits.md](docs/reliability-limits.md). Run them against an
+already-running local stack:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/load-test.ps1 -Mode smoke
+powershell -ExecutionPolicy Bypass -File scripts/load-test.ps1 -Mode predictions
+```
+
+The CI job runs only the short smoke test. These checks are not production
+capacity certification and do not imply an SLA, SLO, autoscaling, or horizontal
+scaling.
+
 ## Key Engineering Features
 
 - Centralized breast cancer feature contract shared by API schemas, DataFrame construction, CSV validation, and MLflow signature generation.
@@ -529,6 +545,7 @@ runtime security controls.
 - Provisioned Grafana dashboard for serving operations.
 - Docker Compose smoke testing in CI.
 - Baseline CI security scanning with dependency, SAST, secret, filesystem, and image scans.
+- Baseline k6 smoke load testing for the stable `/v1` API surface.
 
 ## Skills Demonstrated
 
@@ -542,6 +559,7 @@ runtime security controls.
 - Test-driven API contract hardening.
 - Practical CI design for both Python checks and container smoke tests.
 - Baseline security scanning and finding triage discipline.
+- Reliability-limit documentation and low-risk load-test design.
 
 ## Known Local-Only Caveats
 
@@ -549,6 +567,8 @@ runtime security controls.
 - The stable `/v1` API has simple local API-key authentication, but the local
   stack does not implement enterprise identity management, TLS, cloud
   deployment, autoscaling, or Kubernetes.
+- The included k6 tests are local smoke/development checks, not production
+  capacity certification.
 - MLflow may emit Git metadata warnings in slim containers because Git is not installed in those images.
 - MLflow may warn that inferred integer output schema columns cannot represent missing values. This is currently a warning from signature inference, not a failing training condition.
 - Compose volumes and local reports are development artifacts. Use `docker compose down -v` when you want a clean local reset.

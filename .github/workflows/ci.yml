@@ -86,6 +86,20 @@ jobs:
           curl --fail --silent --show-error http://localhost:8000/metadata
           curl --fail --silent --show-error http://localhost:8000/metrics/
 
+      - name: Install k6
+        run: |
+          sudo gpg -k
+          curl -fsSL https://dl.k6.io/key.gpg | sudo gpg --dearmor -o /usr/share/keyrings/k6-archive-keyring.gpg
+          echo "deb [signed-by=/usr/share/keyrings/k6-archive-keyring.gpg] https://dl.k6.io/deb stable main" | sudo tee /etc/apt/sources.list.d/k6.list
+          sudo apt-get update
+          sudo apt-get install -y k6
+
+      - name: Run k6 API smoke load test
+        env:
+          BASE_URL: http://localhost:8000
+          API_KEY: change-me-api-key
+        run: k6 run tests/load/k6-smoke.js
+
       - name: Print Compose diagnostics
         if: failure()
         run: |
