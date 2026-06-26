@@ -1,10 +1,13 @@
-from fastapi import FastAPI
+from collections.abc import Awaitable, Callable
+
+from fastapi import FastAPI, Request, Response
 from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
 from prometheus_client import make_asgi_app
 
 from modelops.core.config import get_settings
 from modelops.core.logging import configure_logging
-from modelops.serving.errors import validation_exception_handler
+from modelops.serving.errors import ApiErrorCode, build_error_detail, validation_exception_handler
 from modelops.serving.routes import router
 from modelops.serving.v1_routes import router as v1_router
 
@@ -23,6 +26,34 @@ def create_app() -> FastAPI:
         RequestValidationError,
         validation_exception_handler,
     )
+
+    @app.middleware("http")
+    async def enforce_v1_json_body_size(
+        request: Request,
+        call_next: Callable[[Request], Awaitable[Response]],
+    ) -> Response:
+        settings = get_settings()
+        content_type = request.headers.get("content-type", "")
+        content_length = request.headers.get("content-length")
+
+        if (
+            request.url.path.startswith("/v1/")
+            and "application/json" in content_type
+            and content_length is not None
+            and int(content_length) > settings.modelops_max_json_body_bytes
+        ):
+            return JSONResponse(
+                status_code=413,
+                content={
+                    "detail": build_error_detail(
+                        error_code=ApiErrorCode.PAYLOAD_TOO_LARGE,
+                        message="JSON request body exceeds the configured size limit.",
+                        details={"limit_bytes": settings.modelops_max_json_body_bytes},
+                    )
+                },
+            )
+
+        return await call_next(request)
 
     app.include_router(router)
     app.include_router(v1_router)

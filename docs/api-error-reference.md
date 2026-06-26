@@ -27,6 +27,9 @@ The API returns standardized JSON errors with this shape:
 | `MODEL_VERSION_NOT_FOUND` | 404 | Requested MLflow model version was not found. | Rollback target version does not exist for the configured model. | Call `/v1/models/versions` and choose an existing version. |
 | `MODEL_REGISTRY_UNAVAILABLE` | 503 | MLflow model registry could not be queried. | MLflow service is down or unreachable. | Check `MLFLOW_TRACKING_URI` and MLflow container logs. |
 | `MODEL_ROLLBACK_FAILED` | 500 | Alias rollback failed while updating MLflow or reloading the model. | MLflow alias update failed or reload after rollback failed. | Check MLflow logs, target version, and API reload logs. |
+| `RATE_LIMIT_EXCEEDED` | 429 | API key exceeded the configured in-process request rate. | Too many protected `/v1` requests in the rate-limit window. | Retry later or adjust local `MODELOPS_RATE_LIMIT_*` settings. |
+| `PAYLOAD_TOO_LARGE` | 413 | Request body or CSV upload is larger than the configured limit. | Large JSON body or CSV file. | Reduce payload size or adjust the local max-byte settings. |
+| `BATCH_SIZE_EXCEEDED` | 413 | Batch request has more rows than allowed. | JSON or CSV batch exceeds `MODELOPS_MAX_BATCH_ROWS`. | Split the batch or raise the local row limit. |
 
 Some product-planning names may appear in roadmap notes. The current emitted
 registry and rollback names are `MODEL_REGISTRY_UNAVAILABLE` and
@@ -168,6 +171,50 @@ failures are surfaced through prediction or reload failures.
     "error_code": "MODEL_ROLLBACK_FAILED",
     "message": "Model rollback failed.",
     "details": {}
+  }
+}
+```
+
+### RATE_LIMIT_EXCEEDED
+
+```json
+{
+  "detail": {
+    "error_code": "RATE_LIMIT_EXCEEDED",
+    "message": "Rate limit exceeded. Try again later. Limit: 60 requests per 60 seconds.",
+    "details": {
+      "limit": 60,
+      "window_seconds": 60
+    }
+  }
+}
+```
+
+### PAYLOAD_TOO_LARGE
+
+```json
+{
+  "detail": {
+    "error_code": "PAYLOAD_TOO_LARGE",
+    "message": "CSV upload exceeds the configured size limit.",
+    "details": {
+      "limit_bytes": 1048576
+    }
+  }
+}
+```
+
+### BATCH_SIZE_EXCEEDED
+
+```json
+{
+  "detail": {
+    "error_code": "BATCH_SIZE_EXCEEDED",
+    "message": "Batch size exceeds the configured limit of 1000 rows.",
+    "details": {
+      "row_count": 1001,
+      "max_rows": 1000
+    }
   }
 }
 ```

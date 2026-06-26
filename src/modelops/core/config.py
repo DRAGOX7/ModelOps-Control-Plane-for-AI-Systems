@@ -24,6 +24,13 @@ class Settings(BaseSettings):
     modelops_api_key: str | None = None
     modelops_admin_api_key: str | None = None
 
+    modelops_rate_limit_enabled: bool = True
+    modelops_rate_limit_requests: int = 60
+    modelops_rate_limit_window_seconds: int = 60
+    modelops_max_batch_rows: int = 1000
+    modelops_max_csv_upload_bytes: int = 1_048_576
+    modelops_max_json_body_bytes: int = 1_048_576
+
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",

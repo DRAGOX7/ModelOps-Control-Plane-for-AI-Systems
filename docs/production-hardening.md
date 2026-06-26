@@ -103,6 +103,8 @@ Current state:
 
 - The stable `/v1` product API uses simple local API-key authentication with
   `X-API-Key`.
+- The `/v1` API has in-process rate limiting and request-size limits for local
+  abuse protection.
 - `/v1/health` and `/v1/metadata` are public.
 - `/v1/models/reload` requires the admin API key.
 - `/v1/models/rollback` requires the admin API key because it mutates the
@@ -124,6 +126,8 @@ Production options:
 - Protect MLflow, Grafana, MinIO, and PostgreSQL administrative access.
 - Add key rotation, audit logs, gateway-level controls, and RBAC before exposing
   the API outside a local or private environment.
+- Replace the in-memory limiter with Redis, an API gateway, or another
+  distributed limiter before running multiple API replicas.
 
 ## Secret Management
 
@@ -311,6 +315,8 @@ Future production work:
 - Replace local demo API keys with secret-managed credentials and documented
   rotation.
 - Add rate limits and quota policies for prediction and batch endpoints.
+- Move rate-limit policy enforcement to a shared production control plane or API
+  gateway when serving multiple replicas or external consumers.
 - Plan future `/v2` migrations with contract tests and parallel support windows.
 
 ## Container Security Scanning

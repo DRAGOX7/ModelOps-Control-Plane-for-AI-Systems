@@ -324,6 +324,24 @@ Regenerate the OpenAPI schema after route or schema changes:
 python scripts/export-openapi.py
 ```
 
+## API Abuse Protection
+
+The secured `/v1` API includes simple local abuse-protection controls:
+
+- `MODELOPS_RATE_LIMIT_ENABLED=true`
+- `MODELOPS_RATE_LIMIT_REQUESTS=60`
+- `MODELOPS_RATE_LIMIT_WINDOW_SECONDS=60`
+- `MODELOPS_MAX_BATCH_ROWS=1000`
+- `MODELOPS_MAX_CSV_UPLOAD_BYTES=1048576`
+- `MODELOPS_MAX_JSON_BODY_BYTES=1048576`
+
+Protected `/v1` routes are rate-limited per configured API key. Public
+`/v1/health` and `/v1/metadata` are not rate-limited. Oversized JSON bodies,
+CSV uploads, and batch requests return standardized errors.
+
+This is in-process protection for the local prototype. It resets on API process
+restart and is not shared across replicas.
+
 ## API Examples
 
 Health:
@@ -567,6 +585,7 @@ scaling.
 - Docker Compose smoke testing in CI.
 - Baseline CI security scanning with dependency, SAST, secret, filesystem, and image scans.
 - Baseline k6 smoke load testing for the stable `/v1` API surface.
+- In-process `/v1` rate limiting and request-size limits for local abuse protection.
 
 ## Skills Demonstrated
 
@@ -590,6 +609,8 @@ scaling.
   deployment, autoscaling, or Kubernetes.
 - The included k6 tests are local smoke/development checks, not production
   capacity certification.
+- `/v1` rate limiting is in-memory, resets on API restart, and is not shared
+  across multiple API replicas.
 - MLflow may emit Git metadata warnings in slim containers because Git is not installed in those images.
 - MLflow may warn that inferred integer output schema columns cannot represent missing values. This is currently a warning from signature inference, not a failing training condition.
 - Compose volumes and local reports are development artifacts. Use `docker compose down -v` when you want a clean local reset.

@@ -64,6 +64,27 @@ Admin endpoints require `MODELOPS_ADMIN_API_KEY`:
 Prometheus metrics remain unversioned at `/metrics/` and are not part of the
 product API auth surface.
 
+## Rate And Payload Limits
+
+The secured `/v1` API has basic local abuse-protection defaults:
+
+| Setting | Default | Purpose |
+| --- | ---: | --- |
+| `MODELOPS_RATE_LIMIT_ENABLED` | `true` | Enables in-process per-key rate limiting. |
+| `MODELOPS_RATE_LIMIT_REQUESTS` | `60` | Requests allowed per API key in one window. |
+| `MODELOPS_RATE_LIMIT_WINDOW_SECONDS` | `60` | Sliding window size in seconds. |
+| `MODELOPS_MAX_BATCH_ROWS` | `1000` | Maximum records accepted by JSON or CSV batch prediction. |
+| `MODELOPS_MAX_CSV_UPLOAD_BYTES` | `1048576` | Maximum CSV upload size. |
+| `MODELOPS_MAX_JSON_BODY_BYTES` | `1048576` | Maximum JSON request body size when `Content-Length` is available. |
+
+Rate-limited requests return HTTP `429` with `RATE_LIMIT_EXCEEDED`. Oversized
+payloads return HTTP `413` with either `PAYLOAD_TOO_LARGE` or
+`BATCH_SIZE_EXCEEDED`.
+
+The limiter is intentionally simple and local: counters are stored in the API
+process memory, reset on process restart, and are not shared across multiple API
+replicas.
+
 ## Common Workflows
 
 Start the local stack:
@@ -239,7 +260,8 @@ python scripts/export-openapi.py
 - This is local API-key authentication, not OAuth, OIDC, or enterprise identity
   management.
 - No generated SDK package is published.
-- No rate limiting, quotas, or billing are implemented.
+- Rate limiting is in-process only; no distributed quotas or billing are
+  implemented.
 - CSV upload expects the canonical 30 breast-cancer feature columns.
 - Admin endpoints mutate local MLflow registry state and should be treated as
   operational actions.

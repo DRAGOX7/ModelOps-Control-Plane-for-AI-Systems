@@ -14,10 +14,12 @@ from modelops.registry.rollback import (
 from modelops.serving import routes
 from modelops.serving.auth import require_admin_api_key, require_api_key
 from modelops.serving.errors import (
+    batch_size_exceeded_error,
     model_registry_unavailable_error,
     model_reload_failed_error,
     model_rollback_failed_error,
     model_version_not_found_error,
+    payload_too_large_error,
 )
 from modelops.serving.model_loader import reload_champion_model
 from modelops.serving.schemas import (
@@ -173,6 +175,14 @@ def predict(request: BreastCancerPredictionRequest) -> PredictionResponse:
     dependencies=[ApiKeyDependency],
 )
 def predict_batch(request: BatchPredictionRequest) -> BatchPredictionResponse:
+    settings = get_settings()
+    row_count = len(request.records)
+    if row_count > settings.modelops_max_batch_rows:
+        raise batch_size_exceeded_error(
+            row_count=row_count,
+            max_rows=settings.modelops_max_batch_rows,
+        )
+
     return routes.predict_batch(request)
 
 
@@ -184,6 +194,13 @@ def predict_batch(request: BatchPredictionRequest) -> BatchPredictionResponse:
 async def predict_batch_file(
     file: Annotated[bytes, File()],
 ) -> BatchPredictionResponse:
+    settings = get_settings()
+    if len(file) > settings.modelops_max_csv_upload_bytes:
+        raise payload_too_large_error(
+            "CSV upload exceeds the configured size limit.",
+            limit_bytes=settings.modelops_max_csv_upload_bytes,
+        )
+
     return await routes.predict_batch_file(file)
 
 

@@ -19,6 +19,9 @@ class ApiErrorCode:
     MODEL_VERSION_NOT_FOUND = "MODEL_VERSION_NOT_FOUND"
     MODEL_REGISTRY_UNAVAILABLE = "MODEL_REGISTRY_UNAVAILABLE"
     MODEL_ROLLBACK_FAILED = "MODEL_ROLLBACK_FAILED"
+    RATE_LIMIT_EXCEEDED = "RATE_LIMIT_EXCEEDED"
+    PAYLOAD_TOO_LARGE = "PAYLOAD_TOO_LARGE"
+    BATCH_SIZE_EXCEEDED = "BATCH_SIZE_EXCEEDED"
 
 
 def _json_safe_error_context(value: Any) -> Any:
@@ -137,6 +140,40 @@ def authorization_failed_error() -> HTTPException:
         status_code=status.HTTP_403_FORBIDDEN,
         error_code=ApiErrorCode.AUTHORIZATION_FAILED,
         message="Admin API key required.",
+    )
+
+
+def rate_limit_exceeded_error(limit: int, window_seconds: int) -> HTTPException:
+    return api_error(
+        status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+        error_code=ApiErrorCode.RATE_LIMIT_EXCEEDED,
+        message=(
+            f"Rate limit exceeded. Try again later. "
+            f"Limit: {limit} requests per {window_seconds} seconds."
+        ),
+        details={"limit": limit, "window_seconds": window_seconds},
+    )
+
+
+def payload_too_large_error(message: str, limit_bytes: int | None = None) -> HTTPException:
+    details: dict[str, Any] = {}
+    if limit_bytes is not None:
+        details["limit_bytes"] = limit_bytes
+
+    return api_error(
+        status_code=status.HTTP_413_CONTENT_TOO_LARGE,
+        error_code=ApiErrorCode.PAYLOAD_TOO_LARGE,
+        message=message,
+        details=details,
+    )
+
+
+def batch_size_exceeded_error(row_count: int, max_rows: int) -> HTTPException:
+    return api_error(
+        status_code=status.HTTP_413_CONTENT_TOO_LARGE,
+        error_code=ApiErrorCode.BATCH_SIZE_EXCEEDED,
+        message=f"Batch size exceeds the configured limit of {max_rows} rows.",
+        details={"row_count": row_count, "max_rows": max_rows},
     )
 
 

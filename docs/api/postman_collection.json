@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "b8edab7b-86cc-4d19-9f0d-2f3d8b2a85a5",
     "name": "ModelOps Control Plane v1 API",
-    "description": "Consumer-facing collection for the local ModelOps Control Plane /v1 API.",
+    "description": "Consumer-facing collection for the local ModelOps Control Plane /v1 API. Protected requests may return RATE_LIMIT_EXCEEDED if the same API key exceeds the local in-process rate limit.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
