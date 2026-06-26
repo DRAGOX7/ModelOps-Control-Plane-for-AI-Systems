@@ -268,6 +268,8 @@ Current state:
 
 - Ruff, pytest, mypy, DVC DAG validation, Docker Compose config validation, and
   Compose smoke testing are implemented.
+- The reusable template has been manually validated by generating a sentiment
+  classification scaffold.
 
 Production additions:
 
@@ -278,6 +280,9 @@ Production additions:
 - Add rollback workflow.
 - Run integration tests against staging.
 - Run contract tests against generated API schema.
+- Validate the reusable template in CI with generated-project smoke tests.
+- Add matrix template generation tests across task types and package names.
+- Add semantic versioning and release notes for the template scaffold.
 - Preserve build artifacts and test reports.
 
 ## API Lifecycle Management

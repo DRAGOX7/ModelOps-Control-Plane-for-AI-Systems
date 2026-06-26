@@ -42,6 +42,9 @@ Thumbs.db
 # Refact / local assistant metadata
 .refact/
 
+# Temporary generated template validation projects
+tmp/template-validation/
+
 
 
 !data/raw/.gitkeep

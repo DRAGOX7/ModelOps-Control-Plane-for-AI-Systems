@@ -107,6 +107,11 @@ The template is intentionally lightweight. New projects still need to customize
 feature schemas, training code, prediction contracts, evaluation metrics, drift
 logic, and sample request bodies.
 
+The template was validated by generation in Phase 42 using a small sentiment
+classification project. See
+[docs/template-validation.md](docs/template-validation.md) for the variables,
+structure checklist, commands, and limitations from that validation pass.
+
 ## Production Hardening
 
 This project is production-style, not fully production-ready. See
