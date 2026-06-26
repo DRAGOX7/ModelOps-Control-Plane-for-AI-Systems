@@ -144,7 +144,7 @@ jobs:
           exit-code: "1"
 
       - name: Build API image for Trivy
-        run: docker compose build api
+        run: docker build -f infra/docker/api.Dockerfile -t modelops-api:latest .
 
       - name: Run Trivy API image scan
         uses: aquasecurity/trivy-action@v0.35.0
