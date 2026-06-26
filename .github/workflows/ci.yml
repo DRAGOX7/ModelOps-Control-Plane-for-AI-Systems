@@ -86,6 +86,12 @@ jobs:
           curl --fail --silent --show-error http://localhost:8000/metadata
           curl --fail --silent --show-error http://localhost:8000/metrics/
 
+      - name: Prepare training data for smoke test
+        run: |
+          docker compose run --rm trainer python -m modelops.data.ingest
+          docker compose run --rm trainer python -m modelops.data.validate
+          docker compose run --rm trainer python -m modelops.data.split
+
       - name: Bootstrap champion model for smoke test
         run: docker compose run --rm trainer
 
