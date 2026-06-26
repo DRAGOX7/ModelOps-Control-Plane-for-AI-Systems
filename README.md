@@ -122,7 +122,7 @@ backups, and operational runbooks.
 ## Release Checklist
 
 See [docs/release-checklist.md](docs/release-checklist.md) for the local
-validation and tagging checklist used for the `v0.1.0` release.
+validation and tagging checklist used for public releases.
 
 ## End-to-End Workflow
 

@@ -2,15 +2,76 @@
 
 Use this checklist before tagging a public release.
 
+## v0.2.0 Checklist
+
+- Confirm `pyproject.toml` and FastAPI OpenAPI metadata are set to `0.2.0`.
+- Confirm README links for API docs, screenshots, template validation,
+  reliability limits, security scanning, and production hardening work.
+- Export the current OpenAPI schema:
+
+```powershell
+python scripts/export-openapi.py
+```
+
+- Verify JSON artifacts parse:
+
+```powershell
+Get-Content docs/api/openapi.json -Raw | ConvertFrom-Json | Out-Null
+Get-Content docs/api/postman_collection.json -Raw | ConvertFrom-Json | Out-Null
+```
+
+- Run quality gates:
+
+```powershell
+ruff check . --fix
+ruff format .
+pytest
+mypy src tests
+dvc dag
+docker compose config
+```
+
+- Run security scans:
+
+```powershell
+pip-audit
+bandit -r src tests
+gitleaks detect --source .
+trivy fs .
+trivy image modelops-api
+```
+
+- Run Docker Compose smoke and local demo checks:
+
+```powershell
+docker compose build api trainer mlflow
+docker compose up -d api prometheus grafana
+powershell -ExecutionPolicy Bypass -File scripts/demo.ps1
+powershell -ExecutionPolicy Bypass -File scripts/load-test.ps1 -Mode smoke
+docker compose down
+```
+
+- Verify `docs/api/postman_collection.json` imports into Postman with
+  `base_url`, `api_key`, and `admin_api_key` variables.
+- Verify `examples/api_client.py` is linked from README and documented in
+  `docs/api-consumer-guide.md`.
+- Confirm the GitHub Actions workflow passes after pushing.
+
+Tag command:
+
+```powershell
+git tag -a v0.2.0 -m "Release ModelOps Control Plane v0.2.0"
+```
+
 ## Scope
 
 - Confirm the release still represents a production-style local MLOps system,
   not a fully production-deployed platform.
-- Confirm no cloud deployment, Kubernetes, authentication, autoscaling, TLS, or
-  secret manager support is claimed as implemented.
+- Confirm no cloud deployment, Kubernetes, OAuth/JWT, autoscaling, TLS, rate
+  limiting, or secret manager support is claimed as implemented.
 - Confirm demo credentials remain documented as local-only values.
 
-## Validation
+## v0.1.0 Validation
 
 Run:
 

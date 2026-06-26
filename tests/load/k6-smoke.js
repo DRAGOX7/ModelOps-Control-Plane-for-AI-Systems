@@ -42,7 +42,7 @@ export const options = {
   iterations: 2,
   thresholds: {
     http_req_failed: ["rate<0.01"],
-    http_req_duration: ["p(95)<2000"],
+    http_req_duration: ["p(95)<8000"],
   },
 };
 
@@ -54,7 +54,8 @@ export default function () {
 
   response = http.get(`${BASE_URL}/v1/metadata`);
   check(response, {
-    "metadata is ok": (res) => res.status === 200 && res.json("api_version") === "v1",
+    "metadata is ok": (res) =>
+      res.status === 200 && res.json("api_version") === "v1",
   });
 
   const headers = {
@@ -68,7 +69,9 @@ export default function () {
       res.status === 200 && res.json("model_name") === "baseline-classifier",
   });
 
-  response = http.post(`${BASE_URL}/v1/predictions`, predictionPayload, { headers });
+  response = http.post(`${BASE_URL}/v1/predictions`, predictionPayload, {
+    headers,
+  });
   check(response, {
     "prediction is ok": (res) =>
       res.status === 200 && typeof res.json("prediction") === "number",

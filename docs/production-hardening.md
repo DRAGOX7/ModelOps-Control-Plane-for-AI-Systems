@@ -3,8 +3,8 @@
 This project is a production-style local MLOps system. It demonstrates many of
 the engineering boundaries used in production ML platforms, but it is not fully
 production-ready. It does not currently implement cloud deployment,
-Kubernetes, authentication, autoscaling, TLS termination, centralized secret
-management, or production alerting.
+Kubernetes, production identity management, autoscaling, TLS termination,
+centralized secret management, or production alerting.
 
 ## Current System Status
 
@@ -27,7 +27,8 @@ Current scope:
 - Local-first portfolio system.
 - Demo credentials in `.env.example`.
 - Docker Compose runtime, not a production orchestrator.
-- No external secrets, TLS, authentication, authorization, autoscaling, or
+- Simple local API-key authentication exists for the `/v1` API, but there is no
+  enterprise identity management, external secrets, TLS, autoscaling, or
   managed cloud infrastructure.
 
 ## What Is Already Production-Style
@@ -48,8 +49,8 @@ Current scope:
 
 - Credentials are local demo values, not production secrets.
 - Docker Compose services expose ports directly on localhost.
-- MLflow, MinIO, PostgreSQL, Grafana, and FastAPI are not protected by
-  authentication in this repo.
+- MLflow, MinIO, PostgreSQL, Grafana, and legacy unversioned FastAPI routes are
+  not protected by production authentication in this repo.
 - No TLS termination or certificate management is implemented.
 - No production network segmentation or ingress policy is implemented.
 - No backup, restore, retention, or disaster recovery automation is implemented.
@@ -63,7 +64,7 @@ Current scope:
 | Area | Current state | Production requirement | Priority |
 | --- | --- | --- | --- |
 | API serving | FastAPI service with local Compose runtime | Hardened deployment target, health checks, resource limits, rollout strategy | High |
-| Authentication | Not implemented | AuthN/AuthZ for API, MLflow, Grafana, and MinIO | High |
+| Authentication | Local `/v1` API-key auth only | AuthN/AuthZ for API, MLflow, Grafana, and MinIO | High |
 | Secrets | Demo `.env.example` values | Secret manager or sealed deployment secrets with rotation | High |
 | TLS/networking | Plain local HTTP | TLS termination, ingress policy, private service networking | High |
 | Database | Local PostgreSQL container | Managed or hardened PostgreSQL with backup, retention, monitoring | High |
