@@ -299,6 +299,12 @@ Future production work:
 - Define how long unversioned routes are supported before removal.
 - Add consumer onboarding docs with request examples, response schemas, and
   expected error contracts.
+- Generate maintained SDKs from the OpenAPI contract once the API stabilizes.
+- Publish an API changelog for response-contract and lifecycle changes.
+- Write a version migration guide before introducing a future `/v2` API.
+- Provide a developer portal or internal API catalog for consumers.
+- Put the API behind an API gateway when quota enforcement, request routing,
+  and centralized policy controls are required.
 - Add authentication and authorization before exposing the API outside a local
   or private environment.
 - Replace local demo API keys with secret-managed credentials and documented

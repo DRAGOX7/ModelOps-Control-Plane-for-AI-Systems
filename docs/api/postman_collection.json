@@ -1,0 +1,204 @@
+{
+  "info": {
+    "_postman_id": "b8edab7b-86cc-4d19-9f0d-2f3d8b2a85a5",
+    "name": "ModelOps Control Plane v1 API",
+    "description": "Consumer-facing collection for the local ModelOps Control Plane /v1 API.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:8000"
+    },
+    {
+      "key": "api_key",
+      "value": "change-me-api-key"
+    },
+    {
+      "key": "admin_api_key",
+      "value": "change-me-admin-key"
+    }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{base_url}}/v1/health"
+      }
+    },
+    {
+      "name": "Metadata",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{base_url}}/v1/metadata"
+      }
+    },
+    {
+      "name": "Current Model",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-API-Key",
+            "value": "{{api_key}}"
+          }
+        ],
+        "url": "{{base_url}}/v1/models/current"
+      }
+    },
+    {
+      "name": "Model Versions",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-API-Key",
+            "value": "{{api_key}}"
+          }
+        ],
+        "url": "{{base_url}}/v1/models/versions"
+      }
+    },
+    {
+      "name": "Single Prediction",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-API-Key",
+            "value": "{{api_key}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"mean radius\": 17.99,\n  \"mean texture\": 10.38,\n  \"mean perimeter\": 122.8,\n  \"mean area\": 1001.0,\n  \"mean smoothness\": 0.1184,\n  \"mean compactness\": 0.2776,\n  \"mean concavity\": 0.3001,\n  \"mean concave points\": 0.1471,\n  \"mean symmetry\": 0.2419,\n  \"mean fractal dimension\": 0.07871,\n  \"radius error\": 1.095,\n  \"texture error\": 0.9053,\n  \"perimeter error\": 8.589,\n  \"area error\": 153.4,\n  \"smoothness error\": 0.006399,\n  \"compactness error\": 0.04904,\n  \"concavity error\": 0.05373,\n  \"concave points error\": 0.01587,\n  \"symmetry error\": 0.03003,\n  \"fractal dimension error\": 0.006193,\n  \"worst radius\": 25.38,\n  \"worst texture\": 17.33,\n  \"worst perimeter\": 184.6,\n  \"worst area\": 2019.0,\n  \"worst smoothness\": 0.1622,\n  \"worst compactness\": 0.6656,\n  \"worst concavity\": 0.7119,\n  \"worst concave points\": 0.2654,\n  \"worst symmetry\": 0.4601,\n  \"worst fractal dimension\": 0.1189\n}"
+        },
+        "url": "{{base_url}}/v1/predictions"
+      }
+    },
+    {
+      "name": "Batch Prediction",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-API-Key",
+            "value": "{{api_key}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"records\": [\n    {\n      \"mean radius\": 17.99,\n      \"mean texture\": 10.38,\n      \"mean perimeter\": 122.8,\n      \"mean area\": 1001.0,\n      \"mean smoothness\": 0.1184,\n      \"mean compactness\": 0.2776,\n      \"mean concavity\": 0.3001,\n      \"mean concave points\": 0.1471,\n      \"mean symmetry\": 0.2419,\n      \"mean fractal dimension\": 0.07871,\n      \"radius error\": 1.095,\n      \"texture error\": 0.9053,\n      \"perimeter error\": 8.589,\n      \"area error\": 153.4,\n      \"smoothness error\": 0.006399,\n      \"compactness error\": 0.04904,\n      \"concavity error\": 0.05373,\n      \"concave points error\": 0.01587,\n      \"symmetry error\": 0.03003,\n      \"fractal dimension error\": 0.006193,\n      \"worst radius\": 25.38,\n      \"worst texture\": 17.33,\n      \"worst perimeter\": 184.6,\n      \"worst area\": 2019.0,\n      \"worst smoothness\": 0.1622,\n      \"worst compactness\": 0.6656,\n      \"worst concavity\": 0.7119,\n      \"worst concave points\": 0.2654,\n      \"worst symmetry\": 0.4601,\n      \"worst fractal dimension\": 0.1189\n    },\n    {\n      \"mean radius\": 17.99,\n      \"mean texture\": 10.38,\n      \"mean perimeter\": 122.8,\n      \"mean area\": 1001.0,\n      \"mean smoothness\": 0.1184,\n      \"mean compactness\": 0.2776,\n      \"mean concavity\": 0.3001,\n      \"mean concave points\": 0.1471,\n      \"mean symmetry\": 0.2419,\n      \"mean fractal dimension\": 0.07871,\n      \"radius error\": 1.095,\n      \"texture error\": 0.9053,\n      \"perimeter error\": 8.589,\n      \"area error\": 153.4,\n      \"smoothness error\": 0.006399,\n      \"compactness error\": 0.04904,\n      \"concavity error\": 0.05373,\n      \"concave points error\": 0.01587,\n      \"symmetry error\": 0.03003,\n      \"fractal dimension error\": 0.006193,\n      \"worst radius\": 25.38,\n      \"worst texture\": 17.33,\n      \"worst perimeter\": 184.6,\n      \"worst area\": 2019.0,\n      \"worst smoothness\": 0.1622,\n      \"worst compactness\": 0.6656,\n      \"worst concavity\": 0.7119,\n      \"worst concave points\": 0.2654,\n      \"worst symmetry\": 0.4601,\n      \"worst fractal dimension\": 0.1189\n    }\n  ]\n}"
+        },
+        "url": "{{base_url}}/v1/predictions/batch"
+      }
+    },
+    {
+      "name": "CSV Batch Upload",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-API-Key",
+            "value": "{{api_key}}"
+          }
+        ],
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "file",
+              "type": "file",
+              "src": ""
+            }
+          ]
+        },
+        "url": "{{base_url}}/v1/predictions/batch/file"
+      }
+    },
+    {
+      "name": "Batch History",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-API-Key",
+            "value": "{{api_key}}"
+          }
+        ],
+        "url": "{{base_url}}/v1/predictions/batch/history"
+      }
+    },
+    {
+      "name": "Prediction Summary",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-API-Key",
+            "value": "{{api_key}}"
+          }
+        ],
+        "url": "{{base_url}}/v1/monitoring/predictions/summary"
+      }
+    },
+    {
+      "name": "Drift Report",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-API-Key",
+            "value": "{{api_key}}"
+          }
+        ],
+        "url": "{{base_url}}/v1/monitoring/drift/report"
+      }
+    },
+    {
+      "name": "Reload Model",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-API-Key",
+            "value": "{{admin_api_key}}"
+          }
+        ],
+        "url": "{{base_url}}/v1/models/reload"
+      }
+    },
+    {
+      "name": "Rollback Model",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-API-Key",
+            "value": "{{admin_api_key}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"target_version\": \"1\",\n  \"reason\": \"Manual local rollback validation.\",\n  \"reload_after_rollback\": true\n}"
+        },
+        "url": "{{base_url}}/v1/models/rollback"
+      }
+    }
+  ]
+}

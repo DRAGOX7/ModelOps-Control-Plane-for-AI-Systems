@@ -1,0 +1,245 @@
+# API Consumer Guide
+
+This guide covers the stable `/v1` API surface for local consumers of the
+ModelOps Control Plane. The unversioned routes remain available for backward
+compatibility, but new integrations should use `/v1`.
+
+## Base URL
+
+Local Docker Compose default:
+
+```text
+http://localhost:8000
+```
+
+Interactive API docs are available at:
+
+```text
+http://localhost:8000/docs
+```
+
+## Authentication
+
+The `/v1` API uses a simple header-based API key:
+
+```text
+X-API-Key: change-me-api-key
+```
+
+Local demo values from `.env.example`:
+
+```text
+MODELOPS_API_KEY=change-me-api-key
+MODELOPS_ADMIN_API_KEY=change-me-admin-key
+```
+
+These are local demo credentials only. Replace them before using the API in any
+shared environment.
+
+## Endpoint Access
+
+Public endpoints do not require an API key:
+
+- `GET /v1/health`
+- `GET /v1/metadata`
+
+Protected endpoints require `MODELOPS_API_KEY` or the admin key:
+
+- `GET /v1/models/info`
+- `GET /v1/models/current`
+- `GET /v1/models/versions`
+- `POST /v1/predictions`
+- `POST /v1/predictions/batch`
+- `POST /v1/predictions/batch/file`
+- `GET /v1/predictions/batch/history`
+- `GET /v1/predictions/batch/history/{batch_id}`
+- `GET /v1/monitoring/predictions/summary`
+- `GET /v1/monitoring/drift/report`
+
+Admin endpoints require `MODELOPS_ADMIN_API_KEY`:
+
+- `POST /v1/models/reload`
+- `POST /v1/models/rollback`
+
+Prometheus metrics remain unversioned at `/metrics/` and are not part of the
+product API auth surface.
+
+## Common Workflows
+
+Start the local stack:
+
+```powershell
+docker compose up -d api prometheus grafana
+```
+
+Set local request headers in PowerShell:
+
+```powershell
+$headers = @{ "X-API-Key" = "change-me-api-key" }
+$adminHeaders = @{ "X-API-Key" = "change-me-admin-key" }
+```
+
+Check health and metadata:
+
+```powershell
+Invoke-RestMethod http://localhost:8000/v1/health
+Invoke-RestMethod http://localhost:8000/v1/metadata
+```
+
+Inspect the currently loaded model:
+
+```powershell
+Invoke-RestMethod `
+  -Uri http://localhost:8000/v1/models/current `
+  -Headers $headers
+```
+
+List MLflow model versions:
+
+```powershell
+Invoke-RestMethod `
+  -Uri http://localhost:8000/v1/models/versions `
+  -Headers $headers
+```
+
+Run a single prediction:
+
+```powershell
+$payload = @{
+  "mean radius" = 17.99
+  "mean texture" = 10.38
+  "mean perimeter" = 122.8
+  "mean area" = 1001.0
+  "mean smoothness" = 0.1184
+  "mean compactness" = 0.2776
+  "mean concavity" = 0.3001
+  "mean concave points" = 0.1471
+  "mean symmetry" = 0.2419
+  "mean fractal dimension" = 0.07871
+  "radius error" = 1.095
+  "texture error" = 0.9053
+  "perimeter error" = 8.589
+  "area error" = 153.4
+  "smoothness error" = 0.006399
+  "compactness error" = 0.04904
+  "concavity error" = 0.05373
+  "concave points error" = 0.01587
+  "symmetry error" = 0.03003
+  "fractal dimension error" = 0.006193
+  "worst radius" = 25.38
+  "worst texture" = 17.33
+  "worst perimeter" = 184.6
+  "worst area" = 2019.0
+  "worst smoothness" = 0.1622
+  "worst compactness" = 0.6656
+  "worst concavity" = 0.7119
+  "worst concave points" = 0.2654
+  "worst symmetry" = 0.4601
+  "worst fractal dimension" = 0.1189
+} | ConvertTo-Json
+
+Invoke-RestMethod `
+  -Uri http://localhost:8000/v1/predictions `
+  -Method Post `
+  -ContentType "application/json" `
+  -Headers $headers `
+  -Body $payload
+```
+
+Run batch prediction:
+
+```powershell
+$batchPayload = @{
+  records = @(
+    $payload | ConvertFrom-Json
+    $payload | ConvertFrom-Json
+  )
+} | ConvertTo-Json -Depth 4
+
+Invoke-RestMethod `
+  -Uri http://localhost:8000/v1/predictions/batch `
+  -Method Post `
+  -ContentType "application/json" `
+  -Headers $headers `
+  -Body $batchPayload
+```
+
+Upload a CSV batch:
+
+```powershell
+Invoke-RestMethod `
+  -Uri http://localhost:8000/v1/predictions/batch/file `
+  -Method Post `
+  -Headers $headers `
+  -Form @{ file = Get-Item .\path\to\batch.csv }
+```
+
+Reload the model after registry changes:
+
+```powershell
+Invoke-RestMethod `
+  -Uri http://localhost:8000/v1/models/reload `
+  -Method Post `
+  -Headers $adminHeaders
+```
+
+Rollback the `champion` alias to a previous model version:
+
+```powershell
+$rollbackPayload = @{
+  target_version = "1"
+  reason = "Restore previous champion after validation."
+  reload_after_rollback = $true
+} | ConvertTo-Json
+
+Invoke-RestMethod `
+  -Uri http://localhost:8000/v1/models/rollback `
+  -Method Post `
+  -ContentType "application/json" `
+  -Headers $adminHeaders `
+  -Body $rollbackPayload
+```
+
+Rollback mutates MLflow registry state. The demo script does not run rollback
+unless `-RollbackVersion` is provided.
+
+## Python Client Example
+
+The lightweight example client uses only the Python standard library:
+
+```powershell
+$env:BASE_URL = "http://localhost:8000"
+$env:API_KEY = "change-me-api-key"
+python examples/api_client.py
+```
+
+It demonstrates:
+
+- `health()`
+- `metadata()`
+- `current_model()`
+- `list_model_versions()`
+- `predict()`
+- `batch_predict()`
+
+## Static API Artifacts
+
+- OpenAPI schema: [docs/api/openapi.json](api/openapi.json)
+- Postman collection: [docs/api/postman_collection.json](api/postman_collection.json)
+- Error reference: [docs/api-error-reference.md](api-error-reference.md)
+
+Regenerate the OpenAPI schema after route or schema changes:
+
+```powershell
+python scripts/export-openapi.py
+```
+
+## Limitations
+
+- This is local API-key authentication, not OAuth, OIDC, or enterprise identity
+  management.
+- No generated SDK package is published.
+- No rate limiting, quotas, or billing are implemented.
+- CSV upload expects the canonical 30 breast-cancer feature columns.
+- Admin endpoints mutate local MLflow registry state and should be treated as
+  operational actions.

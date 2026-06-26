@@ -308,6 +308,22 @@ $adminHeaders = @{ "X-API-Key" = "change-me-admin-key" }
 Legacy unversioned routes remain available without API-key enforcement for
 backward compatibility. `/metrics/` remains unchanged for Prometheus scraping.
 
+## API Consumer Package
+
+Consumer-facing API artifacts are available for local integration and review:
+
+- [API consumer guide](docs/api-consumer-guide.md)
+- [API error reference](docs/api-error-reference.md)
+- [Static OpenAPI schema](docs/api/openapi.json)
+- [Postman collection](docs/api/postman_collection.json)
+- [Python API client example](examples/api_client.py)
+
+Regenerate the OpenAPI schema after route or schema changes:
+
+```powershell
+python scripts/export-openapi.py
+```
+
 ## API Examples
 
 Health:

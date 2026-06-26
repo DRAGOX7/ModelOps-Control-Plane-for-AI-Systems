@@ -1,0 +1,2020 @@
+{
+  "components": {
+    "schemas": {
+      "BatchPredictionHistoryItem": {
+        "properties": {
+          "batch_id": {
+            "title": "Batch Id",
+            "type": "string"
+          },
+          "latency_ms": {
+            "title": "Latency Ms",
+            "type": "number"
+          },
+          "model_alias": {
+            "title": "Model Alias",
+            "type": "string"
+          },
+          "model_name": {
+            "title": "Model Name",
+            "type": "string"
+          },
+          "model_uri": {
+            "title": "Model Uri",
+            "type": "string"
+          },
+          "prediction_distribution": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Prediction Distribution",
+            "type": "object"
+          },
+          "report_path": {
+            "title": "Report Path",
+            "type": "string"
+          },
+          "row_count": {
+            "title": "Row Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "batch_id",
+          "model_name",
+          "model_alias",
+          "model_uri",
+          "row_count",
+          "prediction_distribution",
+          "latency_ms",
+          "report_path"
+        ],
+        "title": "BatchPredictionHistoryItem",
+        "type": "object"
+      },
+      "BatchPredictionHistoryResponse": {
+        "properties": {
+          "batch_count": {
+            "title": "Batch Count",
+            "type": "integer"
+          },
+          "batches": {
+            "items": {
+              "$ref": "#/components/schemas/BatchPredictionHistoryItem"
+            },
+            "title": "Batches",
+            "type": "array"
+          }
+        },
+        "required": [
+          "batch_count",
+          "batches"
+        ],
+        "title": "BatchPredictionHistoryResponse",
+        "type": "object"
+      },
+      "BatchPredictionItem": {
+        "properties": {
+          "prediction": {
+            "title": "Prediction",
+            "type": "integer"
+          },
+          "prediction_label": {
+            "title": "Prediction Label",
+            "type": "string"
+          },
+          "probability_class_0": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Probability Class 0"
+          },
+          "probability_class_1": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Probability Class 1"
+          },
+          "row_index": {
+            "title": "Row Index",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "row_index",
+          "prediction",
+          "prediction_label",
+          "probability_class_0",
+          "probability_class_1"
+        ],
+        "title": "BatchPredictionItem",
+        "type": "object"
+      },
+      "BatchPredictionReportResponse": {
+        "properties": {
+          "batch_id": {
+            "title": "Batch Id",
+            "type": "string"
+          },
+          "latency_ms": {
+            "title": "Latency Ms",
+            "type": "number"
+          },
+          "model_alias": {
+            "title": "Model Alias",
+            "type": "string"
+          },
+          "model_name": {
+            "title": "Model Name",
+            "type": "string"
+          },
+          "model_uri": {
+            "title": "Model Uri",
+            "type": "string"
+          },
+          "prediction_distribution": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Prediction Distribution",
+            "type": "object"
+          },
+          "predictions": {
+            "items": {
+              "$ref": "#/components/schemas/BatchPredictionItem"
+            },
+            "title": "Predictions",
+            "type": "array"
+          },
+          "report_path": {
+            "title": "Report Path",
+            "type": "string"
+          },
+          "row_count": {
+            "title": "Row Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "batch_id",
+          "model_name",
+          "model_alias",
+          "model_uri",
+          "row_count",
+          "predictions",
+          "prediction_distribution",
+          "latency_ms",
+          "report_path"
+        ],
+        "title": "BatchPredictionReportResponse",
+        "type": "object"
+      },
+      "BatchPredictionRequest": {
+        "properties": {
+          "records": {
+            "items": {
+              "$ref": "#/components/schemas/BreastCancerPredictionRequest"
+            },
+            "title": "Records",
+            "type": "array"
+          }
+        },
+        "required": [
+          "records"
+        ],
+        "title": "BatchPredictionRequest",
+        "type": "object"
+      },
+      "BatchPredictionResponse": {
+        "properties": {
+          "batch_id": {
+            "title": "Batch Id",
+            "type": "string"
+          },
+          "latency_ms": {
+            "title": "Latency Ms",
+            "type": "number"
+          },
+          "model_alias": {
+            "title": "Model Alias",
+            "type": "string"
+          },
+          "model_name": {
+            "title": "Model Name",
+            "type": "string"
+          },
+          "model_uri": {
+            "title": "Model Uri",
+            "type": "string"
+          },
+          "prediction_distribution": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Prediction Distribution",
+            "type": "object"
+          },
+          "predictions": {
+            "items": {
+              "$ref": "#/components/schemas/BatchPredictionItem"
+            },
+            "title": "Predictions",
+            "type": "array"
+          },
+          "report_path": {
+            "title": "Report Path",
+            "type": "string"
+          },
+          "row_count": {
+            "title": "Row Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "batch_id",
+          "model_name",
+          "model_alias",
+          "model_uri",
+          "row_count",
+          "predictions",
+          "prediction_distribution",
+          "latency_ms",
+          "report_path"
+        ],
+        "title": "BatchPredictionResponse",
+        "type": "object"
+      },
+      "Body_predict_batch_file_predict_batch_file_post": {
+        "properties": {
+          "file": {
+            "contentMediaType": "application/octet-stream",
+            "title": "File",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file"
+        ],
+        "title": "Body_predict_batch_file_predict_batch_file_post",
+        "type": "object"
+      },
+      "Body_predict_batch_file_v1_predictions_batch_file_post": {
+        "properties": {
+          "file": {
+            "contentMediaType": "application/octet-stream",
+            "title": "File",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file"
+        ],
+        "title": "Body_predict_batch_file_v1_predictions_batch_file_post",
+        "type": "object"
+      },
+      "BreastCancerPredictionRequest": {
+        "properties": {
+          "area error": {
+            "minimum": 0.0,
+            "title": "Area Error",
+            "type": "number"
+          },
+          "compactness error": {
+            "minimum": 0.0,
+            "title": "Compactness Error",
+            "type": "number"
+          },
+          "concave points error": {
+            "minimum": 0.0,
+            "title": "Concave Points Error",
+            "type": "number"
+          },
+          "concavity error": {
+            "minimum": 0.0,
+            "title": "Concavity Error",
+            "type": "number"
+          },
+          "fractal dimension error": {
+            "minimum": 0.0,
+            "title": "Fractal Dimension Error",
+            "type": "number"
+          },
+          "mean area": {
+            "minimum": 0.0,
+            "title": "Mean Area",
+            "type": "number"
+          },
+          "mean compactness": {
+            "minimum": 0.0,
+            "title": "Mean Compactness",
+            "type": "number"
+          },
+          "mean concave points": {
+            "minimum": 0.0,
+            "title": "Mean Concave Points",
+            "type": "number"
+          },
+          "mean concavity": {
+            "minimum": 0.0,
+            "title": "Mean Concavity",
+            "type": "number"
+          },
+          "mean fractal dimension": {
+            "minimum": 0.0,
+            "title": "Mean Fractal Dimension",
+            "type": "number"
+          },
+          "mean perimeter": {
+            "minimum": 0.0,
+            "title": "Mean Perimeter",
+            "type": "number"
+          },
+          "mean radius": {
+            "minimum": 0.0,
+            "title": "Mean Radius",
+            "type": "number"
+          },
+          "mean smoothness": {
+            "minimum": 0.0,
+            "title": "Mean Smoothness",
+            "type": "number"
+          },
+          "mean symmetry": {
+            "minimum": 0.0,
+            "title": "Mean Symmetry",
+            "type": "number"
+          },
+          "mean texture": {
+            "minimum": 0.0,
+            "title": "Mean Texture",
+            "type": "number"
+          },
+          "perimeter error": {
+            "minimum": 0.0,
+            "title": "Perimeter Error",
+            "type": "number"
+          },
+          "radius error": {
+            "minimum": 0.0,
+            "title": "Radius Error",
+            "type": "number"
+          },
+          "smoothness error": {
+            "minimum": 0.0,
+            "title": "Smoothness Error",
+            "type": "number"
+          },
+          "symmetry error": {
+            "minimum": 0.0,
+            "title": "Symmetry Error",
+            "type": "number"
+          },
+          "texture error": {
+            "minimum": 0.0,
+            "title": "Texture Error",
+            "type": "number"
+          },
+          "worst area": {
+            "minimum": 0.0,
+            "title": "Worst Area",
+            "type": "number"
+          },
+          "worst compactness": {
+            "minimum": 0.0,
+            "title": "Worst Compactness",
+            "type": "number"
+          },
+          "worst concave points": {
+            "minimum": 0.0,
+            "title": "Worst Concave Points",
+            "type": "number"
+          },
+          "worst concavity": {
+            "minimum": 0.0,
+            "title": "Worst Concavity",
+            "type": "number"
+          },
+          "worst fractal dimension": {
+            "minimum": 0.0,
+            "title": "Worst Fractal Dimension",
+            "type": "number"
+          },
+          "worst perimeter": {
+            "minimum": 0.0,
+            "title": "Worst Perimeter",
+            "type": "number"
+          },
+          "worst radius": {
+            "minimum": 0.0,
+            "title": "Worst Radius",
+            "type": "number"
+          },
+          "worst smoothness": {
+            "minimum": 0.0,
+            "title": "Worst Smoothness",
+            "type": "number"
+          },
+          "worst symmetry": {
+            "minimum": 0.0,
+            "title": "Worst Symmetry",
+            "type": "number"
+          },
+          "worst texture": {
+            "minimum": 0.0,
+            "title": "Worst Texture",
+            "type": "number"
+          }
+        },
+        "required": [
+          "mean radius",
+          "mean texture",
+          "mean perimeter",
+          "mean area",
+          "mean smoothness",
+          "mean compactness",
+          "mean concavity",
+          "mean concave points",
+          "mean symmetry",
+          "mean fractal dimension",
+          "radius error",
+          "texture error",
+          "perimeter error",
+          "area error",
+          "smoothness error",
+          "compactness error",
+          "concavity error",
+          "concave points error",
+          "symmetry error",
+          "fractal dimension error",
+          "worst radius",
+          "worst texture",
+          "worst perimeter",
+          "worst area",
+          "worst smoothness",
+          "worst compactness",
+          "worst concavity",
+          "worst concave points",
+          "worst symmetry",
+          "worst fractal dimension"
+        ],
+        "title": "BreastCancerPredictionRequest",
+        "type": "object"
+      },
+      "CurrentModelResponse": {
+        "properties": {
+          "model_alias": {
+            "title": "Model Alias",
+            "type": "string"
+          },
+          "model_name": {
+            "title": "Model Name",
+            "type": "string"
+          },
+          "model_uri": {
+            "title": "Model Uri",
+            "type": "string"
+          }
+        },
+        "required": [
+          "model_name",
+          "model_alias",
+          "model_uri"
+        ],
+        "title": "CurrentModelResponse",
+        "type": "object"
+      },
+      "DriftReportResponse": {
+        "properties": {
+          "checked_feature_count": {
+            "title": "Checked Feature Count",
+            "type": "integer"
+          },
+          "drift_detected": {
+            "title": "Drift Detected",
+            "type": "boolean"
+          },
+          "drifted_feature_count": {
+            "title": "Drifted Feature Count",
+            "type": "integer"
+          },
+          "drifted_features": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Drifted Features",
+            "type": "array"
+          },
+          "feature_results": {
+            "items": {
+              "$ref": "#/components/schemas/FeatureDriftResponse"
+            },
+            "title": "Feature Results",
+            "type": "array"
+          },
+          "inference_record_count": {
+            "title": "Inference Record Count",
+            "type": "integer"
+          },
+          "reference_data_path": {
+            "title": "Reference Data Path",
+            "type": "string"
+          },
+          "relative_mean_diff_threshold": {
+            "title": "Relative Mean Diff Threshold",
+            "type": "number"
+          }
+        },
+        "required": [
+          "reference_data_path",
+          "inference_record_count",
+          "checked_feature_count",
+          "drifted_feature_count",
+          "drift_detected",
+          "relative_mean_diff_threshold",
+          "drifted_features",
+          "feature_results"
+        ],
+        "title": "DriftReportResponse",
+        "type": "object"
+      },
+      "FeatureDriftResponse": {
+        "properties": {
+          "current_mean": {
+            "title": "Current Mean",
+            "type": "number"
+          },
+          "drift_detected": {
+            "title": "Drift Detected",
+            "type": "boolean"
+          },
+          "feature": {
+            "title": "Feature",
+            "type": "string"
+          },
+          "reference_mean": {
+            "title": "Reference Mean",
+            "type": "number"
+          },
+          "relative_mean_difference": {
+            "title": "Relative Mean Difference",
+            "type": "number"
+          }
+        },
+        "required": [
+          "feature",
+          "reference_mean",
+          "current_mean",
+          "relative_mean_difference",
+          "drift_detected"
+        ],
+        "title": "FeatureDriftResponse",
+        "type": "object"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "title": "Detail",
+            "type": "array"
+          }
+        },
+        "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "HealthResponse": {
+        "properties": {
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "HealthResponse",
+        "type": "object"
+      },
+      "MetadataResponse": {
+        "properties": {
+          "app_name": {
+            "title": "App Name",
+            "type": "string"
+          },
+          "environment": {
+            "title": "Environment",
+            "type": "string"
+          },
+          "model_alias": {
+            "title": "Model Alias",
+            "type": "string"
+          },
+          "model_name": {
+            "title": "Model Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "app_name",
+          "environment",
+          "model_name",
+          "model_alias"
+        ],
+        "title": "MetadataResponse",
+        "type": "object"
+      },
+      "ModelInfoResponse": {
+        "properties": {
+          "model_alias": {
+            "title": "Model Alias",
+            "type": "string"
+          },
+          "model_name": {
+            "title": "Model Name",
+            "type": "string"
+          },
+          "model_uri": {
+            "title": "Model Uri",
+            "type": "string"
+          }
+        },
+        "required": [
+          "model_name",
+          "model_alias",
+          "model_uri"
+        ],
+        "title": "ModelInfoResponse",
+        "type": "object"
+      },
+      "ModelReloadResponse": {
+        "properties": {
+          "model_alias": {
+            "title": "Model Alias",
+            "type": "string"
+          },
+          "model_name": {
+            "title": "Model Name",
+            "type": "string"
+          },
+          "model_uri": {
+            "title": "Model Uri",
+            "type": "string"
+          },
+          "reloaded": {
+            "title": "Reloaded",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "model_name",
+          "model_alias",
+          "model_uri",
+          "reloaded"
+        ],
+        "title": "ModelReloadResponse",
+        "type": "object"
+      },
+      "ModelRollbackRequest": {
+        "properties": {
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "reload_after_rollback": {
+            "default": true,
+            "title": "Reload After Rollback",
+            "type": "boolean"
+          },
+          "target_version": {
+            "title": "Target Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "target_version",
+          "reason"
+        ],
+        "title": "ModelRollbackRequest",
+        "type": "object"
+      },
+      "ModelRollbackResponse": {
+        "properties": {
+          "alias": {
+            "title": "Alias",
+            "type": "string"
+          },
+          "current_champion_version": {
+            "title": "Current Champion Version",
+            "type": "string"
+          },
+          "model_name": {
+            "title": "Model Name",
+            "type": "string"
+          },
+          "previous_champion_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previous Champion Version"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "reloaded": {
+            "title": "Reloaded",
+            "type": "boolean"
+          },
+          "rollback_applied": {
+            "title": "Rollback Applied",
+            "type": "boolean"
+          },
+          "target_version": {
+            "title": "Target Version",
+            "type": "string"
+          },
+          "timestamp_utc": {
+            "format": "date-time",
+            "title": "Timestamp Utc",
+            "type": "string"
+          }
+        },
+        "required": [
+          "model_name",
+          "target_version",
+          "alias",
+          "rollback_applied",
+          "reloaded",
+          "reason",
+          "previous_champion_version",
+          "current_champion_version",
+          "timestamp_utc"
+        ],
+        "title": "ModelRollbackResponse",
+        "type": "object"
+      },
+      "ModelVersionItem": {
+        "properties": {
+          "aliases": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Aliases",
+            "type": "array"
+          },
+          "creation_timestamp": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Creation Timestamp"
+          },
+          "current_stage": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Stage"
+          },
+          "is_champion": {
+            "title": "Is Champion",
+            "type": "boolean"
+          },
+          "last_updated_timestamp": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Updated Timestamp"
+          },
+          "run_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Run Id"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "creation_timestamp",
+          "last_updated_timestamp",
+          "current_stage",
+          "aliases",
+          "run_id",
+          "status",
+          "is_champion"
+        ],
+        "title": "ModelVersionItem",
+        "type": "object"
+      },
+      "ModelVersionsResponse": {
+        "properties": {
+          "model_name": {
+            "title": "Model Name",
+            "type": "string"
+          },
+          "versions": {
+            "items": {
+              "$ref": "#/components/schemas/ModelVersionItem"
+            },
+            "title": "Versions",
+            "type": "array"
+          }
+        },
+        "required": [
+          "model_name",
+          "versions"
+        ],
+        "title": "ModelVersionsResponse",
+        "type": "object"
+      },
+      "PredictionResponse": {
+        "properties": {
+          "latency_ms": {
+            "title": "Latency Ms",
+            "type": "number"
+          },
+          "model_alias": {
+            "title": "Model Alias",
+            "type": "string"
+          },
+          "model_name": {
+            "title": "Model Name",
+            "type": "string"
+          },
+          "model_uri": {
+            "title": "Model Uri",
+            "type": "string"
+          },
+          "prediction": {
+            "title": "Prediction",
+            "type": "integer"
+          },
+          "prediction_label": {
+            "title": "Prediction Label",
+            "type": "string"
+          },
+          "probability_class_0": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Probability Class 0"
+          },
+          "probability_class_1": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Probability Class 1"
+          },
+          "request_id": {
+            "title": "Request Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "request_id",
+          "model_name",
+          "model_alias",
+          "model_uri",
+          "prediction",
+          "prediction_label",
+          "probability_class_0",
+          "probability_class_1",
+          "latency_ms"
+        ],
+        "title": "PredictionResponse",
+        "type": "object"
+      },
+      "PredictionSummaryResponse": {
+        "properties": {
+          "average_latency_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average Latency Ms"
+          },
+          "latest_timestamp_utc": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latest Timestamp Utc"
+          },
+          "model_uri": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Uri"
+          },
+          "prediction_distribution": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Prediction Distribution",
+            "type": "object"
+          },
+          "total_predictions": {
+            "title": "Total Predictions",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "total_predictions",
+          "average_latency_ms",
+          "prediction_distribution",
+          "latest_timestamp_utc",
+          "model_uri"
+        ],
+        "title": "PredictionSummaryResponse",
+        "type": "object"
+      },
+      "V1MetadataResponse": {
+        "properties": {
+          "api_version": {
+            "title": "Api Version",
+            "type": "string"
+          },
+          "app_name": {
+            "title": "App Name",
+            "type": "string"
+          },
+          "environment": {
+            "title": "Environment",
+            "type": "string"
+          },
+          "model_alias": {
+            "title": "Model Alias",
+            "type": "string"
+          },
+          "model_name": {
+            "title": "Model Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "app_name",
+          "environment",
+          "model_name",
+          "model_alias",
+          "api_version"
+        ],
+        "title": "V1MetadataResponse",
+        "type": "object"
+      },
+      "ValidationError": {
+        "properties": {
+          "ctx": {
+            "title": "Context",
+            "type": "object"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Location",
+            "type": "array"
+          },
+          "msg": {
+            "title": "Message",
+            "type": "string"
+          },
+          "type": {
+            "title": "Error Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError",
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "description": "ModelOps Control Plane inference and lifecycle API.",
+    "title": "modelops-control-plane",
+    "version": "0.1.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/health": {
+      "get": {
+        "operationId": "health_health_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Health"
+      }
+    },
+    "/metadata": {
+      "get": {
+        "operationId": "metadata_metadata_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MetadataResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Metadata"
+      }
+    },
+    "/model/current": {
+      "get": {
+        "operationId": "current_model_model_current_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CurrentModelResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Current Model"
+      }
+    },
+    "/model/info": {
+      "get": {
+        "operationId": "model_info_model_info_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelInfoResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Model Info"
+      }
+    },
+    "/model/reload": {
+      "post": {
+        "operationId": "reload_model_model_reload_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelReloadResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Reload Model"
+      }
+    },
+    "/monitoring/drift/report": {
+      "get": {
+        "operationId": "drift_report_monitoring_drift_report_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DriftReportResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Drift Report"
+      }
+    },
+    "/monitoring/predictions/summary": {
+      "get": {
+        "operationId": "prediction_summary_monitoring_predictions_summary_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PredictionSummaryResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Prediction Summary"
+      }
+    },
+    "/predict": {
+      "post": {
+        "operationId": "predict_predict_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BreastCancerPredictionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PredictionResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Predict"
+      }
+    },
+    "/predict/batch": {
+      "post": {
+        "operationId": "predict_batch_predict_batch_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BatchPredictionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BatchPredictionResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Predict Batch"
+      }
+    },
+    "/predict/batch/file": {
+      "post": {
+        "operationId": "predict_batch_file_predict_batch_file_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_predict_batch_file_predict_batch_file_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BatchPredictionResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Predict Batch File"
+      }
+    },
+    "/predict/batch/history": {
+      "get": {
+        "operationId": "batch_prediction_history_predict_batch_history_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BatchPredictionHistoryResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Batch Prediction History"
+      }
+    },
+    "/predict/batch/history/{batch_id}": {
+      "get": {
+        "operationId": "batch_prediction_report_predict_batch_history__batch_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "batch_id",
+            "required": true,
+            "schema": {
+              "title": "Batch Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BatchPredictionReportResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Batch Prediction Report"
+      }
+    },
+    "/v1/health": {
+      "get": {
+        "operationId": "health_v1_health_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Health"
+      }
+    },
+    "/v1/metadata": {
+      "get": {
+        "operationId": "metadata_v1_metadata_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/V1MetadataResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Metadata"
+      }
+    },
+    "/v1/models/current": {
+      "get": {
+        "operationId": "current_model_v1_models_current_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-API-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Api-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CurrentModelResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Current Model"
+      }
+    },
+    "/v1/models/info": {
+      "get": {
+        "operationId": "model_info_v1_models_info_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-API-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Api-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelInfoResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Model Info"
+      }
+    },
+    "/v1/models/reload": {
+      "post": {
+        "operationId": "reload_model_v1_models_reload_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-API-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Api-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelReloadResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Reload Model"
+      }
+    },
+    "/v1/models/rollback": {
+      "post": {
+        "operationId": "rollback_model_v1_models_rollback_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-API-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Api-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModelRollbackRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelRollbackResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rollback Model"
+      }
+    },
+    "/v1/models/versions": {
+      "get": {
+        "operationId": "model_versions_v1_models_versions_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-API-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Api-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelVersionsResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Model Versions"
+      }
+    },
+    "/v1/monitoring/drift/report": {
+      "get": {
+        "operationId": "drift_report_v1_monitoring_drift_report_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-API-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Api-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DriftReportResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Drift Report"
+      }
+    },
+    "/v1/monitoring/predictions/summary": {
+      "get": {
+        "operationId": "prediction_summary_v1_monitoring_predictions_summary_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-API-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Api-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PredictionSummaryResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Prediction Summary"
+      }
+    },
+    "/v1/predictions": {
+      "post": {
+        "operationId": "predict_v1_predictions_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-API-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Api-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BreastCancerPredictionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PredictionResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Predict"
+      }
+    },
+    "/v1/predictions/batch": {
+      "post": {
+        "operationId": "predict_batch_v1_predictions_batch_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-API-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Api-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BatchPredictionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BatchPredictionResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Predict Batch"
+      }
+    },
+    "/v1/predictions/batch/file": {
+      "post": {
+        "operationId": "predict_batch_file_v1_predictions_batch_file_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-API-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Api-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_predict_batch_file_v1_predictions_batch_file_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BatchPredictionResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Predict Batch File"
+      }
+    },
+    "/v1/predictions/batch/history": {
+      "get": {
+        "operationId": "batch_prediction_history_v1_predictions_batch_history_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-API-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Api-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BatchPredictionHistoryResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Batch Prediction History"
+      }
+    },
+    "/v1/predictions/batch/history/{batch_id}": {
+      "get": {
+        "operationId": "batch_prediction_report_v1_predictions_batch_history__batch_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "batch_id",
+            "required": true,
+            "schema": {
+              "title": "Batch Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-API-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Api-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BatchPredictionReportResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Batch Prediction Report"
+      }
+    }
+  }
+}
