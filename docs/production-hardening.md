@@ -73,7 +73,7 @@ Current scope:
 | Monitoring | Prometheus and Grafana dashboards | Alert rules, SLOs, notification routing, retention | High |
 | Logging | Local logs and reports | Centralized structured logs with correlation IDs and audit retention | Medium |
 | CI/CD | Quality gates and Compose smoke test | Build provenance, image scanning, deploy workflows, rollback gates | Medium |
-| Data/drift | Basic drift report | Scheduled drift jobs, baselines, thresholds, alerting, retraining policy | Medium |
+| Data/drift | Local PSI/KS drift report | Scheduled drift jobs, validated baselines, thresholds, alerting, retraining policy | Medium |
 | Performance | No load test gate | Load tests, latency budgets, capacity plans, resource limits | Medium |
 | Backups | Not automated | Tested backup and restore for database, artifacts, reports, configs | High |
 | Cost | Local Docker only | Resource quotas, budgets, utilization dashboards | Low |
@@ -283,7 +283,9 @@ Production requirements:
 
 Current state:
 
-- CSV validation and a basic drift report exist.
+- CSV validation and a statistical drift report exist.
+- Drift uses PSI, optional KS statistics, relative mean difference, severity,
+  thresholds, and an insufficient-data guard.
 
 Production additions:
 
@@ -291,7 +293,10 @@ Production additions:
 - Dataset quality checks before training and before batch inference.
 - Reference baseline management for drift comparisons.
 - Scheduled drift monitoring.
-- Alerts when drift exceeds thresholds.
+- Threshold validation using representative production or staging traffic.
+- Alerts when drift exceeds validated thresholds.
+- Historical drift report storage and trend analysis.
+- Segment-level drift analysis for important cohorts.
 - Clear retraining and investigation policy.
 - Data leakage checks and data retention rules.
 

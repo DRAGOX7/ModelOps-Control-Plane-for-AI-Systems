@@ -80,6 +80,10 @@ The secured `/v1` API has basic local abuse-protection defaults:
 | `MODELOPS_MAX_BATCH_ROWS` | `1000` | Maximum records accepted by JSON or CSV batch prediction. |
 | `MODELOPS_MAX_CSV_UPLOAD_BYTES` | `1048576` | Maximum CSV upload size. |
 | `MODELOPS_MAX_JSON_BODY_BYTES` | `1048576` | Maximum JSON request body size when `Content-Length` is available. |
+| `MODELOPS_DRIFT_PSI_THRESHOLD_LOW` | `0.1` | PSI threshold where medium drift begins. |
+| `MODELOPS_DRIFT_PSI_THRESHOLD_HIGH` | `0.25` | PSI threshold where high drift begins. |
+| `MODELOPS_DRIFT_KS_P_VALUE_THRESHOLD` | `0.05` | KS p-value threshold for possible distribution shift. |
+| `MODELOPS_DRIFT_MIN_RECORDS` | `20` | Minimum inference records before the report makes a drift conclusion. |
 
 Rate-limited requests return HTTP `429` with `RATE_LIMIT_EXCEEDED`. Oversized
 payloads return HTTP `413` with either `PAYLOAD_TOO_LARGE` or
@@ -207,6 +211,19 @@ Invoke-RestMethod `
   -Form @{ file = Get-Item .\path\to\batch.csv }
 ```
 
+Read the statistical drift report:
+
+```powershell
+Invoke-RestMethod `
+  -Uri http://localhost:8000/v1/monitoring/drift/report `
+  -Headers $headers
+```
+
+The report includes PSI, optional KS statistic/p-value, relative mean
+difference, severity, thresholds, top drifted features, reference data path, and
+inference record count. If there are fewer than `MODELOPS_DRIFT_MIN_RECORDS`
+records, it returns `insufficient_data=true`.
+
 Reload the model after registry changes:
 
 ```powershell
@@ -293,6 +310,7 @@ It demonstrates:
 - OpenAPI schema: [docs/api/openapi.json](api/openapi.json)
 - Postman collection: [docs/api/postman_collection.json](api/postman_collection.json)
 - Error reference: [docs/api-error-reference.md](api-error-reference.md)
+- Statistical drift monitoring: [docs/statistical-drift-monitoring.md](statistical-drift-monitoring.md)
 
 ## Audit Events
 

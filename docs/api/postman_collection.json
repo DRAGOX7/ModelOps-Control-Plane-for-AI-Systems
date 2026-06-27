@@ -167,7 +167,7 @@
       }
     },
     {
-      "name": "Drift Report",
+      "name": "Statistical Drift Report",
       "request": {
         "method": "GET",
         "header": [

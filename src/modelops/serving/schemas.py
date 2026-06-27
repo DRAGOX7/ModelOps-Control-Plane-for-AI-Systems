@@ -95,7 +95,25 @@ class FeatureDriftResponse(BaseModel):
     reference_mean: float
     current_mean: float
     relative_mean_difference: float
+    psi: float
+    ks_statistic: float | None
+    ks_p_value: float | None
+    drift_severity: str
     drift_detected: bool
+
+
+class DriftThresholdsResponse(BaseModel):
+    psi_low: float
+    psi_high: float
+    ks_p_value: float
+    min_records: int
+    relative_mean_difference: float
+
+
+class TopDriftedFeatureResponse(BaseModel):
+    feature: str
+    psi: float
+    severity: str
 
 
 class DriftReportResponse(BaseModel):
@@ -104,8 +122,13 @@ class DriftReportResponse(BaseModel):
     checked_feature_count: int
     drifted_feature_count: int
     drift_detected: bool
+    drift_severity: str
+    insufficient_data: bool
+    method: str
+    thresholds: DriftThresholdsResponse
     relative_mean_diff_threshold: float
     drifted_features: list[str]
+    top_drifted_features: list[TopDriftedFeatureResponse]
     feature_results: list[FeatureDriftResponse]
 
 

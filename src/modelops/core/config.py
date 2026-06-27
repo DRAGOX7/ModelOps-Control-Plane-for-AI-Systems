@@ -32,6 +32,10 @@ class Settings(BaseSettings):
     modelops_max_json_body_bytes: int = 1_048_576
     modelops_audit_log_enabled: bool = True
     modelops_audit_log_path: str = "reports/audit/audit-log.jsonl"
+    modelops_drift_psi_threshold_low: float = 0.1
+    modelops_drift_psi_threshold_high: float = 0.25
+    modelops_drift_ks_p_value_threshold: float = 0.05
+    modelops_drift_min_records: int = 20
 
     model_config = SettingsConfigDict(
         env_file=".env",

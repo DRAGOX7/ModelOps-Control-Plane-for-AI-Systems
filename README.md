@@ -320,6 +320,7 @@ Consumer-facing API artifacts are available for local integration and review:
 - [Python API client example](examples/api_client.py)
 - [Audit logging](docs/audit-logging.md)
 - [Model promotion workflow](docs/model-promotion-workflow.md)
+- [Statistical drift monitoring](docs/statistical-drift-monitoring.md)
 
 Regenerate the OpenAPI schema after route or schema changes:
 
@@ -337,6 +338,10 @@ The secured `/v1` API includes simple local abuse-protection controls:
 - `MODELOPS_MAX_BATCH_ROWS=1000`
 - `MODELOPS_MAX_CSV_UPLOAD_BYTES=1048576`
 - `MODELOPS_MAX_JSON_BODY_BYTES=1048576`
+- `MODELOPS_DRIFT_PSI_THRESHOLD_LOW=0.1`
+- `MODELOPS_DRIFT_PSI_THRESHOLD_HIGH=0.25`
+- `MODELOPS_DRIFT_KS_P_VALUE_THRESHOLD=0.05`
+- `MODELOPS_DRIFT_MIN_RECORDS=20`
 
 Protected `/v1` routes are rate-limited per configured API key. Public
 `/v1/health` and `/v1/metadata` are not rate-limited. Oversized JSON bodies,
@@ -344,6 +349,26 @@ CSV uploads, and batch requests return standardized errors.
 
 This is in-process protection for the local prototype. It resets on API process
 restart and is not shared across replicas.
+
+## Statistical Drift Monitoring
+
+The drift report compares recent inference records with
+`data/processed/train.csv` using PSI, optional KS statistics when SciPy is
+available, and the previous relative mean difference signal.
+
+```powershell
+Invoke-RestMethod `
+  -Uri http://localhost:8000/v1/monitoring/drift/report `
+  -Headers $headers
+```
+
+Reports include feature-level PSI, KS statistic/p-value when available, drift
+severity, top drifted features, thresholds used, reference dataset path, and
+inference record count. If fewer than `MODELOPS_DRIFT_MIN_RECORDS` inference
+records exist, the report returns `insufficient_data=true`.
+
+See [docs/statistical-drift-monitoring.md](docs/statistical-drift-monitoring.md)
+for thresholds, limitations, and production upgrade notes.
 
 ## Audit Logging
 
@@ -619,6 +644,7 @@ scaling.
 - Dedicated trainer service separated from API serving runtime.
 - MLflow PyFunc wrapper with signature and input example logging.
 - Prometheus metrics for predictions, latency, batch jobs, model reloads, and handled API errors.
+- Statistical drift report with PSI, optional KS test results, severity, and insufficient-data handling.
 - Provisioned Grafana dashboard for serving operations.
 - Docker Compose smoke testing in CI.
 - Baseline CI security scanning with dependency, SAST, secret, filesystem, and image scans.

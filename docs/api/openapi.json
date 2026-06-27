@@ -630,6 +630,10 @@
             "title": "Drift Detected",
             "type": "boolean"
           },
+          "drift_severity": {
+            "title": "Drift Severity",
+            "type": "string"
+          },
           "drifted_feature_count": {
             "title": "Drifted Feature Count",
             "type": "integer"
@@ -652,6 +656,14 @@
             "title": "Inference Record Count",
             "type": "integer"
           },
+          "insufficient_data": {
+            "title": "Insufficient Data",
+            "type": "boolean"
+          },
+          "method": {
+            "title": "Method",
+            "type": "string"
+          },
           "reference_data_path": {
             "title": "Reference Data Path",
             "type": "string"
@@ -659,6 +671,16 @@
           "relative_mean_diff_threshold": {
             "title": "Relative Mean Diff Threshold",
             "type": "number"
+          },
+          "thresholds": {
+            "$ref": "#/components/schemas/DriftThresholdsResponse"
+          },
+          "top_drifted_features": {
+            "items": {
+              "$ref": "#/components/schemas/TopDriftedFeatureResponse"
+            },
+            "title": "Top Drifted Features",
+            "type": "array"
           }
         },
         "required": [
@@ -667,11 +689,49 @@
           "checked_feature_count",
           "drifted_feature_count",
           "drift_detected",
+          "drift_severity",
+          "insufficient_data",
+          "method",
+          "thresholds",
           "relative_mean_diff_threshold",
           "drifted_features",
+          "top_drifted_features",
           "feature_results"
         ],
         "title": "DriftReportResponse",
+        "type": "object"
+      },
+      "DriftThresholdsResponse": {
+        "properties": {
+          "ks_p_value": {
+            "title": "Ks P Value",
+            "type": "number"
+          },
+          "min_records": {
+            "title": "Min Records",
+            "type": "integer"
+          },
+          "psi_high": {
+            "title": "Psi High",
+            "type": "number"
+          },
+          "psi_low": {
+            "title": "Psi Low",
+            "type": "number"
+          },
+          "relative_mean_difference": {
+            "title": "Relative Mean Difference",
+            "type": "number"
+          }
+        },
+        "required": [
+          "psi_low",
+          "psi_high",
+          "ks_p_value",
+          "min_records",
+          "relative_mean_difference"
+        ],
+        "title": "DriftThresholdsResponse",
         "type": "object"
       },
       "FeatureDriftResponse": {
@@ -684,9 +744,39 @@
             "title": "Drift Detected",
             "type": "boolean"
           },
+          "drift_severity": {
+            "title": "Drift Severity",
+            "type": "string"
+          },
           "feature": {
             "title": "Feature",
             "type": "string"
+          },
+          "ks_p_value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ks P Value"
+          },
+          "ks_statistic": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ks Statistic"
+          },
+          "psi": {
+            "title": "Psi",
+            "type": "number"
           },
           "reference_mean": {
             "title": "Reference Mean",
@@ -702,6 +792,10 @@
           "reference_mean",
           "current_mean",
           "relative_mean_difference",
+          "psi",
+          "ks_statistic",
+          "ks_p_value",
+          "drift_severity",
           "drift_detected"
         ],
         "title": "FeatureDriftResponse",
@@ -1244,6 +1338,29 @@
           "model_uri"
         ],
         "title": "PredictionSummaryResponse",
+        "type": "object"
+      },
+      "TopDriftedFeatureResponse": {
+        "properties": {
+          "feature": {
+            "title": "Feature",
+            "type": "string"
+          },
+          "psi": {
+            "title": "Psi",
+            "type": "number"
+          },
+          "severity": {
+            "title": "Severity",
+            "type": "string"
+          }
+        },
+        "required": [
+          "feature",
+          "psi",
+          "severity"
+        ],
+        "title": "TopDriftedFeatureResponse",
         "type": "object"
       },
       "V1MetadataResponse": {

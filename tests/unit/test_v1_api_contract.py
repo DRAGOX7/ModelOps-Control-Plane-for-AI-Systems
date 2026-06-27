@@ -184,3 +184,56 @@ def test_v1_predictions_batch_file_contract() -> None:
     assert payload["row_count"] == 2
     assert payload["prediction_distribution"] == {"0": 2}
     assert len(payload["predictions"]) == 2
+
+
+def test_v1_drift_report_contract_includes_statistical_fields(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(
+        "modelops.serving.routes.generate_drift_report",
+        lambda: {
+            "reference_data_path": "data/processed/train.csv",
+            "inference_record_count": 25,
+            "checked_feature_count": 1,
+            "drifted_feature_count": 1,
+            "drift_detected": True,
+            "drift_severity": "high",
+            "insufficient_data": False,
+            "method": "psi+ks+relative_mean",
+            "thresholds": {
+                "psi_low": 0.1,
+                "psi_high": 0.25,
+                "ks_p_value": 0.05,
+                "min_records": 20,
+                "relative_mean_difference": 0.25,
+            },
+            "relative_mean_diff_threshold": 0.25,
+            "drifted_features": ["mean radius"],
+            "top_drifted_features": [{"feature": "mean radius", "psi": 0.35, "severity": "high"}],
+            "feature_results": [
+                {
+                    "feature": "mean radius",
+                    "reference_mean": 10.0,
+                    "current_mean": 20.0,
+                    "relative_mean_difference": 1.0,
+                    "psi": 0.35,
+                    "ks_statistic": 1.0,
+                    "ks_p_value": 0.01,
+                    "drift_severity": "high",
+                    "drift_detected": True,
+                }
+            ],
+        },
+    )
+
+    response = client.get("/v1/monitoring/drift/report", headers=API_HEADERS)
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["method"] == "psi+ks+relative_mean"
+    assert payload["drift_severity"] == "high"
+    assert payload["insufficient_data"] is False
+    assert payload["thresholds"]["psi_high"] == 0.25
+    assert payload["top_drifted_features"][0]["feature"] == "mean radius"
+    assert payload["feature_results"][0]["psi"] == 0.35
+    assert payload["feature_results"][0]["ks_p_value"] == 0.01
