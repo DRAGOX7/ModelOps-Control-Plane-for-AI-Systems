@@ -119,10 +119,19 @@ This project is production-style, not fully production-ready. See
 plan covering security, secrets, deployment, monitoring, rollback, CI/CD,
 backups, and operational runbooks.
 
+For simple staging planning, see
+[docs/staging-deployment.md](docs/staging-deployment.md) and
+[docs/operations-runbook.md](docs/operations-runbook.md). These are operational
+blueprints, not evidence of an active cloud or production deployment.
+
 ## Release Checklist
 
 See [docs/release-checklist.md](docs/release-checklist.md) for the local
 validation and tagging checklist used for public releases.
+
+Release evidence and supply-chain artifacts are documented in
+[docs/release-artifacts.md](docs/release-artifacts.md), including SBOM and CI
+security report outputs.
 
 ## End-to-End Workflow
 
@@ -610,6 +619,8 @@ The CI workflow runs three jobs:
    - Runs `bandit` for Python static security scanning.
    - Runs `gitleaks` for secret scanning.
    - Runs `trivy` against the repository filesystem and API image.
+   - Generates and uploads JSON security reports plus a Syft SPDX SBOM as CI
+     artifacts.
 
 ## Security Scanning
 
@@ -618,6 +629,9 @@ Baseline security scanning is documented in
 to catch common dependency, static-analysis, secret, and container findings
 early. They do not replace production threat modeling, secret management, or
 runtime security controls.
+
+SBOM and release artifact handling is documented in
+[docs/release-artifacts.md](docs/release-artifacts.md).
 
 ## Load Testing And Reliability Limits
 
@@ -648,6 +662,7 @@ scaling.
 - Provisioned Grafana dashboard for serving operations.
 - Docker Compose smoke testing in CI.
 - Baseline CI security scanning with dependency, SAST, secret, filesystem, and image scans.
+- Syft SBOM generation and uploaded CI security/release artifacts.
 - Baseline k6 smoke load testing for the stable `/v1` API surface.
 - In-process `/v1` rate limiting and request-size limits for local abuse protection.
 - Local JSONL audit log for auth failures, abuse rejections, reloads, and rollbacks.
@@ -673,6 +688,8 @@ scaling.
 - The stable `/v1` API has simple local API-key authentication, but the local
   stack does not implement enterprise identity management, TLS, cloud
   deployment, autoscaling, or Kubernetes.
+- Staging deployment documentation is a single-VM blueprint, not an implemented
+  hosted environment.
 - The included k6 tests are local smoke/development checks, not production
   capacity certification.
 - `/v1` rate limiting is in-memory, resets on API restart, and is not shared

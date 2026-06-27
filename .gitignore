@@ -16,6 +16,8 @@ env/
 .env
 .env.local
 !.env.example
+.env.staging
+!.env.staging.example
 
 # VS Code
 .vscode/
@@ -74,3 +76,7 @@ reports/batch_predictions/*
 
 # Audit logs
 reports/audit/*.jsonl
+
+# Generated release/security artifacts
+sbom/
+security-reports/

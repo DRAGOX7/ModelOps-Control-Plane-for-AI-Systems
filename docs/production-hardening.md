@@ -19,14 +19,18 @@ Implemented today:
 - DVC data pipeline for local data preparation stages.
 - Prometheus metrics and a provisioned Grafana dashboard.
 - GitHub Actions quality gates and Docker Compose smoke testing.
+- Baseline CI security reports and Syft SBOM artifact generation.
 - Local PowerShell demo script for a reproducible showcase flow.
 - Reusable Copier-style ModelOps template scaffold.
+- Documentation blueprint for a simple single-VM staging deployment.
 
 Current scope:
 
 - Local-first portfolio system.
 - Demo credentials in `.env.example`.
 - Docker Compose runtime, not a production orchestrator.
+- Staging deployment documentation is a blueprint, not an active hosted
+  environment.
 - Simple local API-key authentication exists for the `/v1` API, but there is no
   enterprise identity management, external secrets, TLS, autoscaling, or
   managed cloud infrastructure.
@@ -86,6 +90,7 @@ Required before production:
 - Expand baseline CI security checks into a maintained security program:
   dependency scanning, SAST, secret scanning, container scanning, SBOM
   generation, vulnerability triage, and accepted-risk tracking.
+- Preserve release evidence such as SBOMs and scanner reports as CI artifacts.
 - Add DAST against a staging deployment once one exists.
 - Restrict file upload handling to known-safe CSV inputs with size limits,
   content-type checks, row limits, and scanning if required by the environment.
@@ -170,6 +175,11 @@ This repo does not implement any production deployment target. Plausible paths:
 
 Pick the smallest deployment target that satisfies uptime, security, compliance,
 and team operations requirements.
+
+The current staging plan is documented in
+[staging-deployment.md](staging-deployment.md). It uses a single-VM Docker
+Compose blueprint with HTTPS handled by a reverse proxy, environment-specific
+configuration, persistent volumes, smoke tests, backups, and firewall guidance.
 
 ## Database And Object Storage Hardening
 
@@ -314,6 +324,8 @@ Production additions:
 - Build and publish versioned container images.
 - Pin and scan base images.
 - Generate software bills of materials if required.
+- Upload SBOM and security scan reports as release evidence.
+- Add artifact attestation and signed provenance before production releases.
 - Add deployment workflow with environment approvals.
 - Add rollback workflow.
 - Run integration tests against staging.
@@ -368,6 +380,9 @@ Recommended:
 - Prefer non-root containers.
 - Minimize image contents and remove build-only tooling from runtime images.
 - Generate and retain SBOMs for release images.
+- Sign container images and release artifacts when a registry/release channel is
+  selected.
+- Define vulnerability exception ownership, severity thresholds, and expiry.
 
 ## Dependency Scanning
 

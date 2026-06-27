@@ -41,6 +41,23 @@ trivy fs .
 trivy image modelops-api
 ```
 
+- Generate local release/security artifacts when preparing a release bundle:
+
+```powershell
+mkdir security-reports
+mkdir sbom
+pip-audit --ignore-vuln CVE-2025-69872 --format json --output security-reports/pip-audit-report.json
+bandit -r src tests --skip B101 --format json --output security-reports/bandit-report.json
+trivy fs --format json --output security-reports/trivy-fs-report.json .
+trivy image --format json --output security-reports/trivy-image-report.json modelops-api:latest
+syft . -o spdx-json=sbom/syft-sbom.spdx.json
+```
+
+- Confirm CI uploads `security-and-sbom-artifacts` from the `security` job.
+- Verify generated artifact folders remain ignored locally:
+  `security-reports/` and `sbom/`.
+- Review [docs/release-artifacts.md](release-artifacts.md).
+
 - Run Docker Compose smoke and local demo checks:
 
 ```powershell
@@ -58,6 +75,9 @@ docker compose down
   `base_url`, `api_key`, and `admin_api_key` variables.
 - Verify `examples/api_client.py` is linked from README and documented in
   `docs/api-consumer-guide.md`.
+- Review [docs/staging-deployment.md](staging-deployment.md) and
+  [docs/operations-runbook.md](operations-runbook.md).
+- Confirm `.env.staging.example` contains placeholders only and no real secrets.
 - Confirm the GitHub Actions workflow passes after pushing.
 
 Tag command:

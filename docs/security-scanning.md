@@ -15,6 +15,11 @@ GitHub Actions runs a `security` job after the normal quality gates:
   secret scanning.
 - `trivy fs .` for repository filesystem vulnerability scanning.
 - `trivy image modelops-api:latest` for API image vulnerability scanning.
+- Syft SBOM generation as `sbom/syft-sbom.spdx.json`.
+
+The job uploads `security-and-sbom-artifacts` with JSON reports for pip-audit,
+Bandit, Trivy filesystem, Trivy image, and the Syft SBOM when those files are
+produced.
 
 The `pip-audit` ignore is limited to `CVE-2025-69872`, currently reported
 through DVC's `diskcache` dependency with no fixed version in the audit output.
@@ -41,6 +46,7 @@ gitleaks detect --source . --config .gitleaks.toml --redact --verbose
 trivy fs .
 docker compose build api
 trivy image modelops-api:latest
+syft . -o spdx-json=sbom/syft-sbom.spdx.json
 ```
 
 ## Handling Findings

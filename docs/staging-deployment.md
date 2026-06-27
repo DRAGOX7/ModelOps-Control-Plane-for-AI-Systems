@@ -1,0 +1,133 @@
+# Staging Deployment Blueprint
+
+This is a realistic staging plan for ModelOps Control Plane on a single VM. It
+is a blueprint, not an implemented cloud deployment.
+
+The project remains a production-style local prototype. This document describes
+how a small staging environment could be operated with Docker Compose before a
+larger production deployment is designed.
+
+## Target Shape
+
+- One Linux VM.
+- Docker Engine and Docker Compose plugin.
+- Reverse proxy such as Caddy or Nginx.
+- HTTPS at the reverse proxy.
+- Environment-specific `.env` file based on `.env.staging.example`.
+- Persistent Docker volumes for PostgreSQL, MinIO, Grafana, MLflow artifacts,
+  and reports.
+- Firewall exposing only required ports.
+- Smoke tests after deploy.
+
+## Suggested Network Exposure
+
+Expose through the reverse proxy:
+
+- FastAPI: `https://modelops-api.staging.example.com`
+- MLflow: private network, VPN, or restricted admin hostname
+- Grafana: private network, VPN, or restricted admin hostname
+- MinIO console: private network or temporarily exposed only for admin tasks
+
+Keep direct service ports closed to the public internet where possible:
+
+- PostgreSQL `5432`
+- MinIO API `9000`
+- MinIO console `9001`
+- MLflow `5000`
+- Prometheus `9090`
+- Grafana `3000`
+
+## Reverse Proxy
+
+Caddy example concept:
+
+```text
+modelops-api.staging.example.com {
+  reverse_proxy localhost:8000
+}
+```
+
+For Nginx, terminate TLS at Nginx and proxy to `localhost:8000`. Keep API keys
+in headers and avoid logging raw `X-API-Key` values.
+
+## Environment
+
+Create a staging env file from placeholders:
+
+```bash
+cp .env.staging.example .env
+```
+
+Replace every placeholder value before starting the stack. Do not reuse local
+demo API keys, database passwords, or MinIO credentials.
+
+## Persistent Data
+
+Persist and back up:
+
+- PostgreSQL MLflow metadata volume.
+- MinIO artifact storage volume.
+- Grafana dashboard state volume.
+- `reports/` for audit logs, drift reports, batch reports, and inference logs.
+- `configs/` and DVC metadata through Git.
+
+Use tested volume backups before changing model registry aliases or upgrading
+images.
+
+## Start And Smoke Test
+
+```bash
+docker compose --env-file .env up -d api prometheus grafana
+docker compose ps
+curl --fail https://modelops-api.staging.example.com/v1/health
+curl --fail https://modelops-api.staging.example.com/v1/metadata
+```
+
+Then run authenticated checks:
+
+```bash
+curl --fail \
+  -H "X-API-Key: ${MODELOPS_API_KEY}" \
+  https://modelops-api.staging.example.com/v1/models/current
+```
+
+Run the local k6 smoke script from an operator workstation by setting
+`BASE_URL` to the staging URL and `API_KEY` to the staging API key.
+
+## Rollback Procedure
+
+1. List versions with `GET /v1/models/versions`.
+2. Confirm the target version and reason.
+3. Call admin-protected `/v1/models/rollback`.
+4. Confirm `/v1/models/current`.
+5. Run a prediction smoke test.
+6. Check audit events and API logs.
+7. Notify stakeholders that the staging alias moved.
+
+## Promotion Procedure
+
+1. Promote a validated version to `staging`.
+2. Run smoke predictions and review metrics.
+3. Promote `staging` to `champion` with reload enabled.
+4. Confirm current model and prediction readiness.
+5. Check audit events.
+
+## Monitoring URLs
+
+Suggested restricted staging URLs:
+
+- FastAPI docs: `https://modelops-api.staging.example.com/docs`
+- MLflow: restricted admin hostname or VPN
+- Prometheus: restricted admin hostname or VPN
+- Grafana: restricted admin hostname or VPN
+- MinIO console: restricted admin hostname or VPN
+
+## Operational Risks
+
+- Docker Compose on one VM is not highly available.
+- In-process rate limits reset on API restart and are not distributed.
+- Local JSONL audit logs are not tamper-evident.
+- Backups must be tested; volume snapshots alone are not a restore strategy.
+- MLflow, MinIO, Grafana, and PostgreSQL need stronger access control before
+  exposure beyond a private staging network.
+- HTTPS and firewall rules are operator responsibilities in this blueprint.

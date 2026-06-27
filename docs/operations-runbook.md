@@ -1,0 +1,166 @@
+# Operations Runbook
+
+This runbook is for local or simple staging operation of ModelOps Control Plane.
+It assumes Docker Compose and PowerShell or a compatible shell are available.
+
+## Start Stack
+
+```powershell
+docker compose up -d api prometheus grafana
+docker compose ps
+```
+
+## Stop Stack
+
+```powershell
+docker compose down
+```
+
+Use `docker compose down -v` only when intentionally deleting local volumes.
+
+## Check Logs
+
+```powershell
+docker compose logs api
+docker compose logs mlflow
+docker compose logs postgres
+docker compose logs minio
+docker compose logs prometheus
+docker compose logs grafana
+```
+
+## Check Health
+
+```powershell
+Invoke-RestMethod http://localhost:8000/v1/health
+Invoke-RestMethod http://localhost:8000/v1/metadata
+```
+
+## Run Demo Smoke Test
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/demo.ps1
+```
+
+The demo does not retrain or roll back by default.
+
+## Run k6 Smoke Test
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/load-test.ps1 -Mode smoke
+```
+
+## Check MLflow
+
+Open:
+
+```text
+http://localhost:5000
+```
+
+Confirm the registered model `baseline-classifier` and expected aliases.
+
+## Check Prometheus And Grafana
+
+Open:
+
+```text
+http://localhost:9090
+http://localhost:3000
+```
+
+Confirm Prometheus can scrape the API target and Grafana shows the ModelOps
+dashboard.
+
+## Reload Model
+
+```powershell
+$adminHeaders = @{ "X-API-Key" = "change-me-admin-key" }
+
+Invoke-RestMethod `
+  -Uri http://localhost:8000/v1/models/reload `
+  -Method Post `
+  -Headers $adminHeaders
+```
+
+## Roll Back Model
+
+```powershell
+$rollbackPayload = @{
+  target_version = "1"
+  reason = "Operational rollback after validation."
+  reload_after_rollback = $true
+} | ConvertTo-Json
+
+Invoke-RestMethod `
+  -Uri http://localhost:8000/v1/models/rollback `
+  -Method Post `
+  -ContentType "application/json" `
+  -Headers $adminHeaders `
+  -Body $rollbackPayload
+```
+
+## Promote Staging To Champion
+
+```powershell
+$promotionPayload = @{
+  reason = "Promote staging after smoke validation."
+  reload_after_promotion = $true
+} | ConvertTo-Json
+
+Invoke-RestMethod `
+  -Uri http://localhost:8000/v1/models/promote/champion `
+  -Method Post `
+  -ContentType "application/json" `
+  -Headers $adminHeaders `
+  -Body $promotionPayload
+```
+
+## Inspect Audit Logs
+
+```powershell
+Invoke-RestMethod `
+  -Uri "http://localhost:8000/v1/audit/events?limit=50" `
+  -Headers $adminHeaders
+```
+
+Local file path:
+
+```text
+reports/audit/audit-log.jsonl
+```
+
+## Backup Volumes
+
+At minimum, back up:
+
+- PostgreSQL volume.
+- MinIO volume.
+- Grafana volume.
+- `reports/`.
+- `.env` for the environment, stored securely outside Git.
+
+For staging, stop write-heavy activity before taking simple filesystem backups.
+For production, use database-native and object-storage-native backup tooling.
+
+## Restore Notes
+
+1. Restore PostgreSQL metadata before starting MLflow.
+2. Restore MinIO artifacts before API model reload.
+3. Restore `reports/` if audit, drift, or batch history is needed.
+4. Start the stack.
+5. Run `/v1/health`, `/v1/metadata`, `/v1/models/current`, and a prediction
+   smoke test.
+
+## Incident Checklist
+
+1. Confirm API health.
+2. Check API, MLflow, PostgreSQL, and MinIO logs.
+3. Check Prometheus target health.
+4. Confirm current model alias and model URI.
+5. Run a single authenticated prediction.
+6. Inspect recent audit events.
+7. If model behavior is bad, roll back `champion`.
+8. If infrastructure is bad, restore the last known-good stack or volume
+   backup.
+9. Record timeline, commands run, and follow-up fixes.
