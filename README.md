@@ -33,6 +33,32 @@ the operational layer around a model:
 - how predictions, latency, errors, drift, and batch activity are monitored,
 - how CI checks both Python quality and the Docker Compose runtime.
 
+## Portfolio Reading Path
+
+For a fast review, start here:
+
+- [Portfolio case study](docs/portfolio-case-study.md) - problem, architecture,
+  engineering decisions, phase evolution, and limitations.
+- [Interview walkthrough](docs/interview-walkthrough.md) - 60-second,
+  3-minute, and deep technical explanations with likely questions.
+- [Architecture diagram](docs/architecture-diagram.md) - Mermaid source for the
+  control-plane architecture.
+- [API consumer guide](docs/api-consumer-guide.md) - `/v1` usage, auth,
+  examples, and operational API flows.
+- [Model promotion workflow](docs/model-promotion-workflow.md) - version to
+  `staging` to `champion`.
+- [Audit logging](docs/audit-logging.md) - local JSONL audit events and limits.
+- [Statistical drift monitoring](docs/statistical-drift-monitoring.md) - PSI,
+  optional KS, thresholds, and insufficient-data behavior.
+- [Release artifacts](docs/release-artifacts.md) - SBOM and security report
+  evidence.
+- [Staging deployment blueprint](docs/staging-deployment.md) - simple single-VM
+  staging plan.
+- [Operations runbook](docs/operations-runbook.md) - local/staging operating
+  commands.
+- [Screenshot checklist](docs/screenshot-checklist.md) - existing evidence and
+  recommended additions.
+
 ## Architecture Overview
 
 ```mermaid
@@ -255,6 +281,19 @@ docker compose down -v
 The trainer service is the preferred Docker path for training. Running training
 inside the API container is kept for compatibility, but training and serving now
 have separate runtime entrypoints.
+
+## Quickstart
+
+```powershell
+Copy-Item .env.example .env
+docker compose up -d api prometheus grafana
+./scripts/demo.ps1
+```
+
+The demo exercises health, metadata, model reload, single prediction, JSON
+batch prediction, CSV upload, batch history, monitoring summary, drift report,
+model versions, and Prometheus metrics. It leaves the stack running so the
+FastAPI docs, MLflow, Prometheus, and Grafana UIs can be inspected.
 
 ## Run The Demo
 
@@ -667,6 +706,20 @@ scaling.
 - In-process `/v1` rate limiting and request-size limits for local abuse protection.
 - Local JSONL audit log for auth failures, abuse rejections, reloads, and rollbacks.
 - Admin-protected MLflow alias promotion path from model version to `staging` to `champion`.
+
+## Recruiter And Interviewer Summary
+
+This is a production-style local ModelOps control plane, not a notebook demo.
+It demonstrates how I think about ML systems beyond model training: typed API
+contracts, model registry aliases, controlled promotion and rollback,
+monitoring, drift checks, auditability, API consumer artifacts, CI gates,
+security scans, SBOM evidence, and operational documentation.
+
+The project is intentionally honest about its boundary. It is local-first and
+Docker Compose based; it does not claim Kubernetes, cloud deployment,
+enterprise identity, autoscaling, centralized secrets, or production SLA/SLOs.
+The staging and hardening docs explain how I would evolve it for a real
+deployment.
 
 ## Skills Demonstrated
 

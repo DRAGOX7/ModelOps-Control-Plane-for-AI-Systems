@@ -1,0 +1,74 @@
+# Architecture Diagram
+
+This diagram is source documentation for the production-style local ModelOps
+Control Plane. It describes implemented local components plus CI/release
+evidence flows. It does not claim cloud production deployment.
+
+```mermaid
+flowchart LR
+    user["API consumer or demo script"] --> api["FastAPI /v1 API"]
+
+    subgraph api_layers["API control layers"]
+        api --> auth["X-API-Key auth"]
+        auth --> limits["Rate limits and payload guards"]
+        limits --> audit["Audit logging"]
+    end
+
+    audit --> serving["Model serving"]
+    serving --> model_loader["Champion model loader"]
+    model_loader --> mlflow_registry["MLflow registry\nbaseline-classifier aliases"]
+    mlflow_registry --> postgres["PostgreSQL\nMLflow backend store"]
+    mlflow_registry --> minio["MinIO\nmodel artifact store"]
+
+    trainer["Dockerized trainer service"] --> training["Training and evaluation"]
+    training --> mlflow_registry
+    training --> reports["Evaluation reports"]
+
+    dvc["DVC pipeline\ningest, validate, split"] --> data["Processed data"]
+    data --> training
+    data --> drift["Statistical drift report\nPSI, KS, mean diff"]
+
+    serving --> predictions["Prediction responses"]
+    serving --> batch["JSON and CSV batch inference"]
+    serving --> prediction_logs["Prediction logs"]
+    prediction_logs --> summary["Prediction summary"]
+    prediction_logs --> drift
+
+    serving --> metrics["Prometheus /metrics"]
+    metrics --> prometheus["Prometheus"]
+    prometheus --> grafana["Grafana dashboard"]
+
+    admin["Admin operator"] --> lifecycle["Model lifecycle API"]
+    lifecycle --> reload["Reload champion"]
+    lifecycle --> rollback["Rollback champion alias"]
+    lifecycle --> promotion["Promote version -> staging -> champion"]
+    reload --> model_loader
+    rollback --> mlflow_registry
+    promotion --> mlflow_registry
+    lifecycle --> audit
+
+    ci["GitHub Actions CI"] --> quality["Ruff, pytest, mypy, DVC, Compose config"]
+    ci --> compose["Docker Compose smoke"]
+    ci --> load["k6 smoke load test"]
+    ci --> security["pip-audit, Bandit, Gitleaks, Trivy"]
+    ci --> sbom["Syft SBOM and security artifacts"]
+
+    quality --> api
+    compose --> api
+    load --> api
+    security --> release_artifacts["CI release evidence"]
+    sbom --> release_artifacts
+```
+
+## Main Boundaries
+
+- **Training boundary:** data preparation and model registration are separate
+  from serving.
+- **Serving boundary:** FastAPI exposes stable `/v1` product routes and keeps
+  Prometheus metrics unversioned.
+- **Lifecycle boundary:** reload, rollback, and promotion are admin-protected
+  operational controls.
+- **Monitoring boundary:** metrics, prediction logs, summaries, and drift
+  reports are separate from prediction execution.
+- **Release boundary:** CI quality gates, security scans, SBOMs, and smoke tests
+  provide reviewable evidence for releases.

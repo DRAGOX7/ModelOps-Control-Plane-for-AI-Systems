@@ -7,6 +7,11 @@ Use this checklist before tagging a public release.
 - Confirm `pyproject.toml` and FastAPI OpenAPI metadata are set to `0.2.0`.
 - Confirm README links for API docs, screenshots, template validation,
   reliability limits, security scanning, and production hardening work.
+- Confirm portfolio docs are linked and current:
+  - `docs/portfolio-case-study.md`
+  - `docs/interview-walkthrough.md`
+  - `docs/architecture-diagram.md`
+  - `docs/screenshot-checklist.md`
 - Export the current OpenAPI schema:
 
 ```powershell
@@ -78,6 +83,13 @@ docker compose down
 - Review [docs/staging-deployment.md](staging-deployment.md) and
   [docs/operations-runbook.md](operations-runbook.md).
 - Confirm `.env.staging.example` contains placeholders only and no real secrets.
+- Render Mermaid diagrams in README and
+  [docs/architecture-diagram.md](architecture-diagram.md) in GitHub preview.
+- Review README for honest language:
+  `production-style local ModelOps control plane`, not fully production-ready.
+- Confirm final portfolio screenshots are captured or listed as pending in
+  [docs/screenshot-checklist.md](screenshot-checklist.md).
+- Confirm the release tag exists or is explicitly planned.
 - Confirm the GitHub Actions workflow passes after pushing.
 
 Tag command:
