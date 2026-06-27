@@ -317,6 +317,7 @@ Consumer-facing API artifacts are available for local integration and review:
 - [Static OpenAPI schema](docs/api/openapi.json)
 - [Postman collection](docs/api/postman_collection.json)
 - [Python API client example](examples/api_client.py)
+- [Audit logging](docs/audit-logging.md)
 
 Regenerate the OpenAPI schema after route or schema changes:
 
@@ -341,6 +342,24 @@ CSV uploads, and batch requests return standardized errors.
 
 This is in-process protection for the local prototype. It resets on API process
 restart and is not shared across replicas.
+
+## Audit Logging
+
+Important control-plane events are written to a local append-only JSONL audit
+log at `reports/audit/audit-log.jsonl` by default. The log records failed auth,
+rate-limit rejections, payload rejections, model reloads, and model rollbacks
+without storing raw API keys.
+
+Admins can inspect recent local events with:
+
+```powershell
+Invoke-RestMethod `
+  -Uri "http://localhost:8000/v1/audit/events?limit=50" `
+  -Headers $adminHeaders
+```
+
+See [docs/audit-logging.md](docs/audit-logging.md) for event shape,
+configuration, and local limitations.
 
 ## API Examples
 
@@ -586,6 +605,7 @@ scaling.
 - Baseline CI security scanning with dependency, SAST, secret, filesystem, and image scans.
 - Baseline k6 smoke load testing for the stable `/v1` API surface.
 - In-process `/v1` rate limiting and request-size limits for local abuse protection.
+- Local JSONL audit log for auth failures, abuse rejections, reloads, and rollbacks.
 
 ## Skills Demonstrated
 
@@ -611,6 +631,7 @@ scaling.
   capacity certification.
 - `/v1` rate limiting is in-memory, resets on API restart, and is not shared
   across multiple API replicas.
+- Audit logs are local JSONL files, not tamper-evident or centralized.
 - MLflow may emit Git metadata warnings in slim containers because Git is not installed in those images.
 - MLflow may warn that inferred integer output schema columns cannot represent missing values. This is currently a warning from signature inference, not a failing training condition.
 - Compose volumes and local reports are development artifacts. Use `docker compose down -v` when you want a clean local reset.

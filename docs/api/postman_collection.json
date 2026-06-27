@@ -199,6 +199,19 @@
         },
         "url": "{{base_url}}/v1/models/rollback"
       }
+    },
+    {
+      "name": "Audit Events",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-API-Key",
+            "value": "{{admin_api_key}}"
+          }
+        ],
+        "url": "{{base_url}}/v1/audit/events?limit=50"
+      }
     }
   ]
 }

@@ -60,6 +60,7 @@ Admin endpoints require `MODELOPS_ADMIN_API_KEY`:
 
 - `POST /v1/models/reload`
 - `POST /v1/models/rollback`
+- `GET /v1/audit/events`
 
 Prometheus metrics remain unversioned at `/metrics/` and are not part of the
 product API auth surface.
@@ -249,6 +250,19 @@ It demonstrates:
 - Postman collection: [docs/api/postman_collection.json](api/postman_collection.json)
 - Error reference: [docs/api-error-reference.md](api-error-reference.md)
 
+## Audit Events
+
+Admins can read recent local audit events:
+
+```powershell
+Invoke-RestMethod `
+  -Uri "http://localhost:8000/v1/audit/events?limit=50" `
+  -Headers $adminHeaders
+```
+
+The endpoint returns recent JSONL audit events from
+`reports/audit/audit-log.jsonl`. Raw API keys are not stored or returned.
+
 Regenerate the OpenAPI schema after route or schema changes:
 
 ```powershell
@@ -265,3 +279,4 @@ python scripts/export-openapi.py
 - CSV upload expects the canonical 30 breast-cancer feature columns.
 - Admin endpoints mutate local MLflow registry state and should be treated as
   operational actions.
+- Audit logs are local JSONL files and are not tamper-evident or centralized.

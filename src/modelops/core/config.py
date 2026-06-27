@@ -30,6 +30,8 @@ class Settings(BaseSettings):
     modelops_max_batch_rows: int = 1000
     modelops_max_csv_upload_bytes: int = 1_048_576
     modelops_max_json_body_bytes: int = 1_048_576
+    modelops_audit_log_enabled: bool = True
+    modelops_audit_log_path: str = "reports/audit/audit-log.jsonl"
 
     model_config = SettingsConfigDict(
         env_file=".env",

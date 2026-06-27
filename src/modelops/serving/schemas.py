@@ -169,6 +169,25 @@ class ModelRollbackResponse(BaseModel):
     timestamp_utc: datetime
 
 
+class AuditEventResponse(BaseModel):
+    event_id: str
+    timestamp_utc: str
+    event_type: str
+    actor_type: str
+    actor_key_hash: str | None
+    actor_key_label: str | None
+    route: str | None
+    method: str | None
+    status: str | None
+    reason: str | None
+    metadata: dict[str, Any]
+
+
+class AuditEventsResponse(BaseModel):
+    event_count: int
+    events: list[AuditEventResponse]
+
+
 class BatchPredictionRequest(BaseModel):
     records: list[BreastCancerPredictionRequest]
 

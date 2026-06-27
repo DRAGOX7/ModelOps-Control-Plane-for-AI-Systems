@@ -207,6 +207,8 @@ Current state:
 - Serving loads `baseline-classifier@champion`.
 - API supports model version listing, admin-protected alias rollback, and model
   reload.
+- Local JSONL audit events are written for reload and rollback requests,
+  successes, and failures.
 
 Production strategy:
 
@@ -248,6 +250,8 @@ Production requirements:
 - Correlation/request IDs across API, batch jobs, and model reload events.
 - Audit logs for model registration, alias changes, training runs, and batch
   uploads.
+- Replace local JSONL audit logs with tamper-evident, centralized audit storage.
+- Integrate audit events with SIEM, retention policy, and user identity/RBAC.
 - Retention policies for logs and reports.
 - Privacy review for inference records and uploaded data.
 

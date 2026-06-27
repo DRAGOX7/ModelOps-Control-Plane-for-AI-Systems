@@ -5,6 +5,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from prometheus_client import make_asgi_app
 
+from modelops.audit.logger import write_audit_event
 from modelops.core.config import get_settings
 from modelops.core.logging import configure_logging
 from modelops.serving.errors import ApiErrorCode, build_error_detail, validation_exception_handler
@@ -42,6 +43,15 @@ def create_app() -> FastAPI:
             and content_length is not None
             and int(content_length) > settings.modelops_max_json_body_bytes
         ):
+            write_audit_event(
+                event_type="PAYLOAD_REJECTED",
+                actor_key=request.headers.get("x-api-key"),
+                route=request.url.path,
+                method=request.method,
+                status="failed",
+                reason="JSON request body exceeds the configured size limit.",
+                metadata={"limit_bytes": settings.modelops_max_json_body_bytes},
+            )
             return JSONResponse(
                 status_code=413,
                 content={

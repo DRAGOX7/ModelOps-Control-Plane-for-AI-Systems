@@ -71,3 +71,6 @@ reports/drift/*
 # Batch prediction reports
 reports/batch_predictions/*
 !reports/batch_predictions/.gitkeep
+
+# Audit logs
+reports/audit/*.jsonl
