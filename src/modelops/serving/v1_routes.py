@@ -7,6 +7,15 @@ from fastapi import APIRouter, Depends, File, HTTPException, Query, Request
 
 from modelops.audit.logger import read_recent_audit_events, write_audit_event
 from modelops.core.config import get_settings
+from modelops.registry.promotion import (
+    ModelAliasNotFoundError,
+    get_model_aliases,
+    promote_model_version_to_staging,
+    promote_staging_to_champion,
+)
+from modelops.registry.promotion import (
+    ModelVersionNotFoundError as PromotionModelVersionNotFoundError,
+)
 from modelops.registry.rollback import (
     ModelVersionNotFoundError,
     list_registered_model_versions,
@@ -16,6 +25,8 @@ from modelops.serving import routes
 from modelops.serving.auth import require_admin_api_key, require_api_key
 from modelops.serving.errors import (
     batch_size_exceeded_error,
+    model_alias_not_found_error,
+    model_promotion_failed_error,
     model_registry_unavailable_error,
     model_reload_failed_error,
     model_rollback_failed_error,
@@ -35,7 +46,11 @@ from modelops.serving.schemas import (
     DriftReportResponse,
     HealthResponse,
     MetadataResponse,
+    ModelAliasesResponse,
     ModelInfoResponse,
+    ModelPromotionResponse,
+    ModelPromotionToChampionRequest,
+    ModelPromotionToStagingRequest,
     ModelReloadResponse,
     ModelRollbackRequest,
     ModelRollbackResponse,
@@ -149,6 +164,187 @@ def model_versions() -> ModelVersionsResponse:
         model_name=settings.model_name,
         versions=[ModelVersionItem(**version.__dict__) for version in versions],
     )
+
+
+@router.get(
+    "/models/aliases",
+    response_model=ModelAliasesResponse,
+    dependencies=[ApiKeyDependency],
+)
+def model_aliases() -> ModelAliasesResponse:
+    settings = get_settings()
+    aliases = get_model_aliases(
+        model_name=settings.model_name,
+        aliases=("staging", settings.model_alias),
+    )
+    return ModelAliasesResponse(
+        model_name=settings.model_name,
+        aliases=aliases,
+    )
+
+
+@router.post(
+    "/models/promote/staging",
+    response_model=ModelPromotionResponse,
+    dependencies=[AdminApiKeyDependency],
+)
+def promote_to_staging(
+    request: Request,
+    promotion_request: ModelPromotionToStagingRequest,
+) -> ModelPromotionResponse:
+    settings = get_settings()
+    actor_key = request.headers.get("x-api-key")
+
+    write_audit_event(
+        event_type="MODEL_PROMOTE_STAGING_REQUESTED",
+        actor_key=actor_key,
+        route=request.url.path,
+        method=request.method,
+        status="requested",
+        reason=promotion_request.reason,
+        metadata={"target_version": promotion_request.target_version},
+    )
+
+    try:
+        promotion_result = promote_model_version_to_staging(
+            model_name=settings.model_name,
+            staging_alias="staging",
+            target_version=promotion_request.target_version,
+            reason=promotion_request.reason,
+        )
+    except PromotionModelVersionNotFoundError as exc:
+        write_audit_event(
+            event_type="MODEL_PROMOTE_STAGING_FAILED",
+            actor_key=actor_key,
+            route=request.url.path,
+            method=request.method,
+            status="failed",
+            reason=str(exc),
+            metadata={"target_version": promotion_request.target_version},
+        )
+        raise model_version_not_found_error(exc.model_name, exc.version) from exc
+    except Exception as exc:
+        write_audit_event(
+            event_type="MODEL_PROMOTE_STAGING_FAILED",
+            actor_key=actor_key,
+            route=request.url.path,
+            method=request.method,
+            status="failed",
+            reason=str(exc),
+            metadata={"target_version": promotion_request.target_version},
+        )
+        raise model_promotion_failed_error(f"Failed to promote model to staging: {exc}") from exc
+
+    response = ModelPromotionResponse(
+        model_name=promotion_result.model_name,
+        alias=promotion_result.alias,
+        target_version=promotion_result.target_version,
+        reason=promotion_result.reason,
+        reloaded=False,
+        source_alias=promotion_result.source_alias,
+        timestamp_utc=datetime.now(timezone.utc),
+    )
+    write_audit_event(
+        event_type="MODEL_PROMOTE_STAGING_SUCCEEDED",
+        actor_key=actor_key,
+        route=request.url.path,
+        method=request.method,
+        status="succeeded",
+        reason=promotion_request.reason,
+        metadata=response.model_dump(mode="json"),
+    )
+    return response
+
+
+@router.post(
+    "/models/promote/champion",
+    response_model=ModelPromotionResponse,
+    dependencies=[AdminApiKeyDependency],
+)
+def promote_to_champion(
+    request: Request,
+    promotion_request: ModelPromotionToChampionRequest,
+) -> ModelPromotionResponse:
+    settings = get_settings()
+    actor_key = request.headers.get("x-api-key")
+
+    write_audit_event(
+        event_type="MODEL_PROMOTE_CHAMPION_REQUESTED",
+        actor_key=actor_key,
+        route=request.url.path,
+        method=request.method,
+        status="requested",
+        reason=promotion_request.reason,
+        metadata={"source_alias": "staging", "target_alias": settings.model_alias},
+    )
+
+    try:
+        promotion_result = promote_staging_to_champion(
+            model_name=settings.model_name,
+            staging_alias="staging",
+            champion_alias=settings.model_alias,
+            reason=promotion_request.reason,
+        )
+    except ModelAliasNotFoundError as exc:
+        write_audit_event(
+            event_type="MODEL_PROMOTE_CHAMPION_FAILED",
+            actor_key=actor_key,
+            route=request.url.path,
+            method=request.method,
+            status="failed",
+            reason=str(exc),
+            metadata={"source_alias": "staging"},
+        )
+        raise model_alias_not_found_error(exc.model_name, exc.alias) from exc
+    except Exception as exc:
+        write_audit_event(
+            event_type="MODEL_PROMOTE_CHAMPION_FAILED",
+            actor_key=actor_key,
+            route=request.url.path,
+            method=request.method,
+            status="failed",
+            reason=str(exc),
+        )
+        raise model_promotion_failed_error(f"Failed to promote staging to champion: {exc}") from exc
+
+    reloaded = False
+    if promotion_request.reload_after_promotion:
+        try:
+            reload_champion_model()
+        except Exception as exc:
+            write_audit_event(
+                event_type="MODEL_PROMOTE_CHAMPION_FAILED",
+                actor_key=actor_key,
+                route=request.url.path,
+                method=request.method,
+                status="failed",
+                reason=str(exc),
+                metadata={"target_version": promotion_result.target_version},
+            )
+            raise model_reload_failed_error(
+                f"Promotion applied, but failed to reload champion model: {exc}"
+            ) from exc
+        reloaded = True
+
+    response = ModelPromotionResponse(
+        model_name=promotion_result.model_name,
+        alias=promotion_result.alias,
+        target_version=promotion_result.target_version,
+        reason=promotion_result.reason,
+        reloaded=reloaded,
+        source_alias=promotion_result.source_alias,
+        timestamp_utc=datetime.now(timezone.utc),
+    )
+    write_audit_event(
+        event_type="MODEL_PROMOTE_CHAMPION_SUCCEEDED",
+        actor_key=actor_key,
+        route=request.url.path,
+        method=request.method,
+        status="succeeded",
+        reason=promotion_request.reason,
+        metadata=response.model_dump(mode="json"),
+    )
+    return response
 
 
 @router.post(

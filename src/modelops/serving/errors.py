@@ -19,6 +19,8 @@ class ApiErrorCode:
     MODEL_VERSION_NOT_FOUND = "MODEL_VERSION_NOT_FOUND"
     MODEL_REGISTRY_UNAVAILABLE = "MODEL_REGISTRY_UNAVAILABLE"
     MODEL_ROLLBACK_FAILED = "MODEL_ROLLBACK_FAILED"
+    MODEL_ALIAS_NOT_FOUND = "MODEL_ALIAS_NOT_FOUND"
+    MODEL_PROMOTION_FAILED = "MODEL_PROMOTION_FAILED"
     RATE_LIMIT_EXCEEDED = "RATE_LIMIT_EXCEEDED"
     PAYLOAD_TOO_LARGE = "PAYLOAD_TOO_LARGE"
     BATCH_SIZE_EXCEEDED = "BATCH_SIZE_EXCEEDED"
@@ -186,6 +188,15 @@ def model_version_not_found_error(model_name: str, version: str) -> HTTPExceptio
     )
 
 
+def model_alias_not_found_error(model_name: str, alias: str) -> HTTPException:
+    return api_error(
+        status_code=status.HTTP_404_NOT_FOUND,
+        error_code=ApiErrorCode.MODEL_ALIAS_NOT_FOUND,
+        message=f"Model alias not found: {model_name} alias {alias}",
+        details={"model_name": model_name, "alias": alias},
+    )
+
+
 def model_registry_unavailable_error(message: str) -> HTTPException:
     return api_error(
         status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
@@ -198,5 +209,13 @@ def model_rollback_failed_error(message: str) -> HTTPException:
     return api_error(
         status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
         error_code=ApiErrorCode.MODEL_ROLLBACK_FAILED,
+        message=message,
+    )
+
+
+def model_promotion_failed_error(message: str) -> HTTPException:
+    return api_error(
+        status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+        error_code=ApiErrorCode.MODEL_PROMOTION_FAILED,
         message=message,
     )

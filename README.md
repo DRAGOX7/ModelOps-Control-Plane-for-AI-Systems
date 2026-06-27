@@ -303,7 +303,8 @@ $adminHeaders = @{ "X-API-Key" = "change-me-admin-key" }
 - Public: `/v1/health`, `/v1/metadata`
 - Regular key: model info/current, prediction, batch prediction, batch history,
   monitoring summary, drift report, and model version listing
-- Admin key: `/v1/models/reload`, `/v1/models/rollback`
+- Admin key: `/v1/models/reload`, `/v1/models/rollback`,
+  `/v1/models/promote/staging`, `/v1/models/promote/champion`
 
 Legacy unversioned routes remain available without API-key enforcement for
 backward compatibility. `/metrics/` remains unchanged for Prometheus scraping.
@@ -318,6 +319,7 @@ Consumer-facing API artifacts are available for local integration and review:
 - [Postman collection](docs/api/postman_collection.json)
 - [Python API client example](examples/api_client.py)
 - [Audit logging](docs/audit-logging.md)
+- [Model promotion workflow](docs/model-promotion-workflow.md)
 
 Regenerate the OpenAPI schema after route or schema changes:
 
@@ -426,6 +428,23 @@ Invoke-RestMethod `
 The demo script does not roll back by default because rollback mutates registry
 state. Use `./scripts/demo.ps1 -RollbackVersion 1` only when you explicitly want
 to move the local `champion` alias.
+
+## Model Promotion Workflow
+
+The registry supports a controlled local promotion path:
+
+```text
+model version -> staging -> champion
+```
+
+Use `/v1/models/aliases` to inspect the current `staging` and `champion`
+targets. Admins can promote an explicit version to `staging`, then promote the
+current `staging` alias to `champion`. Staging promotion does not reload the
+serving model; champion promotion reloads only when
+`reload_after_promotion=true`.
+
+See [docs/model-promotion-workflow.md](docs/model-promotion-workflow.md) for
+commands, audit events, and local limitations.
 
 Single prediction:
 
@@ -606,6 +625,7 @@ scaling.
 - Baseline k6 smoke load testing for the stable `/v1` API surface.
 - In-process `/v1` rate limiting and request-size limits for local abuse protection.
 - Local JSONL audit log for auth failures, abuse rejections, reloads, and rollbacks.
+- Admin-protected MLflow alias promotion path from model version to `staging` to `champion`.
 
 ## Skills Demonstrated
 

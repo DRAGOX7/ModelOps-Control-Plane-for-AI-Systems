@@ -761,6 +761,34 @@
         "title": "MetadataResponse",
         "type": "object"
       },
+      "ModelAliasesResponse": {
+        "properties": {
+          "aliases": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "Aliases",
+            "type": "object"
+          },
+          "model_name": {
+            "title": "Model Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "model_name",
+          "aliases"
+        ],
+        "title": "ModelAliasesResponse",
+        "type": "object"
+      },
       "ModelInfoResponse": {
         "properties": {
           "model_alias": {
@@ -782,6 +810,97 @@
           "model_uri"
         ],
         "title": "ModelInfoResponse",
+        "type": "object"
+      },
+      "ModelPromotionResponse": {
+        "properties": {
+          "alias": {
+            "title": "Alias",
+            "type": "string"
+          },
+          "model_name": {
+            "title": "Model Name",
+            "type": "string"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "reloaded": {
+            "title": "Reloaded",
+            "type": "boolean"
+          },
+          "source_alias": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Alias"
+          },
+          "target_version": {
+            "title": "Target Version",
+            "type": "string"
+          },
+          "timestamp_utc": {
+            "format": "date-time",
+            "title": "Timestamp Utc",
+            "type": "string"
+          }
+        },
+        "required": [
+          "model_name",
+          "alias",
+          "target_version",
+          "reason",
+          "reloaded",
+          "timestamp_utc"
+        ],
+        "title": "ModelPromotionResponse",
+        "type": "object"
+      },
+      "ModelPromotionToChampionRequest": {
+        "properties": {
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "reload_after_promotion": {
+            "default": true,
+            "title": "Reload After Promotion",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "title": "ModelPromotionToChampionRequest",
+        "type": "object"
+      },
+      "ModelPromotionToStagingRequest": {
+        "properties": {
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "reload_after_promotion": {
+            "default": false,
+            "title": "Reload After Promotion",
+            "type": "boolean"
+          },
+          "target_version": {
+            "title": "Target Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "target_version",
+          "reason"
+        ],
+        "title": "ModelPromotionToStagingRequest",
         "type": "object"
       },
       "ModelReloadResponse": {
@@ -1600,6 +1719,52 @@
         "summary": "Metadata"
       }
     },
+    "/v1/models/aliases": {
+      "get": {
+        "operationId": "model_aliases_v1_models_aliases_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-API-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Api-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelAliasesResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Model Aliases"
+      }
+    },
     "/v1/models/current": {
       "get": {
         "operationId": "current_model_v1_models_current_get",
@@ -1690,6 +1855,118 @@
           }
         },
         "summary": "Model Info"
+      }
+    },
+    "/v1/models/promote/champion": {
+      "post": {
+        "operationId": "promote_to_champion_v1_models_promote_champion_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-API-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Api-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModelPromotionToChampionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelPromotionResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Promote To Champion"
+      }
+    },
+    "/v1/models/promote/staging": {
+      "post": {
+        "operationId": "promote_to_staging_v1_models_promote_staging_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-API-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Api-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModelPromotionToStagingRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelPromotionResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Promote To Staging"
       }
     },
     "/v1/models/reload": {

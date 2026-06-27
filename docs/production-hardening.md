@@ -109,6 +109,8 @@ Current state:
 - `/v1/models/reload` requires the admin API key.
 - `/v1/models/rollback` requires the admin API key because it mutates the
   MLflow `champion` alias.
+- `/v1/models/promote/staging` and `/v1/models/promote/champion` require the
+  admin API key because they mutate MLflow aliases.
 - Legacy unversioned routes remain unprotected for backward compatibility.
 - This is not enterprise identity management.
 
@@ -197,8 +199,8 @@ Required before production:
 - Record model approval metadata.
 - Keep immutable links between model version, training data version, code
   version, metrics, and artifacts.
-- Add governance around alias changes such as `champion`, `candidate`, and
-  `rollback`.
+- Add governance around alias changes such as `staging`, `champion`,
+  `candidate`, and `rollback`.
 
 ## Model Rollback Strategy
 
@@ -225,6 +227,28 @@ Production strategy:
   `champion`.
 - Add a deployment gate that blocks promotion if evaluation, latency, or drift
   thresholds fail.
+
+## Model Promotion Strategy
+
+Current state:
+
+- API supports regular-key alias inspection through `/v1/models/aliases`.
+- API supports admin-protected promotion from a specific model version to
+  `staging`.
+- API supports admin-protected promotion from `staging` to `champion`.
+- Champion promotion reloads serving only when requested.
+- Local JSONL audit events are written for promotion requests, successes, and
+  failures.
+
+Production hardening:
+
+- Require approval before moving `staging` to `champion`.
+- Attach evaluation report, data version, code version, and approver metadata to
+  every promotion decision.
+- Run smoke predictions and latency checks after alias updates.
+- Alert on `champion` alias changes and failed promotion reloads.
+- Separate model trainer, model approver, and platform administrator roles.
+- Keep an explicit promotion changelog for release review and incident response.
 
 ## Monitoring And Alerting
 

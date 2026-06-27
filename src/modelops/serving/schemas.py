@@ -169,6 +169,53 @@ class ModelRollbackResponse(BaseModel):
     timestamp_utc: datetime
 
 
+class ModelPromotionToStagingRequest(BaseModel):
+    target_version: str
+    reason: str
+    reload_after_promotion: bool = False
+
+    @field_validator("target_version", mode="before")
+    @classmethod
+    def coerce_target_version(cls, value: Any) -> str:
+        return str(value)
+
+    @field_validator("reason")
+    @classmethod
+    def promotion_reason_must_not_be_empty(cls, value: str) -> str:
+        reason = value.strip()
+        if not reason:
+            raise ValueError("Promotion reason must not be empty.")
+        return reason
+
+
+class ModelPromotionToChampionRequest(BaseModel):
+    reason: str
+    reload_after_promotion: bool = True
+
+    @field_validator("reason")
+    @classmethod
+    def promotion_reason_must_not_be_empty(cls, value: str) -> str:
+        reason = value.strip()
+        if not reason:
+            raise ValueError("Promotion reason must not be empty.")
+        return reason
+
+
+class ModelPromotionResponse(BaseModel):
+    model_name: str
+    alias: str
+    target_version: str
+    reason: str
+    reloaded: bool
+    source_alias: str | None = None
+    timestamp_utc: datetime
+
+
+class ModelAliasesResponse(BaseModel):
+    model_name: str
+    aliases: dict[str, str | None]
+
+
 class AuditEventResponse(BaseModel):
     event_id: str
     timestamp_utc: str

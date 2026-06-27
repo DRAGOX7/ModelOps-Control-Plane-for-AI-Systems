@@ -24,9 +24,11 @@ The API returns standardized JSON errors with this shape:
 | `MODEL_RELOAD_FAILED` | 500 | The serving process could not reload the configured model. | MLflow alias missing, artifact unavailable, or model load failure. | Check MLflow, MinIO, and the configured model name/alias. |
 | `PREDICTION_FAILED` | 500 | Single prediction failed after request validation. | Model is unavailable or inference raised an unexpected error. | Confirm the champion model is registered and reload the model. |
 | `BATCH_PREDICTION_FAILED` | 500 | Batch prediction failed after request validation. | Model is unavailable, report writing failed, or inference raised an unexpected error. | Check API logs, model readiness, and report directory permissions. |
-| `MODEL_VERSION_NOT_FOUND` | 404 | Requested MLflow model version was not found. | Rollback target version does not exist for the configured model. | Call `/v1/models/versions` and choose an existing version. |
+| `MODEL_VERSION_NOT_FOUND` | 404 | Requested MLflow model version was not found. | Rollback target version or staging promotion target does not exist for the configured model. | Call `/v1/models/versions` and choose an existing version. |
+| `MODEL_ALIAS_NOT_FOUND` | 404 | Requested MLflow model alias was not found. | Champion promotion was requested before a `staging` alias exists. | Promote a valid version to `staging` before promoting to `champion`. |
 | `MODEL_REGISTRY_UNAVAILABLE` | 503 | MLflow model registry could not be queried. | MLflow service is down or unreachable. | Check `MLFLOW_TRACKING_URI` and MLflow container logs. |
 | `MODEL_ROLLBACK_FAILED` | 500 | Alias rollback failed while updating MLflow or reloading the model. | MLflow alias update failed or reload after rollback failed. | Check MLflow logs, target version, and API reload logs. |
+| `MODEL_PROMOTION_FAILED` | 500 | Alias promotion failed while updating MLflow or reloading the promoted champion. | MLflow alias update failed or reload after champion promotion failed. | Check MLflow logs, staging alias state, and API reload logs. |
 | `RATE_LIMIT_EXCEEDED` | 429 | API key exceeded the configured in-process request rate. | Too many protected `/v1` requests in the rate-limit window. | Retry later or adjust local `MODELOPS_RATE_LIMIT_*` settings. |
 | `PAYLOAD_TOO_LARGE` | 413 | Request body or CSV upload is larger than the configured limit. | Large JSON body or CSV file. | Reduce payload size or adjust the local max-byte settings. |
 | `BATCH_SIZE_EXCEEDED` | 413 | Batch request has more rows than allowed. | JSON or CSV batch exceeds `MODELOPS_MAX_BATCH_ROWS`. | Split the batch or raise the local row limit. |
@@ -163,6 +165,21 @@ failures are surfaced through prediction or reload failures.
 }
 ```
 
+### MODEL_ALIAS_NOT_FOUND
+
+```json
+{
+  "detail": {
+    "error_code": "MODEL_ALIAS_NOT_FOUND",
+    "message": "Model alias not found: baseline-classifier alias staging",
+    "details": {
+      "model_name": "baseline-classifier",
+      "alias": "staging"
+    }
+  }
+}
+```
+
 ### MODEL_ROLLBACK_FAILED
 
 ```json
@@ -170,6 +187,18 @@ failures are surfaced through prediction or reload failures.
   "detail": {
     "error_code": "MODEL_ROLLBACK_FAILED",
     "message": "Model rollback failed.",
+    "details": {}
+  }
+}
+```
+
+### MODEL_PROMOTION_FAILED
+
+```json
+{
+  "detail": {
+    "error_code": "MODEL_PROMOTION_FAILED",
+    "message": "Failed to promote staging to champion.",
     "details": {}
   }
 }

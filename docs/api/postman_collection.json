@@ -63,6 +63,19 @@
       }
     },
     {
+      "name": "Model Aliases",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-API-Key",
+            "value": "{{api_key}}"
+          }
+        ],
+        "url": "{{base_url}}/v1/models/aliases"
+      }
+    },
+    {
       "name": "Single Prediction",
       "request": {
         "method": "POST",
@@ -198,6 +211,48 @@
           "raw": "{\n  \"target_version\": \"1\",\n  \"reason\": \"Manual local rollback validation.\",\n  \"reload_after_rollback\": true\n}"
         },
         "url": "{{base_url}}/v1/models/rollback"
+      }
+    },
+    {
+      "name": "Promote Model To Staging",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-API-Key",
+            "value": "{{admin_api_key}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"target_version\": \"2\",\n  \"reason\": \"Validation passed.\",\n  \"reload_after_promotion\": false\n}"
+        },
+        "url": "{{base_url}}/v1/models/promote/staging"
+      }
+    },
+    {
+      "name": "Promote Staging To Champion",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-API-Key",
+            "value": "{{admin_api_key}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"reason\": \"Promote staging to champion.\",\n  \"reload_after_promotion\": true\n}"
+        },
+        "url": "{{base_url}}/v1/models/promote/champion"
       }
     },
     {

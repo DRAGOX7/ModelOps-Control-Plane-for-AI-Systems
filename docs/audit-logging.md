@@ -25,6 +25,7 @@ Audit events are written for:
 - batch row-limit rejection
 - admin model reload requested, succeeded, or failed
 - admin model rollback requested, succeeded, or failed
+- admin model promotion requested, succeeded, or failed
 
 Event types include:
 
@@ -36,6 +37,12 @@ Event types include:
 - `MODEL_ROLLBACK_REQUESTED`
 - `MODEL_ROLLBACK_SUCCEEDED`
 - `MODEL_ROLLBACK_FAILED`
+- `MODEL_PROMOTE_STAGING_REQUESTED`
+- `MODEL_PROMOTE_STAGING_SUCCEEDED`
+- `MODEL_PROMOTE_STAGING_FAILED`
+- `MODEL_PROMOTE_CHAMPION_REQUESTED`
+- `MODEL_PROMOTE_CHAMPION_SUCCEEDED`
+- `MODEL_PROMOTE_CHAMPION_FAILED`
 - `PAYLOAD_REJECTED`
 - `BATCH_REJECTED`
 
@@ -100,4 +107,4 @@ Production hardening should consider:
 - retention and deletion policy
 - correlation/request IDs
 - user identity and RBAC integration
-- alerting for reload, rollback, and repeated auth/rate-limit failures
+- alerting for reload, promotion, rollback, and repeated auth/rate-limit failures

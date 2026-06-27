@@ -48,6 +48,7 @@ Protected endpoints require `MODELOPS_API_KEY` or the admin key:
 - `GET /v1/models/info`
 - `GET /v1/models/current`
 - `GET /v1/models/versions`
+- `GET /v1/models/aliases`
 - `POST /v1/predictions`
 - `POST /v1/predictions/batch`
 - `POST /v1/predictions/batch/file`
@@ -60,6 +61,8 @@ Admin endpoints require `MODELOPS_ADMIN_API_KEY`:
 
 - `POST /v1/models/reload`
 - `POST /v1/models/rollback`
+- `POST /v1/models/promote/staging`
+- `POST /v1/models/promote/champion`
 - `GET /v1/audit/events`
 
 Prometheus metrics remain unversioned at `/metrics/` and are not part of the
@@ -121,6 +124,14 @@ List MLflow model versions:
 ```powershell
 Invoke-RestMethod `
   -Uri http://localhost:8000/v1/models/versions `
+  -Headers $headers
+```
+
+List current MLflow alias targets:
+
+```powershell
+Invoke-RestMethod `
+  -Uri http://localhost:8000/v1/models/aliases `
   -Headers $headers
 ```
 
@@ -224,6 +235,39 @@ Invoke-RestMethod `
 
 Rollback mutates MLflow registry state. The demo script does not run rollback
 unless `-RollbackVersion` is provided.
+
+Promote a model version to `staging`, then promote `staging` to `champion`:
+
+```powershell
+$stagingPayload = @{
+  target_version = "2"
+  reason = "Validation passed."
+  reload_after_promotion = $false
+} | ConvertTo-Json
+
+Invoke-RestMethod `
+  -Uri http://localhost:8000/v1/models/promote/staging `
+  -Method Post `
+  -ContentType "application/json" `
+  -Headers $adminHeaders `
+  -Body $stagingPayload
+
+$championPayload = @{
+  reason = "Promote staging to champion after validation."
+  reload_after_promotion = $true
+} | ConvertTo-Json
+
+Invoke-RestMethod `
+  -Uri http://localhost:8000/v1/models/promote/champion `
+  -Method Post `
+  -ContentType "application/json" `
+  -Headers $adminHeaders `
+  -Body $championPayload
+```
+
+Promotion mutates MLflow registry aliases. Staging promotion does not reload the
+serving model. Champion promotion reloads only when
+`reload_after_promotion=true`.
 
 ## Python Client Example
 
