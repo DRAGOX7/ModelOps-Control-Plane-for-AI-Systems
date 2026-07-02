@@ -1,0 +1,96 @@
+from __future__ import annotations
+
+from typing import Any, cast
+
+import pytest
+
+from modelops.core.config import Settings
+
+
+def build_settings(**overrides: Any) -> Settings:
+    settings_factory = cast(Any, Settings)
+    return cast(Settings, settings_factory(_env_file=None, **overrides))
+
+
+def test_default_settings_are_valid() -> None:
+    settings = build_settings()
+
+    assert settings.modelops_rate_limit_requests == 60
+    assert settings.modelops_drift_psi_threshold_high > settings.modelops_drift_psi_threshold_low
+
+
+@pytest.mark.parametrize(
+    ("field_name", "value", "expected_variable"),
+    [
+        ("modelops_rate_limit_requests", 0, "MODELOPS_RATE_LIMIT_REQUESTS"),
+        ("modelops_rate_limit_requests", -1, "MODELOPS_RATE_LIMIT_REQUESTS"),
+        ("modelops_rate_limit_window_seconds", 0, "MODELOPS_RATE_LIMIT_WINDOW_SECONDS"),
+        ("modelops_max_batch_rows", 0, "MODELOPS_MAX_BATCH_ROWS"),
+        ("modelops_max_csv_upload_bytes", 0, "MODELOPS_MAX_CSV_UPLOAD_BYTES"),
+        ("modelops_max_json_body_bytes", 0, "MODELOPS_MAX_JSON_BODY_BYTES"),
+        ("modelops_drift_min_records", 0, "MODELOPS_DRIFT_MIN_RECORDS"),
+    ],
+)
+def test_positive_integer_limits_must_be_greater_than_zero(
+    field_name: str,
+    value: int,
+    expected_variable: str,
+) -> None:
+    with pytest.raises(ValueError, match=f"{expected_variable}.*received {value}.*must be > 0"):
+        build_settings(**{field_name: value})
+
+
+def test_negative_psi_low_threshold_fails() -> None:
+    with pytest.raises(
+        ValueError,
+        match=r"MODELOPS_DRIFT_PSI_THRESHOLD_LOW.*received -0.1.*must be >= 0",
+    ):
+        build_settings(modelops_drift_psi_threshold_low=-0.1)
+
+
+def test_psi_high_threshold_must_be_greater_than_low_threshold() -> None:
+    with pytest.raises(
+        ValueError,
+        match=(
+            r"MODELOPS_DRIFT_PSI_THRESHOLD_HIGH.*received 0.1.*must be > "
+            r"MODELOPS_DRIFT_PSI_THRESHOLD_LOW \(0.1\)"
+        ),
+    ):
+        build_settings(
+            modelops_drift_psi_threshold_low=0.1,
+            modelops_drift_psi_threshold_high=0.1,
+        )
+
+
+@pytest.mark.parametrize("value", [0, -0.1, 1.1])
+def test_ks_p_value_threshold_must_be_between_zero_and_one(value: float) -> None:
+    with pytest.raises(
+        ValueError,
+        match=r"MODELOPS_DRIFT_KS_P_VALUE_THRESHOLD.*must be > 0 and <= 1",
+    ):
+        build_settings(modelops_drift_ks_p_value_threshold=value)
+
+
+def test_audit_log_path_must_not_be_empty_when_audit_logging_is_enabled() -> None:
+    with pytest.raises(
+        ValueError,
+        match=r"MODELOPS_AUDIT_LOG_PATH.*must not be empty when MODELOPS_AUDIT_LOG_ENABLED is true",
+    ):
+        build_settings(modelops_audit_log_enabled=True, modelops_audit_log_path="   ")
+
+
+@pytest.mark.parametrize(
+    "field_name",
+    ["modelops_api_key", "modelops_admin_api_key"],
+)
+def test_api_keys_must_not_be_empty_when_configured(field_name: str) -> None:
+    assert build_settings(**{field_name: "configured-key"})
+
+    with pytest.raises(ValueError) as exc_info:
+        build_settings(**{field_name: "   "})
+
+    error_message = str(exc_info.value)
+    assert field_name.upper() in error_message
+    assert "configured-key" not in error_message
+    assert "input_value" not in error_message
+    assert "input_type" not in error_message

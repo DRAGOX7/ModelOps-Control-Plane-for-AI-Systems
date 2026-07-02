@@ -15,6 +15,8 @@ Implemented today:
   monitoring, drift, and metrics endpoints.
 - Separate `/v1/health/live` and `/v1/health/ready` checks so local operations
   can distinguish API process liveness from model-serving readiness.
+- Startup validation for production-safety configuration such as rate limits,
+  payload limits, audit log path, API keys, and drift thresholds.
 - Dedicated Docker Compose trainer service for model training and MLflow
   registry promotion.
 - MLflow tracking and model registry backed by PostgreSQL and MinIO.
@@ -50,6 +52,8 @@ Current scope:
 - Grafana dashboard provisioning.
 - Docker Compose smoke test in CI.
 - API container healthcheck based on model-serving readiness.
+- Fail-fast settings validation for local abuse-protection, audit, and drift
+  controls.
 - Local reproducibility through DVC, Docker Compose, and `scripts/demo.ps1`.
 
 ## What Is Still Local/Demo-Only
@@ -99,6 +103,9 @@ Required before production:
   content-type checks, row limits, and scanning if required by the environment.
 - Add explicit CORS policy for real clients.
 - Add request size, timeout, and rate limits.
+- Keep startup validation strict so invalid rate limits, payload limits, audit
+  paths, API keys, or drift thresholds stop the service before it accepts
+  traffic.
 - Use least-privilege service accounts for API, trainer, MLflow, object storage,
   and database access.
 - Run containers as non-root where practical.

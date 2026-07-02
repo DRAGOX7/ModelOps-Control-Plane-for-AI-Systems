@@ -10,6 +10,11 @@ docker compose up -d api prometheus grafana
 docker compose ps
 ```
 
+The API validates production-safety settings at startup. If the API exits
+immediately, check `docker compose logs api` for invalid `MODELOPS_*` values
+such as zero rate limits, zero payload limits, invalid drift thresholds, blank
+configured API keys, or an empty audit log path while audit logging is enabled.
+
 ## Stop Stack
 
 ```powershell

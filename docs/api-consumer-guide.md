@@ -91,6 +91,11 @@ Rate-limited requests return HTTP `429` with `RATE_LIMIT_EXCEEDED`. Oversized
 payloads return HTTP `413` with either `PAYLOAD_TOO_LARGE` or
 `BATCH_SIZE_EXCEEDED`.
 
+These production-safety settings are validated at API startup. Invalid values
+such as zero limits, `MODELOPS_DRIFT_PSI_THRESHOLD_HIGH` less than or equal to
+the low threshold, or an empty audit log path with audit logging enabled cause
+startup to fail instead of silently running with broken controls.
+
 The limiter is intentionally simple and local: counters are stored in the API
 process memory, reset on process restart, and are not shared across multiple API
 replicas.

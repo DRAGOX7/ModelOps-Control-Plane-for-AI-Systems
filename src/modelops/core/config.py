@@ -1,5 +1,6 @@
 from functools import lru_cache
 
+from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -41,7 +42,61 @@ class Settings(BaseSettings):
         env_file=".env",
         env_file_encoding="utf-8",
         extra="ignore",
+        hide_input_in_errors=True,
     )
+
+    @model_validator(mode="after")
+    def validate_production_safety_settings(self) -> "Settings":
+        positive_integer_limits = {
+            "MODELOPS_RATE_LIMIT_REQUESTS": self.modelops_rate_limit_requests,
+            "MODELOPS_RATE_LIMIT_WINDOW_SECONDS": self.modelops_rate_limit_window_seconds,
+            "MODELOPS_MAX_BATCH_ROWS": self.modelops_max_batch_rows,
+            "MODELOPS_MAX_CSV_UPLOAD_BYTES": self.modelops_max_csv_upload_bytes,
+            "MODELOPS_MAX_JSON_BODY_BYTES": self.modelops_max_json_body_bytes,
+            "MODELOPS_DRIFT_MIN_RECORDS": self.modelops_drift_min_records,
+        }
+        for variable_name, limit_value in positive_integer_limits.items():
+            if limit_value <= 0:
+                raise ValueError(
+                    f"{variable_name} is invalid: received {limit_value}; "
+                    "expected value must be > 0."
+                )
+
+        if self.modelops_drift_psi_threshold_low < 0:
+            raise ValueError(
+                "MODELOPS_DRIFT_PSI_THRESHOLD_LOW is invalid: "
+                f"received {self.modelops_drift_psi_threshold_low}; expected value must be >= 0."
+            )
+
+        if self.modelops_drift_psi_threshold_high <= self.modelops_drift_psi_threshold_low:
+            raise ValueError(
+                "MODELOPS_DRIFT_PSI_THRESHOLD_HIGH is invalid: "
+                f"received {self.modelops_drift_psi_threshold_high}; expected value must be > "
+                f"MODELOPS_DRIFT_PSI_THRESHOLD_LOW ({self.modelops_drift_psi_threshold_low})."
+            )
+
+        if not 0 < self.modelops_drift_ks_p_value_threshold <= 1:
+            raise ValueError(
+                "MODELOPS_DRIFT_KS_P_VALUE_THRESHOLD is invalid: "
+                f"received {self.modelops_drift_ks_p_value_threshold}; "
+                "expected value must be > 0 and <= 1."
+            )
+
+        if self.modelops_audit_log_enabled and not self.modelops_audit_log_path.strip():
+            raise ValueError(
+                "MODELOPS_AUDIT_LOG_PATH is invalid: must not be empty when "
+                "MODELOPS_AUDIT_LOG_ENABLED is true."
+            )
+
+        blank_key_variables = {
+            "MODELOPS_API_KEY": self.modelops_api_key,
+            "MODELOPS_ADMIN_API_KEY": self.modelops_admin_api_key,
+        }
+        for variable_name, key_value in blank_key_variables.items():
+            if key_value is not None and not key_value.strip():
+                raise ValueError(f"{variable_name} is invalid: missing or empty API key.")
+
+        return self
 
 
 @lru_cache
