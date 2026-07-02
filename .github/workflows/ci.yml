@@ -122,60 +122,21 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y k6
 
-      - name: Wait for prediction readiness
+      - name: Wait for model-serving readiness
         run: |
           set -euo pipefail
 
-          cat > /tmp/modelops-prediction-payload.json <<'JSON'
-          {
-            "mean radius": 17.99,
-            "mean texture": 10.38,
-            "mean perimeter": 122.8,
-            "mean area": 1001.0,
-            "mean smoothness": 0.1184,
-            "mean compactness": 0.2776,
-            "mean concavity": 0.3001,
-            "mean concave points": 0.1471,
-            "mean symmetry": 0.2419,
-            "mean fractal dimension": 0.07871,
-            "radius error": 1.095,
-            "texture error": 0.9053,
-            "perimeter error": 8.589,
-            "area error": 153.4,
-            "smoothness error": 0.006399,
-            "compactness error": 0.04904,
-            "concavity error": 0.05373,
-            "concave points error": 0.01587,
-            "symmetry error": 0.03003,
-            "fractal dimension error": 0.006193,
-            "worst radius": 25.38,
-            "worst texture": 17.33,
-            "worst perimeter": 184.6,
-            "worst area": 2019.0,
-            "worst smoothness": 0.1622,
-            "worst compactness": 0.6656,
-            "worst concavity": 0.7119,
-            "worst concave points": 0.2654,
-            "worst symmetry": 0.4601,
-            "worst fractal dimension": 0.1189
-          }
-          JSON
-
           for attempt in {1..30}; do
-            if curl --fail --silent --show-error \
-              -X POST http://localhost:8000/v1/predictions \
-              -H "X-API-Key: change-me-api-key" \
-              -H "Content-Type: application/json" \
-              --data @/tmp/modelops-prediction-payload.json; then
-              echo "Prediction endpoint is ready."
+            if curl --fail --silent --show-error http://localhost:8000/v1/health/ready; then
+              echo "Model-serving path is ready."
               exit 0
             fi
 
-            echo "Waiting for prediction endpoint to become ready... attempt ${attempt}/30"
+            echo "Waiting for model-serving path to become ready... attempt ${attempt}/30"
             sleep 2
           done
 
-          echo "Prediction endpoint did not become ready within 60 seconds."
+          echo "Model-serving path did not become ready within 60 seconds."
           exit 1
 
       - name: Run k6 API smoke load test

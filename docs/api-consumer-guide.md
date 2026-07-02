@@ -41,6 +41,8 @@ shared environment.
 Public endpoints do not require an API key:
 
 - `GET /v1/health`
+- `GET /v1/health/live`
+- `GET /v1/health/ready`
 - `GET /v1/metadata`
 
 Protected endpoints require `MODELOPS_API_KEY` or the admin key:
@@ -112,8 +114,14 @@ Check health and metadata:
 
 ```powershell
 Invoke-RestMethod http://localhost:8000/v1/health
+Invoke-RestMethod http://localhost:8000/v1/health/live
+Invoke-RestMethod http://localhost:8000/v1/health/ready
 Invoke-RestMethod http://localhost:8000/v1/metadata
 ```
+
+`/v1/health/live` is a process liveness check. `/v1/health/ready` verifies the
+champion model-serving path can load and returns `MODEL_NOT_READY` with HTTP
+`503` until model-backed requests are ready.
 
 Inspect the currently loaded model:
 

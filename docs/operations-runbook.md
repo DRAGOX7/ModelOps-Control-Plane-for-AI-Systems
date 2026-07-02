@@ -34,12 +34,16 @@ docker compose logs grafana
 ```powershell
 docker compose ps
 Invoke-RestMethod http://localhost:8000/v1/health
+Invoke-RestMethod http://localhost:8000/v1/health/live
+Invoke-RestMethod http://localhost:8000/v1/health/ready
 Invoke-RestMethod http://localhost:8000/v1/metadata
 ```
 
 `docker compose ps` should show the `modelops-api` container as healthy after
-startup. The Compose healthcheck verifies the public API health endpoint inside
-the container and is separate from model prediction readiness.
+startup. `/v1/health/live` confirms the FastAPI process is alive.
+`/v1/health/ready` confirms the champion model-serving path can load. The API
+Compose healthcheck uses readiness so traffic and k6 smoke checks wait for
+model-backed requests, not only the web process.
 
 ## Run Demo Smoke Test
 

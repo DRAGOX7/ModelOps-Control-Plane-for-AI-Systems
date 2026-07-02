@@ -11,7 +11,7 @@ def test_api_service_has_healthcheck() -> None:
 
     assert api_healthcheck is not None
     assert api_healthcheck["test"][0] == "CMD-SHELL"
-    assert "http://localhost:8000/health" in api_healthcheck["test"][1]
+    assert "http://localhost:8000/v1/health/ready" in api_healthcheck["test"][1]
     assert api_healthcheck["interval"] == "10s"
     assert api_healthcheck["timeout"] == "5s"
     assert api_healthcheck["retries"] == 5

@@ -13,6 +13,8 @@ Implemented today:
 - FastAPI inference service with health, metadata, model reload, single
   prediction, JSON batch prediction, CSV batch prediction, batch history,
   monitoring, drift, and metrics endpoints.
+- Separate `/v1/health/live` and `/v1/health/ready` checks so local operations
+  can distinguish API process liveness from model-serving readiness.
 - Dedicated Docker Compose trainer service for model training and MLflow
   registry promotion.
 - MLflow tracking and model registry backed by PostgreSQL and MinIO.
@@ -47,6 +49,7 @@ Current scope:
 - Prometheus metrics for serving operations.
 - Grafana dashboard provisioning.
 - Docker Compose smoke test in CI.
+- API container healthcheck based on model-serving readiness.
 - Local reproducibility through DVC, Docker Compose, and `scripts/demo.ps1`.
 
 ## What Is Still Local/Demo-Only

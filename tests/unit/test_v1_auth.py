@@ -90,6 +90,48 @@ def test_v1_health_works_without_api_key() -> None:
     assert response.json() == {"status": "ok"}
 
 
+def test_v1_health_live_works_without_api_key() -> None:
+    response = client.get("/v1/health/live")
+
+    assert response.status_code == 200
+    assert response.json() == {"status": "ok"}
+
+
+def test_v1_health_ready_works_without_api_key(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(
+        "modelops.serving.v1_routes.load_champion_model",
+        lambda: DummyModel(),
+    )
+
+    response = client.get("/v1/health/ready")
+
+    assert response.status_code == 200
+    assert response.json() == {"status": "ready"}
+
+
+def test_v1_health_ready_returns_503_when_model_is_unavailable(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def fail_to_load_model() -> object:
+        raise RuntimeError("model unavailable")
+
+    monkeypatch.setattr(
+        "modelops.serving.v1_routes.load_champion_model",
+        fail_to_load_model,
+    )
+
+    response = client.get("/v1/health/ready")
+
+    assert response.status_code == 503
+    assert response.json()["detail"] == {
+        "error_code": "MODEL_NOT_READY",
+        "message": "Model serving path is not ready.",
+        "details": {"reason": "model unavailable"},
+    }
+
+
 def test_v1_metadata_works_without_api_key() -> None:
     response = client.get("/v1/metadata")
 

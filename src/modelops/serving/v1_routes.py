@@ -26,6 +26,7 @@ from modelops.serving.auth import require_admin_api_key, require_api_key
 from modelops.serving.errors import (
     batch_size_exceeded_error,
     model_alias_not_found_error,
+    model_not_ready_error,
     model_promotion_failed_error,
     model_registry_unavailable_error,
     model_reload_failed_error,
@@ -33,7 +34,7 @@ from modelops.serving.errors import (
     model_version_not_found_error,
     payload_too_large_error,
 )
-from modelops.serving.model_loader import reload_champion_model
+from modelops.serving.model_loader import load_champion_model, reload_champion_model
 from modelops.serving.schemas import (
     AuditEventResponse,
     AuditEventsResponse,
@@ -70,6 +71,21 @@ class V1MetadataResponse(MetadataResponse):
 @router.get("/health", response_model=HealthResponse)
 def health() -> HealthResponse:
     return routes.health()
+
+
+@router.get("/health/live", response_model=HealthResponse)
+def health_live() -> HealthResponse:
+    return routes.health()
+
+
+@router.get("/health/ready", response_model=HealthResponse)
+def health_ready() -> HealthResponse:
+    try:
+        load_champion_model()
+    except Exception as exc:
+        raise model_not_ready_error(str(exc)) from exc
+
+    return HealthResponse(status="ready")
 
 
 @router.get("/metadata", response_model=V1MetadataResponse)

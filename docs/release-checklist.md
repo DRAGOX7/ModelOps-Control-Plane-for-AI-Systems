@@ -74,8 +74,8 @@ docker compose down
 ```
 
 - In CI, run k6 smoke only after API health checks, training data preparation,
-  trainer bootstrap, model reload, and a successful authenticated
-  `/v1/predictions` readiness request.
+  trainer bootstrap, model reload, and a successful `/v1/health/ready`
+  readiness check.
 - Verify `docs/api/postman_collection.json` imports into Postman with
   `base_url`, `api_key`, and `admin_api_key` variables.
 - Verify `examples/api_client.py` is linked from README and documented in

@@ -11,6 +11,7 @@ class ApiErrorCode:
     INVALID_CSV = "INVALID_CSV"
     BATCH_REPORT_NOT_FOUND = "BATCH_REPORT_NOT_FOUND"
     MODEL_RELOAD_FAILED = "MODEL_RELOAD_FAILED"
+    MODEL_NOT_READY = "MODEL_NOT_READY"
     PREDICTION_FAILED = "PREDICTION_FAILED"
     BATCH_PREDICTION_FAILED = "BATCH_PREDICTION_FAILED"
     VALIDATION_ERROR = "VALIDATION_ERROR"
@@ -110,6 +111,15 @@ def model_reload_failed_error(message: str) -> HTTPException:
         status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
         error_code=ApiErrorCode.MODEL_RELOAD_FAILED,
         message=message,
+    )
+
+
+def model_not_ready_error(reason: str) -> HTTPException:
+    return api_error(
+        status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+        error_code=ApiErrorCode.MODEL_NOT_READY,
+        message="Model serving path is not ready.",
+        details={"reason": reason},
     )
 
 

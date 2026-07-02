@@ -364,7 +364,7 @@ $headers = @{ "X-API-Key" = "change-me-api-key" }
 $adminHeaders = @{ "X-API-Key" = "change-me-admin-key" }
 ```
 
-- Public: `/v1/health`, `/v1/metadata`
+- Public: `/v1/health`, `/v1/health/live`, `/v1/health/ready`, `/v1/metadata`
 - Regular key: model info/current, prediction, batch prediction, batch history,
   monitoring summary, drift report, and model version listing
 - Admin key: `/v1/models/reload`, `/v1/models/rollback`,
@@ -372,6 +372,10 @@ $adminHeaders = @{ "X-API-Key" = "change-me-admin-key" }
 
 Legacy unversioned routes remain available without API-key enforcement for
 backward compatibility. `/metrics/` remains unchanged for Prometheus scraping.
+
+`/v1/health/live` checks that the FastAPI process is alive. `/v1/health/ready`
+checks that the champion model-serving path can load and returns `MODEL_NOT_READY`
+with HTTP `503` until model-backed requests are ready.
 
 ## API Consumer Package
 
@@ -665,6 +669,7 @@ The CI workflow runs three jobs:
    - Builds `api`, `trainer`, and `mlflow` images.
    - Starts the minimum API stack with Docker Compose.
    - Verifies `/health`, `/metadata`, and `/metrics/`.
+   - Waits for `/v1/health/ready` before running k6.
    - Runs a short k6 smoke load test against `/v1`.
    - Prints Compose diagnostics on failure.
    - Always tears down the stack with `docker compose down -v`.

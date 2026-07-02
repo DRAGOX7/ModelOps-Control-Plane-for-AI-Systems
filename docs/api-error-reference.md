@@ -22,6 +22,7 @@ The API returns standardized JSON errors with this shape:
 | `INVALID_CSV` | 400 | CSV upload could not be parsed into valid feature rows. | Empty CSV, missing required columns, or non-numeric feature values. | Use the canonical 30 feature columns and numeric values. |
 | `BATCH_REPORT_NOT_FOUND` | 404 | Requested batch report does not exist. | Unknown `batch_id` or deleted local report file. | List batch history and retry with an existing batch ID. |
 | `MODEL_RELOAD_FAILED` | 500 | The serving process could not reload the configured model. | MLflow alias missing, artifact unavailable, or model load failure. | Check MLflow, MinIO, and the configured model name/alias. |
+| `MODEL_NOT_READY` | 503 | The model-serving path is not ready. | The champion model cannot be loaded from MLflow/artifact storage yet. | Check MLflow, MinIO, the champion alias, then reload or retry readiness. |
 | `PREDICTION_FAILED` | 500 | Single prediction failed after request validation. | Model is unavailable or inference raised an unexpected error. | Confirm the champion model is registered and reload the model. |
 | `BATCH_PREDICTION_FAILED` | 500 | Batch prediction failed after request validation. | Model is unavailable, report writing failed, or inference raised an unexpected error. | Check API logs, model readiness, and report directory permissions. |
 | `MODEL_VERSION_NOT_FOUND` | 404 | Requested MLflow model version was not found. | Rollback target version or staging promotion target does not exist for the configured model. | Call `/v1/models/versions` and choose an existing version. |
@@ -36,8 +37,6 @@ The API returns standardized JSON errors with this shape:
 Some product-planning names may appear in roadmap notes. The current emitted
 registry and rollback names are `MODEL_REGISTRY_UNAVAILABLE` and
 `MODEL_ROLLBACK_FAILED`, not `REGISTRY_UNAVAILABLE` or `ROLLBACK_FAILED`.
-`MODEL_NOT_READY` is not currently emitted as a distinct code; model readiness
-failures are surfaced through prediction or reload failures.
 
 ## Example Responses
 
@@ -111,6 +110,20 @@ failures are surfaced through prediction or reload failures.
     "error_code": "MODEL_RELOAD_FAILED",
     "message": "Model reload failed.",
     "details": {}
+  }
+}
+```
+
+### MODEL_NOT_READY
+
+```json
+{
+  "detail": {
+    "error_code": "MODEL_NOT_READY",
+    "message": "Model serving path is not ready.",
+    "details": {
+      "reason": "model unavailable"
+    }
   }
 }
 ```
