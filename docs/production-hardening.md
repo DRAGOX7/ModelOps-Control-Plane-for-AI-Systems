@@ -67,7 +67,7 @@ Current scope:
 
 | Area | Current state | Production requirement | Priority |
 | --- | --- | --- | --- |
-| API serving | FastAPI service with local Compose runtime | Hardened deployment target, health checks, resource limits, rollout strategy | High |
+| API serving | FastAPI service with local Compose runtime and API container healthcheck | Hardened deployment target, readiness checks, resource limits, rollout strategy | High |
 | Authentication | Local `/v1` API-key auth only | AuthN/AuthZ for API, MLflow, Grafana, and MinIO | High |
 | Secrets | Demo `.env.example` values | Secret manager or sealed deployment secrets with rotation | High |
 | TLS/networking | Plain local HTTP | TLS termination, ingress policy, private service networking | High |

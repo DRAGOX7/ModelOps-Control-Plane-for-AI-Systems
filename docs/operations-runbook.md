@@ -32,9 +32,14 @@ docker compose logs grafana
 ## Check Health
 
 ```powershell
+docker compose ps
 Invoke-RestMethod http://localhost:8000/v1/health
 Invoke-RestMethod http://localhost:8000/v1/metadata
 ```
+
+`docker compose ps` should show the `modelops-api` container as healthy after
+startup. The Compose healthcheck verifies the public API health endpoint inside
+the container and is separate from model prediction readiness.
 
 ## Run Demo Smoke Test
 
