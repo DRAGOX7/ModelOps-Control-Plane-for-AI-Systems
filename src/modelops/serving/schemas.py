@@ -3,7 +3,7 @@ from typing import Any
 
 from pydantic import BaseModel, Field, field_validator
 
-from modelops.domain import breast_cancer
+from modelops.tasks.tabular_breast_cancer import contract as breast_cancer
 
 
 class HealthResponse(BaseModel):

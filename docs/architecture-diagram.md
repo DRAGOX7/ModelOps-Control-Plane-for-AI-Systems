@@ -15,12 +15,14 @@ flowchart LR
     end
 
     audit --> serving["Model serving"]
+    task_contract["Tabular breast-cancer task contract\nfeatures and labels"] --> serving
     serving --> model_loader["Champion model loader"]
     model_loader --> mlflow_registry["MLflow registry\nbaseline-classifier aliases"]
     mlflow_registry --> postgres["PostgreSQL\nMLflow backend store"]
     mlflow_registry --> minio["MinIO\nmodel artifact store"]
 
-    trainer["Dockerized trainer service"] --> training["Training and evaluation"]
+    task_contract --> training["Training and evaluation"]
+    trainer["Dockerized trainer service"] --> training
     training --> mlflow_registry
     training --> reports["Evaluation reports"]
 
@@ -62,6 +64,8 @@ flowchart LR
 
 ## Main Boundaries
 
+- **Platform boundary:** auth, rate limits, audit, errors, metrics, registry lifecycle, backup helpers, and timeouts do not import the task package.
+- **Task boundary:** the breast-cancer feature and label contract lives under `modelops.tasks.tabular_breast_cancer` as the current tabular reference workload.
 - **Training boundary:** data preparation and model registration are separate
   from serving.
 - **Serving boundary:** FastAPI exposes stable `/v1` product routes and keeps

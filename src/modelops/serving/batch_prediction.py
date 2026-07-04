@@ -12,11 +12,6 @@ from uuid import uuid4
 import pandas as pd
 
 from modelops.core.config import get_settings
-from modelops.domain.breast_cancer import (
-    build_breast_cancer_feature_frame,
-    get_breast_cancer_feature_columns,
-    require_breast_cancer_feature_columns,
-)
 from modelops.serving.logging import log_event
 from modelops.serving.metrics import record_batch_prediction_metrics
 from modelops.serving.model_loader import get_champion_model_uri, load_champion_model
@@ -28,6 +23,11 @@ from modelops.serving.schemas import (
     BatchPredictionReportResponse,
     BatchPredictionRequest,
     BatchPredictionResponse,
+)
+from modelops.tasks.tabular_breast_cancer.contract import (
+    build_breast_cancer_feature_frame,
+    get_breast_cancer_feature_columns,
+    require_breast_cancer_feature_columns,
 )
 
 BATCH_PREDICTION_REPORT_DIR = Path("reports/batch_predictions")

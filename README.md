@@ -42,8 +42,11 @@ For a fast review, start here:
   engineering decisions, phase evolution, and limitations.
 - [Interview walkthrough](docs/interview-walkthrough.md) - 60-second,
   3-minute, and deep technical explanations with likely questions.
+- [Architecture](docs/architecture.md) - code boundaries and runtime structure.
 - [Architecture diagram](docs/architecture-diagram.md) - Mermaid source for the
   control-plane architecture.
+- [Platform boundaries](docs/platform-boundaries.md) - reusable platform,
+  application composition, and tabular workload layers.
 - [API consumer guide](docs/api-consumer-guide.md) - `/v1` usage, auth,
   examples, and operational API flows.
 - [Model promotion workflow](docs/model-promotion-workflow.md) - version to
@@ -773,6 +776,7 @@ scaling.
 
 ## Key Engineering Features
 
+- Explicit platform/application/task boundaries with the breast-cancer classifier kept as a tabular reference workload.
 - Centralized breast cancer feature contract shared by API schemas, DataFrame construction, CSV validation, and MLflow signature generation.
 - Unified structured FastAPI error responses.
 - Prediction outputs include class probabilities when the model supports them.

@@ -6,7 +6,6 @@ from typing import Any
 import pandas as pd
 
 from modelops.core.config import get_settings
-from modelops.domain.breast_cancer import build_breast_cancer_feature_frame
 from modelops.monitoring.prediction_logger import (
     generate_request_id,
     write_prediction_log,
@@ -18,11 +17,12 @@ from modelops.serving.schemas import (
     BreastCancerPredictionRequest,
     PredictionResponse,
 )
+from modelops.tasks.tabular_breast_cancer.contract import (
+    BREAST_CANCER_CLASS_LABELS,
+    build_breast_cancer_feature_frame,
+)
 
-CLASS_LABELS = {
-    0: "malignant",
-    1: "benign",
-}
+CLASS_LABELS = BREAST_CANCER_CLASS_LABELS
 
 
 def _extract_probabilities(

@@ -1,7 +1,8 @@
 # Production Hardening Plan
 
-This project is a production-style local MLOps system. It demonstrates many of
-the engineering boundaries used in production ML platforms, but it is not fully
+This project is a production-style local MLOps control plane with a tabular
+reference workload. It demonstrates many of the engineering boundaries used in
+production ML platforms, but it is not fully
 production-ready. It does not currently implement cloud deployment,
 Kubernetes, production identity management, autoscaling, TLS termination,
 centralized secret management, or production alerting.
@@ -21,6 +22,8 @@ Implemented today:
   Compose operation.
 - Startup validation for production-safety configuration such as rate limits,
   payload limits, audit log path, API keys, and drift thresholds.
+- Explicit reusable platform, application composition, and breast-cancer tabular
+  task package boundaries documented in [platform-boundaries.md](platform-boundaries.md).
 - Dedicated Docker Compose trainer service for model training and MLflow
   registry promotion.
 - MLflow tracking and model registry backed by PostgreSQL and MinIO.
@@ -50,7 +53,7 @@ Current scope:
 - Clear separation of training, serving, registry, monitoring, and data
   pipeline concerns.
 - Typed FastAPI request and response contracts.
-- Centralized feature contract for the concrete breast cancer model.
+- Centralized feature contract for the concrete breast cancer model under `modelops.tasks.tabular_breast_cancer`, with legacy domain imports preserved.
 - Structured error responses for validation and CSV upload failures.
 - Model registry alias flow using `baseline-classifier@champion`.
 - Dedicated trainer runtime instead of training inside the API container.
@@ -361,6 +364,8 @@ Production additions:
 - Validate the reusable template in CI with generated-project smoke tests.
 - Add matrix template generation tests across task types and package names.
 - Add semantic versioning and release notes for the template scaffold.
+- Add adapter-boundary validation when Phase 62 introduces task adapters; do not
+  let reusable platform modules import concrete task packages.
 - Preserve build artifacts and test reports.
 
 ## API Lifecycle Management

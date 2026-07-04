@@ -10,11 +10,11 @@ from mlflow.models import infer_signature
 from sklearn.ensemble import RandomForestClassifier
 
 from modelops.core.config import get_settings
-from modelops.domain.breast_cancer import require_breast_cancer_feature_columns
 from modelops.evaluation.gates import evaluate_metric_gates
 from modelops.evaluation.metrics import compute_binary_classification_metrics
 from modelops.evaluation.reports import write_json_report
 from modelops.registry.model_registry import register_and_promote_model
+from modelops.tasks.tabular_breast_cancer.contract import require_breast_cancer_feature_columns
 from modelops.training.config import (
     TrainingConfig,
     flatten_config_for_mlflow,
