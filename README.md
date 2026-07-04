@@ -56,6 +56,8 @@ For a fast review, start here:
   staging plan.
 - [Operations runbook](docs/operations-runbook.md) - local/staging operating
   commands.
+- [Backup and restore](docs/backup-and-restore.md) - local backup,
+  verification, and restore automation.
 - [Screenshot checklist](docs/screenshot-checklist.md) - existing evidence and
   recommended additions.
 
@@ -174,6 +176,9 @@ validation and tagging checklist used for public releases.
 Release evidence and supply-chain artifacts are documented in
 [docs/release-artifacts.md](docs/release-artifacts.md), including SBOM and CI
 security report outputs.
+
+Local backup and restore automation is documented in
+[docs/backup-and-restore.md](docs/backup-and-restore.md).
 
 ## End-to-End Workflow
 
@@ -457,6 +462,23 @@ Invoke-RestMethod `
 See [docs/audit-logging.md](docs/audit-logging.md) for event shape,
 configuration, and local limitations.
 
+## Backup And Restore
+
+Local backup automation captures PostgreSQL MLflow metadata, MinIO MLflow
+artifacts, audit logs, and batch prediction reports into a timestamped
+`backups/` folder with a SHA-256 manifest.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/backup-modelops.ps1 -DryRun
+powershell -ExecutionPolicy Bypass -File scripts/backup-modelops.ps1
+powershell -ExecutionPolicy Bypass -File scripts/verify-backup.ps1 -BackupPath backups/modelops-backup-YYYYMMDDTHHMMSSZ
+powershell -ExecutionPolicy Bypass -File scripts/restore-modelops.ps1 -BackupPath backups/modelops-backup-YYYYMMDDTHHMMSSZ -DryRun
+```
+
+Real restore requires `-ConfirmRestore`. See
+[docs/backup-and-restore.md](docs/backup-and-restore.md) for safeguards,
+excluded secrets, and recovery verification steps.
+
 ## API Examples
 
 Health:
@@ -727,6 +749,8 @@ scaling.
 - Baseline k6 smoke load testing for the stable `/v1` API surface.
 - In-process `/v1` rate limiting and request-size limits for local abuse protection.
 - Local JSONL audit log for auth failures, abuse rejections, reloads, and rollbacks.
+- Local backup, verification, and restore scripts for MLflow metadata,
+  artifacts, audit logs, and batch reports.
 - Admin-protected MLflow alias promotion path from model version to `staging` to `champion`.
 
 ## Recruiter And Interviewer Summary
@@ -770,6 +794,7 @@ deployment.
 - `/v1` rate limiting is in-memory, resets on API restart, and is not shared
   across multiple API replicas.
 - Audit logs are local JSONL files, not tamper-evident or centralized.
+- Backups are local, unencrypted, and not copied off-host by default.
 - MLflow may emit Git metadata warnings in slim containers because Git is not installed in those images.
 - MLflow may warn that inferred integer output schema columns cannot represent missing values. This is currently a warning from signature inference, not a failing training condition.
 - Compose volumes and local reports are development artifacts. Use `docker compose down -v` when you want a clean local reset.

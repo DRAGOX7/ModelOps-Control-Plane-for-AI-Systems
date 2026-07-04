@@ -32,6 +32,7 @@ models/
 artifacts/
 mlruns/
 reports/
+backups/
 
 # DVC
 .dvc/tmp/

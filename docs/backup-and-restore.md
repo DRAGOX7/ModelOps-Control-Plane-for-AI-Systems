@@ -1,0 +1,158 @@
+# Backup And Restore
+
+This project includes local PowerShell automation for backing up and restoring
+the Docker Compose ModelOps stack. It is designed for a single-instance local or
+simple staging environment.
+
+This is not a replacement for managed database backups, object-storage
+replication, encrypted off-host storage, or a full disaster recovery program.
+
+## What Is Backed Up
+
+`scripts/backup-modelops.ps1` creates a timestamped folder under `backups/`:
+
+```text
+backups/modelops-backup-YYYYMMDDTHHMMSSZ/
+  manifest.json
+  postgres/mlflow-postgres.dump
+  minio/mlflow-artifacts/
+  reports/audit/
+  reports/batch_predictions/
+```
+
+Included data:
+
+- PostgreSQL MLflow backend metadata using `pg_dump`.
+- MinIO MLflow artifact bucket data copied from the local container.
+- Local audit logs under `reports/audit/`.
+- Local batch prediction reports under `reports/batch_predictions/`.
+
+Excluded data:
+
+- `.env`, `.env.local`, `.env.staging`, and other secret-bearing files.
+- API keys, admin API keys, database passwords, and MinIO credentials.
+- Source code.
+- Virtual environments, local caches, and generated CI/security artifacts.
+
+## Manifest And Integrity Checks
+
+Every real backup writes `manifest.json` with:
+
+- UTC timestamp.
+- Relative artifact paths.
+- File sizes.
+- SHA-256 checksums.
+
+Verify a backup before restore:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/verify-backup.ps1 `
+  -BackupPath backups/modelops-backup-YYYYMMDDTHHMMSSZ
+```
+
+Verification fails with a non-zero exit code when:
+
+- `manifest.json` is missing.
+- a listed artifact is missing.
+- a file size changed.
+- a SHA-256 checksum does not match.
+
+## Create A Backup
+
+Start the stack components first:
+
+```powershell
+docker compose up -d postgres minio mlflow api
+```
+
+Preview the backup without writing files:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/backup-modelops.ps1 -DryRun
+```
+
+Create a backup:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/backup-modelops.ps1
+```
+
+The script prints the generated backup path and the verification command.
+
+## Restore A Backup
+
+Always verify first:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/verify-backup.ps1 `
+  -BackupPath backups/modelops-backup-YYYYMMDDTHHMMSSZ
+```
+
+Preview restore operations without changing data:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/restore-modelops.ps1 `
+  -BackupPath backups/modelops-backup-YYYYMMDDTHHMMSSZ `
+  -DryRun
+```
+
+Run a real restore only after reviewing the target backup path:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/restore-modelops.ps1 `
+  -BackupPath backups/modelops-backup-YYYYMMDDTHHMMSSZ `
+  -ConfirmRestore
+```
+
+Safety behavior:
+
+- Real restore is refused unless `-ConfirmRestore` is supplied.
+- Checksums are verified before restore.
+- Report files are copied back without deleting unrelated report data.
+- MinIO artifacts are extracted back into `/data` without deleting unrelated
+  objects.
+- PostgreSQL restore uses `pg_restore --clean --if-exists` for objects included
+  in the dump.
+
+## Recovery Verification
+
+After restore, verify the stack before using it:
+
+```powershell
+Invoke-RestMethod http://localhost:8000/v1/health/ready
+```
+
+Then confirm the MLflow champion model:
+
+```powershell
+$headers = @{ "X-API-Key" = "change-me-api-key" }
+Invoke-RestMethod `
+  -Uri http://localhost:8000/v1/models/current `
+  -Headers $headers
+```
+
+Run a prediction smoke test or the local demo script:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/demo.ps1
+```
+
+## Limitations
+
+- Backups are local by default and are ignored by Git.
+- Backups are not encrypted.
+- Backups are not automatically copied off-host.
+- The scripts assume Docker Compose service names from this repository.
+- The restore process is suitable for this local prototype and simple staging
+  plan, not a multi-region production disaster recovery process.
+
+Future production upgrades:
+
+- Encrypted backups.
+- Off-host or object-storage backup copies.
+- Scheduled backup jobs.
+- Restore drills in staging.
+- Backup retention policies.
+- Database-native point-in-time recovery.
+- Object-storage replication or lifecycle policies.
+- Signed backup manifests or tamper-evident backup metadata.

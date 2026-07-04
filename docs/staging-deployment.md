@@ -74,6 +74,20 @@ Persist and back up:
 Use tested volume backups before changing model registry aliases or upgrading
 images.
 
+For the current single-VM blueprint, use the local backup automation before
+risky operations:
+
+```bash
+powershell -ExecutionPolicy Bypass -File scripts/backup-modelops.ps1
+powershell -ExecutionPolicy Bypass -File scripts/verify-backup.ps1 \
+  -BackupPath backups/modelops-backup-YYYYMMDDTHHMMSSZ
+```
+
+The generated backup captures PostgreSQL MLflow metadata, MinIO MLflow
+artifacts, audit logs, and batch prediction reports. It intentionally excludes
+`.env` files and secrets. Store environment secrets separately in the staging
+secret process.
+
 ## Start And Smoke Test
 
 ```bash
@@ -128,6 +142,8 @@ Suggested restricted staging URLs:
 - In-process rate limits reset on API restart and are not distributed.
 - Local JSONL audit logs are not tamper-evident.
 - Backups must be tested; volume snapshots alone are not a restore strategy.
+- Local backup artifacts are not encrypted or copied off-host unless the
+  operator adds that process.
 - MLflow, MinIO, Grafana, and PostgreSQL need stronger access control before
   exposure beyond a private staging network.
 - HTTPS and firewall rules are operator responsibilities in this blueprint.

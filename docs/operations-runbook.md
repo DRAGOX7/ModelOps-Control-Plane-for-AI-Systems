@@ -153,24 +153,52 @@ environment to adjust local retention.
 
 ## Backup Volumes
 
-At minimum, back up:
+Use the local backup script for PostgreSQL MLflow metadata, MinIO MLflow
+artifacts, audit logs, and batch prediction reports:
 
-- PostgreSQL volume.
-- MinIO volume.
-- Grafana volume.
-- `reports/`.
-- `.env` for the environment, stored securely outside Git.
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/backup-modelops.ps1 -DryRun
+powershell -ExecutionPolicy Bypass -File scripts/backup-modelops.ps1
+```
+
+Verify the generated backup before relying on it:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/verify-backup.ps1 `
+  -BackupPath backups/modelops-backup-YYYYMMDDTHHMMSSZ
+```
+
+Backups are written under `backups/`, which is ignored by Git. They include a
+`manifest.json` file with sizes and SHA-256 checksums. They do not include
+`.env`, API keys, passwords, source code, or virtual environments.
 
 For staging, stop write-heavy activity before taking simple filesystem backups.
-For production, use database-native and object-storage-native backup tooling.
+For production, use encrypted off-host backups plus database-native and
+object-storage-native backup tooling.
 
 ## Restore Notes
 
-1. Restore PostgreSQL metadata before starting MLflow.
-2. Restore MinIO artifacts before API model reload.
-3. Restore `reports/` if audit, drift, or batch history is needed.
-4. Start the stack.
-5. Run `/v1/health`, `/v1/metadata`, `/v1/models/current`, and a prediction
+Preview restore operations first:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/restore-modelops.ps1 `
+  -BackupPath backups/modelops-backup-YYYYMMDDTHHMMSSZ `
+  -DryRun
+```
+
+Real restore is refused unless `-ConfirmRestore` is supplied:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/restore-modelops.ps1 `
+  -BackupPath backups/modelops-backup-YYYYMMDDTHHMMSSZ `
+  -ConfirmRestore
+```
+
+After restore:
+
+1. Run `/v1/health/ready`.
+2. Confirm `/v1/models/current` returns the expected MLflow champion model.
+3. Run a prediction
    smoke test.
 
 ## Incident Checklist

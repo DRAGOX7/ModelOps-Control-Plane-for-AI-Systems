@@ -64,7 +64,11 @@ Current scope:
   not protected by production authentication in this repo.
 - No TLS termination or certificate management is implemented.
 - No production network segmentation or ingress policy is implemented.
-- No backup, restore, retention, or disaster recovery automation is implemented.
+- Local backup, verification, and restore automation exists for PostgreSQL
+  MLflow metadata, MinIO MLflow artifacts, audit logs, and batch prediction
+  reports.
+- No encrypted off-host backup, scheduled backup, or production disaster
+  recovery system is implemented.
 - No autoscaling, rollout controller, blue/green deployment, or canary release
   mechanism is implemented.
 - No alert routing to email, Slack, PagerDuty, or incident systems is
@@ -86,7 +90,7 @@ Current scope:
 | CI/CD | Quality gates and Compose smoke test | Build provenance, image scanning, deploy workflows, rollback gates | Medium |
 | Data/drift | Local PSI/KS drift report | Scheduled drift jobs, validated baselines, thresholds, alerting, retraining policy | Medium |
 | Performance | No load test gate | Load tests, latency budgets, capacity plans, resource limits | Medium |
-| Backups | Not automated | Tested backup and restore for database, artifacts, reports, configs | High |
+| Backups | Local PowerShell backup, verification, and restore scripts | Encrypted off-host backups, scheduled restore drills, RPO/RTO ownership | High |
 | Cost | Local Docker only | Resource quotas, budgets, utilization dashboards | Low |
 
 ## Security Hardening
@@ -441,11 +445,26 @@ Required before production:
 
 ## Backup And Disaster Recovery
 
+Current state:
+
+- `scripts/backup-modelops.ps1` creates timestamped local backups under
+  `backups/`.
+- `scripts/verify-backup.ps1` validates the manifest, file sizes, and SHA-256
+  checksums.
+- `scripts/restore-modelops.ps1` verifies checksums first and refuses real
+  restore unless `-ConfirmRestore` is supplied.
+- Backups include PostgreSQL MLflow metadata, MinIO MLflow artifacts, audit
+  logs, and batch prediction reports.
+- Backups exclude `.env` files, API keys, passwords, and source code.
+
 Required:
 
-- Backup PostgreSQL metadata.
-- Backup or replicate MLflow artifacts in object storage.
-- Preserve training configs, code version, and DVC metadata.
+- Encrypt backup artifacts.
+- Copy backups off-host.
+- Schedule backups.
+- Define backup retention.
+- Preserve training configs, code version, and DVC metadata through Git and
+  release artifacts.
 - Test restore into a clean environment.
 - Define recovery time objective and recovery point objective.
 - Document ownership and escalation steps.

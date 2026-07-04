@@ -82,6 +82,26 @@ docker compose down
   `docs/api-consumer-guide.md`.
 - Review [docs/staging-deployment.md](staging-deployment.md) and
   [docs/operations-runbook.md](operations-runbook.md).
+- Review [docs/backup-and-restore.md](backup-and-restore.md).
+- Run backup automation dry-run before release:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/backup-modelops.ps1 -DryRun
+```
+
+- If preparing an operational release rehearsal, create and verify a local
+  backup:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/backup-modelops.ps1
+powershell -ExecutionPolicy Bypass -File scripts/verify-backup.ps1 `
+  -BackupPath backups/modelops-backup-YYYYMMDDTHHMMSSZ
+powershell -ExecutionPolicy Bypass -File scripts/restore-modelops.ps1 `
+  -BackupPath backups/modelops-backup-YYYYMMDDTHHMMSSZ `
+  -DryRun
+```
+
+- Confirm generated `backups/` output remains ignored by Git.
 - Confirm `.env.staging.example` contains placeholders only and no real secrets.
 - Render Mermaid diagrams in README and
   [docs/architecture-diagram.md](architecture-diagram.md) in GitHub preview.
