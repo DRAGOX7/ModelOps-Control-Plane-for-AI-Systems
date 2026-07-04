@@ -201,6 +201,25 @@ After restore:
 3. Run a prediction
    smoke test.
 
+## Isolated Restore Drill
+
+Run a restore drill before trusting a backup for recovery:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/restore-drill.ps1 `
+  -BackupPath backups/modelops-backup-YYYYMMDDTHHMMSSZ
+```
+
+The drill uses a temporary Compose project named
+`modelops-restore-drill-<timestamp>` and isolated volumes. It restores
+PostgreSQL metadata, MinIO MLflow artifacts, audit logs, and batch reports into
+temporary resources, verifies MLflow, `/v1/health/live`, `/v1/health/ready`,
+`baseline-classifier`, and the `champion` alias, then removes temporary
+containers, networks, volumes, and files.
+
+Use `-KeepEnvironment` only when debugging a failed drill. Clean it up afterward
+with the command printed by the script.
+
 ## Incident Checklist
 
 1. Confirm API health.

@@ -6,8 +6,12 @@ import pytest
 from modelops.backup.artifacts import (
     BackupVerificationError,
     assert_restore_allowed,
+    build_restore_drill_project_name,
     create_backup_manifest,
     ensure_no_secret_values,
+    reject_normal_compose_resources,
+    require_champion_alias,
+    should_cleanup_restore_drill,
     verify_backup_manifest,
 )
 
@@ -104,3 +108,50 @@ def test_secret_values_in_manifest_are_rejected(tmp_path: Path) -> None:
 
     with pytest.raises(BackupVerificationError, match="secret-like value"):
         ensure_no_secret_values(manifest, secret_values=["modelops123"])
+
+
+def test_restore_drill_project_name_is_unique_and_isolated() -> None:
+    first = build_restore_drill_project_name("20260704T120000Z")
+    second = build_restore_drill_project_name("20260704T120001Z")
+
+    assert first == "modelops-restore-drill-20260704t120000z"
+    assert second == "modelops-restore-drill-20260704t120001z"
+    assert first != second
+    assert not first.startswith("modelops_")
+
+
+def test_normal_compose_resource_names_are_rejected() -> None:
+    with pytest.raises(BackupVerificationError, match="normal ModelOps resource"):
+        reject_normal_compose_resources(
+            project_name="modelops",
+            resource_names=["modelops_postgres_data"],
+        )
+
+
+def test_restore_drill_project_does_not_reference_original_volumes() -> None:
+    reject_normal_compose_resources(
+        project_name="modelops-restore-drill-20260704T120000Z",
+        resource_names=[
+            "modelops-restore-drill-20260704T120000Z_postgres_data",
+            "modelops-restore-drill-20260704T120000Z_minio_data",
+        ],
+    )
+
+
+def test_require_champion_alias_fails_when_missing() -> None:
+    with pytest.raises(BackupVerificationError, match="champion alias"):
+        require_champion_alias(
+            [
+                {"version": "1", "aliases": ["staging"]},
+                {"version": "2", "aliases": []},
+            ]
+        )
+
+
+def test_require_champion_alias_accepts_matching_alias() -> None:
+    require_champion_alias([{"version": "1", "aliases": ["champion"]}])
+
+
+def test_restore_drill_cleanup_policy() -> None:
+    assert should_cleanup_restore_drill(keep_environment=False) is True
+    assert should_cleanup_restore_drill(keep_environment=True) is False

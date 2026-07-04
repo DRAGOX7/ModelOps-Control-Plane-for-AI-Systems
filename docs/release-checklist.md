@@ -101,6 +101,15 @@ powershell -ExecutionPolicy Bypass -File scripts/restore-modelops.ps1 `
   -DryRun
 ```
 
+- Run an isolated restore drill when Docker is available:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/restore-drill.ps1 `
+  -BackupPath backups/modelops-backup-YYYYMMDDTHHMMSSZ
+```
+
+- Confirm the restore drill removes temporary resources unless
+  `-KeepEnvironment` was intentionally used.
 - Confirm generated `backups/` output remains ignored by Git.
 - Confirm `.env.staging.example` contains placeholders only and no real secrets.
 - Render Mermaid diagrams in README and

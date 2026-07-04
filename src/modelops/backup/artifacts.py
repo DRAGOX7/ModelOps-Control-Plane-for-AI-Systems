@@ -118,6 +118,43 @@ def ensure_no_secret_values(manifest: dict[str, Any], secret_values: list[str]) 
             raise BackupVerificationError("Backup manifest contains a secret-like value.")
 
 
+def build_restore_drill_project_name(timestamp: str) -> str:
+    """Build an isolated Docker Compose project name for a restore drill."""
+    safe_timestamp = "".join(character.lower() for character in timestamp if character.isalnum())
+    return f"modelops-restore-drill-{safe_timestamp}"
+
+
+def reject_normal_compose_resources(*, project_name: str, resource_names: list[str]) -> None:
+    """Reject project or volume names that could target the normal local stack."""
+    blocked_names = {
+        "modelops",
+        "modelops_default",
+        "modelops_postgres_data",
+        "modelops_minio_data",
+        "modelops_grafana-data",
+    }
+    checked_names = {project_name, *resource_names}
+    for resource_name in checked_names:
+        if resource_name in blocked_names:
+            raise BackupVerificationError(
+                f"Restore drill refused normal ModelOps resource: {resource_name}"
+            )
+
+
+def require_champion_alias(model_versions: list[dict[str, Any]]) -> None:
+    """Validate that MLflow model versions include the champion alias."""
+    for version in model_versions:
+        aliases = version.get("aliases", [])
+        if isinstance(aliases, list) and "champion" in aliases:
+            return
+    raise BackupVerificationError("Restored MLflow registry is missing the champion alias.")
+
+
+def should_cleanup_restore_drill(*, keep_environment: bool) -> bool:
+    """Return whether the isolated restore drill environment should be removed."""
+    return not keep_environment
+
+
 def main() -> None:
     """Small CLI used by local PowerShell backup scripts."""
     import argparse
@@ -133,6 +170,13 @@ def main() -> None:
     verify_parser = subparsers.add_parser("verify")
     verify_parser.add_argument("--backup-dir", required=True)
 
+    require_champion_parser = subparsers.add_parser("require-champion")
+    require_champion_parser.add_argument("--versions-json", required=True)
+
+    check_resources_parser = subparsers.add_parser("check-restore-drill-resources")
+    check_resources_parser.add_argument("--project-name", required=True)
+    check_resources_parser.add_argument("--resource-names", nargs="*", default=[])
+
     args = parser.parse_args()
     try:
         if args.command == "write-manifest":
@@ -145,6 +189,15 @@ def main() -> None:
         elif args.command == "verify":
             manifest = verify_backup_manifest(Path(args.backup_dir))
             print(f"Verified {len(manifest['files'])} backup artifact(s).")
+        elif args.command == "require-champion":
+            require_champion_alias(cast(list[dict[str, Any]], json.loads(args.versions_json)))
+            print("Champion alias exists in restored MLflow registry.")
+        elif args.command == "check-restore-drill-resources":
+            reject_normal_compose_resources(
+                project_name=args.project_name,
+                resource_names=args.resource_names,
+            )
+            print("Restore drill resource names are isolated.")
     except BackupVerificationError as exc:
         raise SystemExit(str(exc)) from exc
 

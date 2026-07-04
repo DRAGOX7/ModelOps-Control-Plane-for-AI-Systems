@@ -88,6 +88,17 @@ artifacts, audit logs, and batch prediction reports. It intentionally excludes
 `.env` files and secrets. Store environment secrets separately in the staging
 secret process.
 
+Periodically run the isolated restore drill from an operator workstation:
+
+```bash
+powershell -ExecutionPolicy Bypass -File scripts/restore-drill.ps1 \
+  -BackupPath backups/modelops-backup-YYYYMMDDTHHMMSSZ
+```
+
+The drill validates restore mechanics in temporary Docker volumes. It is useful
+staging evidence, but it is not a substitute for encrypted off-host backups,
+scheduled restore drills, or formal RPO/RTO ownership.
+
 ## Start And Smoke Test
 
 ```bash

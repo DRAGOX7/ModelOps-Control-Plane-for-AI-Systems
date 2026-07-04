@@ -67,6 +67,8 @@ Current scope:
 - Local backup, verification, and restore automation exists for PostgreSQL
   MLflow metadata, MinIO MLflow artifacts, audit logs, and batch prediction
   reports.
+- An isolated local restore drill validates backups in temporary Docker volumes
+  without touching normal ModelOps volumes.
 - No encrypted off-host backup, scheduled backup, or production disaster
   recovery system is implemented.
 - No autoscaling, rollout controller, blue/green deployment, or canary release
@@ -453,9 +455,14 @@ Current state:
   checksums.
 - `scripts/restore-modelops.ps1` verifies checksums first and refuses real
   restore unless `-ConfirmRestore` is supplied.
+- `scripts/restore-drill.ps1` restores into an isolated temporary Compose
+  project and verifies MLflow, API liveness/readiness, the registered model,
+  and the `champion` alias.
 - Backups include PostgreSQL MLflow metadata, MinIO MLflow artifacts, audit
   logs, and batch prediction reports.
 - Backups exclude `.env` files, API keys, passwords, and source code.
+- The restore drill is local Docker recovery evidence, not production disaster
+  recovery certification.
 
 Required:
 
@@ -466,6 +473,7 @@ Required:
 - Preserve training configs, code version, and DVC metadata through Git and
   release artifacts.
 - Test restore into a clean environment.
+- Schedule restore drills in staging.
 - Define recovery time objective and recovery point objective.
 - Document ownership and escalation steps.
 

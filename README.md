@@ -58,6 +58,8 @@ For a fast review, start here:
   commands.
 - [Backup and restore](docs/backup-and-restore.md) - local backup,
   verification, and restore automation.
+- [Isolated restore drill](docs/restore-drill.md) - temporary Docker restore
+  validation without touching normal volumes.
 - [Screenshot checklist](docs/screenshot-checklist.md) - existing evidence and
   recommended additions.
 
@@ -179,6 +181,8 @@ security report outputs.
 
 Local backup and restore automation is documented in
 [docs/backup-and-restore.md](docs/backup-and-restore.md).
+The isolated restore drill is documented in
+[docs/restore-drill.md](docs/restore-drill.md).
 
 ## End-to-End Workflow
 
@@ -473,11 +477,14 @@ powershell -ExecutionPolicy Bypass -File scripts/backup-modelops.ps1 -DryRun
 powershell -ExecutionPolicy Bypass -File scripts/backup-modelops.ps1
 powershell -ExecutionPolicy Bypass -File scripts/verify-backup.ps1 -BackupPath backups/modelops-backup-YYYYMMDDTHHMMSSZ
 powershell -ExecutionPolicy Bypass -File scripts/restore-modelops.ps1 -BackupPath backups/modelops-backup-YYYYMMDDTHHMMSSZ -DryRun
+powershell -ExecutionPolicy Bypass -File scripts/restore-drill.ps1 -BackupPath backups/modelops-backup-YYYYMMDDTHHMMSSZ
 ```
 
 Real restore requires `-ConfirmRestore`. See
 [docs/backup-and-restore.md](docs/backup-and-restore.md) for safeguards,
-excluded secrets, and recovery verification steps.
+excluded secrets, and recovery verification steps. The restore drill creates a
+temporary Docker Compose project with isolated volumes and removes it by
+default.
 
 ## API Examples
 
@@ -751,6 +758,7 @@ scaling.
 - Local JSONL audit log for auth failures, abuse rejections, reloads, and rollbacks.
 - Local backup, verification, and restore scripts for MLflow metadata,
   artifacts, audit logs, and batch reports.
+- Isolated restore drill for validating a backup in temporary Docker volumes.
 - Admin-protected MLflow alias promotion path from model version to `staging` to `champion`.
 
 ## Recruiter And Interviewer Summary

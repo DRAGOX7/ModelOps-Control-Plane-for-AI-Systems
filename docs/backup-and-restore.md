@@ -137,6 +137,33 @@ Run a prediction smoke test or the local demo script:
 powershell -ExecutionPolicy Bypass -File scripts/demo.ps1
 ```
 
+## Isolated Restore Drill
+
+Use the restore drill to prove a verified backup can restore into temporary
+Docker volumes without touching the normal ModelOps stack:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/restore-drill.ps1 `
+  -BackupPath backups/modelops-backup-YYYYMMDDTHHMMSSZ
+```
+
+The drill creates a unique Compose project named
+`modelops-restore-drill-<timestamp>`, restores PostgreSQL and MinIO into
+isolated volumes, starts MLflow and the API against the restored data, verifies
+`/v1/health/live`, `/v1/health/ready`, MLflow reachability, the
+`baseline-classifier` registered model, and the `champion` alias, then removes
+temporary containers, networks, volumes, and files.
+
+For debugging, keep the temporary environment:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/restore-drill.ps1 `
+  -BackupPath backups/modelops-backup-YYYYMMDDTHHMMSSZ `
+  -KeepEnvironment
+```
+
+See [restore-drill.md](restore-drill.md) for isolation details and limitations.
+
 ## Limitations
 
 - Backups are local by default and are ignored by Git.

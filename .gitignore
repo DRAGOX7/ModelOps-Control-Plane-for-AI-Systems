@@ -47,6 +47,7 @@ Thumbs.db
 
 # Temporary generated template validation projects
 tmp/template-validation/
+tmp/restore-drills/
 
 
 
