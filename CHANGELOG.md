@@ -2,6 +2,23 @@
 
 All notable changes to this project are documented here.
 
+## v0.3.0
+
+- Added explicit Docker/API healthcheck support plus separate liveness and
+  model-serving readiness endpoints.
+- Added fail-fast startup validation for production-safety configuration such as
+  rate limits, payload limits, audit settings, drift thresholds, and request
+  timeouts.
+- Added local audit log size-based rotation and retention.
+- Added local backup, verification, restore, and isolated restore-drill
+  automation for Docker Compose recovery evidence.
+- Added a unified operational smoke check for service health, readiness,
+  registry state, prediction, monitoring, audit, and optional backup validation.
+- Added bounded request execution with standardized `REQUEST_TIMEOUT` errors and
+  graceful API shutdown settings.
+- Fixed Bandit B112 audit log reader handling by narrowing read exceptions and
+  logging skipped unreadable files.
+
 ## v0.2.0
 
 - Added a stable `/v1` product API surface while preserving legacy routes.
@@ -23,3 +40,4 @@ All notable changes to this project are documented here.
   model registry, FastAPI serving, JSON and CSV batch prediction, Prometheus
   metrics, Grafana dashboard, Docker Compose runtime, GitHub Actions quality
   gates, demo script, reusable template scaffold, and production hardening plan.
+

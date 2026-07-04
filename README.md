@@ -8,7 +8,8 @@
 [![DVC](https://img.shields.io/badge/DVC-Data%20Pipeline-945DD6)](https://dvc.org/)
 
 A production-style MLOps portfolio project for training, registering, serving, batch
-scoring, monitoring, and validating a breast cancer RandomForest classifier.
+scoring, monitoring, validating, and operating a breast cancer RandomForest
+classifier. Current release target: `v0.3.0`.
 
 ## Executive Summary
 
@@ -175,7 +176,8 @@ blueprints, not evidence of an active cloud or production deployment.
 ## Release Checklist
 
 See [docs/release-checklist.md](docs/release-checklist.md) for the local
-validation and tagging checklist used for public releases.
+validation and tagging checklist used for public releases. The current release
+notes are in [docs/releases/v0.3.0.md](docs/releases/v0.3.0.md).
 
 Release evidence and supply-chain artifacts are documented in
 [docs/release-artifacts.md](docs/release-artifacts.md), including SBOM and CI
@@ -786,12 +788,20 @@ scaling.
 - Syft SBOM generation and uploaded CI security/release artifacts.
 - Baseline k6 smoke load testing for the stable `/v1` API surface.
 - In-process `/v1` rate limiting and request-size limits for local abuse protection.
-- Local JSONL audit log for auth failures, abuse rejections, reloads, and rollbacks.
+- Local JSONL audit log for auth failures, abuse rejections, reloads, and
+  rollbacks, with size-based rotation and retention.
+- Fail-fast startup validation for production-safety config including rate
+  limits, payload limits, audit settings, drift thresholds, and request
+  timeouts.
+- Request timeout handling with standardized `REQUEST_TIMEOUT` errors and
+  graceful API shutdown settings.
 - Local backup, verification, and restore scripts for MLflow metadata,
   artifacts, audit logs, and batch reports.
 - Isolated restore drill for validating a backup in temporary Docker volumes.
 - Unified operational smoke check for service health, readiness, registry,
   prediction, monitoring, audit, and optional backup verification.
+- Docker API healthcheck plus explicit `/v1/health/live` and
+  `/v1/health/ready` endpoints.
 - Admin-protected MLflow alias promotion path from model version to `staging` to `champion`.
 
 ## Recruiter And Interviewer Summary

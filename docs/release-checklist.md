@@ -2,6 +2,88 @@
 
 Use this checklist before tagging a public release.
 
+## v0.3.0 Checklist
+
+- Confirm `pyproject.toml`, FastAPI metadata, and OpenAPI metadata are set to
+  `0.3.0`.
+- Review [docs/releases/v0.3.0.md](releases/v0.3.0.md) for accurate release
+  summary, operational impact, security impact, recovery evidence, limitations,
+  upgrade notes, and verification commands.
+- Export the current OpenAPI schema:
+
+```powershell
+python scripts/export-openapi.py
+```
+
+- Verify JSON artifacts parse and OpenAPI still exposes liveness/readiness and
+  existing `/v1` routes:
+
+```powershell
+Get-Content docs/api/openapi.json -Raw | ConvertFrom-Json | Out-Null
+Get-Content docs/api/postman_collection.json -Raw | ConvertFrom-Json | Out-Null
+```
+
+- Run quality gates:
+
+```powershell
+ruff check . --fix
+ruff format .
+pytest
+mypy src tests
+dvc dag
+docker compose config
+```
+
+- Run Bandit/security checks needed for this release:
+
+```powershell
+bandit -r src tests --skip B101
+```
+
+- Run Docker build, readiness, and operational smoke checks:
+
+```powershell
+docker compose build api
+docker compose up -d api prometheus grafana
+docker compose ps
+powershell -ExecutionPolicy Bypass -File scripts/smoke-check.ps1
+docker compose stop api
+docker compose down
+```
+
+- Confirm `/v1/health/live` and `/v1/health/ready` both respond during runtime
+  smoke testing.
+- Confirm `REQUEST_TIMEOUT` is documented and `MODELOPS_REQUEST_TIMEOUT_SECONDS`
+  validates at startup.
+- Confirm the API container has a `30s` stop grace period and stops cleanly.
+- Confirm audit rotation settings are documented and generated audit JSONL files
+  remain ignored by Git.
+- Confirm backup and restore docs are current:
+  [docs/backup-and-restore.md](backup-and-restore.md) and
+  [docs/restore-drill.md](restore-drill.md).
+- Verify backup evidence if preparing an operational release rehearsal:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/backup-modelops.ps1 -DryRun
+powershell -ExecutionPolicy Bypass -File scripts/verify-backup.ps1 `
+  -BackupPath backups/modelops-backup-YYYYMMDDTHHMMSSZ
+```
+
+- Reference existing isolated restore-drill evidence if already documented. Do
+  not run destructive restores during release packaging.
+- Confirm no generated `backups/`, `security-reports/`, `sbom/`, or temporary
+  restore-drill files are tracked.
+- Confirm GitHub Actions is green after pushing.
+- Confirm README links and Mermaid architecture source still render in GitHub
+  preview.
+
+Tag command:
+
+```powershell
+git tag -a v0.3.0 -m "Release ModelOps Control Plane v0.3.0"
+git push origin v0.3.0
+```
+
 ## v0.2.0 Checklist
 
 - Confirm `pyproject.toml` and FastAPI OpenAPI metadata are set to `0.2.0`.
@@ -135,8 +217,8 @@ git tag -a v0.2.0 -m "Release ModelOps Control Plane v0.2.0"
 
 - Confirm the release still represents a production-style local MLOps system,
   not a fully production-deployed platform.
-- Confirm no cloud deployment, Kubernetes, OAuth/JWT, autoscaling, TLS, rate
-  limiting, or secret manager support is claimed as implemented.
+- Confirm no cloud deployment, Kubernetes, OAuth/JWT, autoscaling, TLS, or
+  secret manager support is claimed as implemented.
 - Confirm demo credentials remain documented as local-only values.
 
 ## v0.1.0 Validation
@@ -169,9 +251,9 @@ docker compose down
 ```powershell
 git status
 git add .
-git commit -m "Prepare ModelOps Control Plane v0.1.0 release"
-git tag -a v0.1.0 -m "Release ModelOps Control Plane v0.1.0"
+git commit -m "Prepare ModelOps Control Plane v0.3.0 release"
+git tag -a v0.3.0 -m "Release ModelOps Control Plane v0.3.0"
 git push
-git push origin v0.1.0
+git push origin v0.3.0
 ```
 

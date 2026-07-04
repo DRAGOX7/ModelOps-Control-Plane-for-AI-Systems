@@ -35,7 +35,7 @@ def create_app() -> FastAPI:
 
     app = FastAPI(
         title=settings.app_name,
-        version="0.2.0",
+        version="0.3.0",
         description="ModelOps Control Plane inference and lifecycle API.",
         lifespan=lifespan,
     )
@@ -95,3 +95,4 @@ def create_app() -> FastAPI:
 
 
 app = create_app()
+
