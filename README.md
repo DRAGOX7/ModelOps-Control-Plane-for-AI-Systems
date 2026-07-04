@@ -440,10 +440,11 @@ for thresholds, limitations, and production upgrade notes.
 
 ## Audit Logging
 
-Important control-plane events are written to a local append-only JSONL audit
-log at `reports/audit/audit-log.jsonl` by default. The log records failed auth,
-rate-limit rejections, payload rejections, model reloads, and model rollbacks
-without storing raw API keys.
+Important control-plane events are written to a local JSONL audit log at
+`reports/audit/audit-log.jsonl` by default. The log rotates by size and keeps a
+bounded number of local backups. It records failed auth, rate-limit rejections,
+payload rejections, model reloads, and model rollbacks without storing raw API
+keys.
 
 Admins can inspect recent local events with:
 

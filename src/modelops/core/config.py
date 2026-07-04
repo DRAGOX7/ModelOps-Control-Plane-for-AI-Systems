@@ -33,6 +33,8 @@ class Settings(BaseSettings):
     modelops_max_json_body_bytes: int = 1_048_576
     modelops_audit_log_enabled: bool = True
     modelops_audit_log_path: str = "reports/audit/audit-log.jsonl"
+    modelops_audit_log_max_bytes: int = 5_242_880
+    modelops_audit_log_backup_count: int = 5
     modelops_drift_psi_threshold_low: float = 0.1
     modelops_drift_psi_threshold_high: float = 0.25
     modelops_drift_ks_p_value_threshold: float = 0.05
@@ -53,6 +55,7 @@ class Settings(BaseSettings):
             "MODELOPS_MAX_BATCH_ROWS": self.modelops_max_batch_rows,
             "MODELOPS_MAX_CSV_UPLOAD_BYTES": self.modelops_max_csv_upload_bytes,
             "MODELOPS_MAX_JSON_BODY_BYTES": self.modelops_max_json_body_bytes,
+            "MODELOPS_AUDIT_LOG_MAX_BYTES": self.modelops_audit_log_max_bytes,
             "MODELOPS_DRIFT_MIN_RECORDS": self.modelops_drift_min_records,
         }
         for variable_name, limit_value in positive_integer_limits.items():
@@ -86,6 +89,12 @@ class Settings(BaseSettings):
             raise ValueError(
                 "MODELOPS_AUDIT_LOG_PATH is invalid: must not be empty when "
                 "MODELOPS_AUDIT_LOG_ENABLED is true."
+            )
+
+        if self.modelops_audit_log_backup_count < 1:
+            raise ValueError(
+                "MODELOPS_AUDIT_LOG_BACKUP_COUNT is invalid: "
+                f"received {self.modelops_audit_log_backup_count}; expected value must be >= 1."
             )
 
         blank_key_variables = {

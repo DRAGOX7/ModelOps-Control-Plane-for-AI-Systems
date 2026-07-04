@@ -231,6 +231,8 @@ Current state:
   reload.
 - Local JSONL audit events are written for reload and rollback requests,
   successes, and failures.
+- Local JSONL audit logs rotate by size and retain a bounded number of backup
+  files.
 
 Production strategy:
 
@@ -294,7 +296,9 @@ Production requirements:
 - Correlation/request IDs across API, batch jobs, and model reload events.
 - Audit logs for model registration, alias changes, training runs, and batch
   uploads.
-- Replace local JSONL audit logs with tamper-evident, centralized audit storage.
+- Replace local JSONL rotation with database-backed or object-storage-backed
+  audit retention.
+- Add tamper-evident, centralized audit storage.
 - Integrate audit events with SIEM, retention policy, and user identity/RBAC.
 - Retention policies for logs and reports.
 - Privacy review for inference records and uploaded data.

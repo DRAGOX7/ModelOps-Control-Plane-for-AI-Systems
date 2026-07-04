@@ -142,7 +142,14 @@ Local file path:
 
 ```text
 reports/audit/audit-log.jsonl
+reports/audit/audit-log.jsonl.1
+reports/audit/audit-log.jsonl.2
 ```
+
+The current log rotates by size. `.1` is the newest rotated file, and older
+files shift upward until `MODELOPS_AUDIT_LOG_BACKUP_COUNT` is reached. Change
+`MODELOPS_AUDIT_LOG_MAX_BYTES` and `MODELOPS_AUDIT_LOG_BACKUP_COUNT` in the
+environment to adjust local retention.
 
 ## Backup Volumes
 

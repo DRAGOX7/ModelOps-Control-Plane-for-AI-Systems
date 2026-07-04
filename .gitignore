@@ -76,6 +76,7 @@ reports/batch_predictions/*
 
 # Audit logs
 reports/audit/*.jsonl
+reports/audit/*.jsonl.*
 
 # Generated release/security artifacts
 sbom/

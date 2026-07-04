@@ -10,10 +10,42 @@ Default local settings:
 ```text
 MODELOPS_AUDIT_LOG_ENABLED=true
 MODELOPS_AUDIT_LOG_PATH=reports/audit/audit-log.jsonl
+MODELOPS_AUDIT_LOG_MAX_BYTES=5242880
+MODELOPS_AUDIT_LOG_BACKUP_COUNT=5
 ```
 
 The log directory is created automatically. Generated JSONL audit files are not
 intended to be committed.
+
+`MODELOPS_AUDIT_LOG_MAX_BYTES` and `MODELOPS_AUDIT_LOG_BACKUP_COUNT` are
+validated at startup. Max bytes must be greater than zero. Backup count must be
+at least one.
+
+## Rotation And Retention
+
+Audit logging uses simple local size-based rotation before each append. The
+incoming event size is included when deciding whether to rotate, so each line
+stays a complete JSON object.
+
+Default files:
+
+```text
+reports/audit/audit-log.jsonl
+reports/audit/audit-log.jsonl.1
+reports/audit/audit-log.jsonl.2
+reports/audit/audit-log.jsonl.3
+reports/audit/audit-log.jsonl.4
+reports/audit/audit-log.jsonl.5
+```
+
+`.1` is the newest rotated file. Older files shift upward. Files beyond
+`MODELOPS_AUDIT_LOG_BACKUP_COUNT` are deleted. With the local defaults, the
+project retains about 30 MiB of audit data: one 5 MiB current file plus five
+5 MiB rotated files.
+
+The writer uses a process-local lock to avoid corrupting rotation inside a
+single API process. Write or rotation failures are logged and do not crash the
+API path that attempted to write an audit event.
 
 ## What Is Logged
 
@@ -85,7 +117,8 @@ Invoke-RestMethod `
   -Headers @{ "X-API-Key" = "change-me-admin-key" }
 ```
 
-`limit` defaults to `50` and is bounded to `1..200`.
+`limit` defaults to `50` and is bounded to `1..200`. The endpoint reads recent
+events from the current file and rotated files, returning newest events first.
 
 ## Local Prototype Limitations
 
@@ -94,7 +127,7 @@ This is a local JSONL audit log, not a production audit subsystem.
 - Local files can be modified by anyone with filesystem access.
 - Logs are not tamper-evident.
 - Logs are not centralized across multiple API replicas.
-- There is no retention policy or archival workflow.
+- Retention is local size-based rotation only, not compliance-grade archival.
 - Events are not linked to real user identity beyond a safe API-key hash.
 
 ## Future Production Upgrade
@@ -104,7 +137,10 @@ Production hardening should consider:
 - database-backed audit storage
 - tamper-evident or append-only log infrastructure
 - SIEM integration
-- retention and deletion policy
+- database or object-storage retention
+- retention policies by compliance requirement
+- centralized log shipping
 - correlation/request IDs
 - user identity and RBAC integration
+- multi-replica safe audit storage
 - alerting for reload, promotion, rollback, and repeated auth/rate-limit failures

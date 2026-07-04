@@ -28,6 +28,7 @@ def test_default_settings_are_valid() -> None:
         ("modelops_max_batch_rows", 0, "MODELOPS_MAX_BATCH_ROWS"),
         ("modelops_max_csv_upload_bytes", 0, "MODELOPS_MAX_CSV_UPLOAD_BYTES"),
         ("modelops_max_json_body_bytes", 0, "MODELOPS_MAX_JSON_BODY_BYTES"),
+        ("modelops_audit_log_max_bytes", 0, "MODELOPS_AUDIT_LOG_MAX_BYTES"),
         ("modelops_drift_min_records", 0, "MODELOPS_DRIFT_MIN_RECORDS"),
     ],
 )
@@ -77,6 +78,14 @@ def test_audit_log_path_must_not_be_empty_when_audit_logging_is_enabled() -> Non
         match=r"MODELOPS_AUDIT_LOG_PATH.*must not be empty when MODELOPS_AUDIT_LOG_ENABLED is true",
     ):
         build_settings(modelops_audit_log_enabled=True, modelops_audit_log_path="   ")
+
+
+def test_audit_log_backup_count_must_be_at_least_one() -> None:
+    with pytest.raises(
+        ValueError,
+        match=r"MODELOPS_AUDIT_LOG_BACKUP_COUNT.*received 0.*must be >= 1",
+    ):
+        build_settings(modelops_audit_log_backup_count=0)
 
 
 @pytest.mark.parametrize(
