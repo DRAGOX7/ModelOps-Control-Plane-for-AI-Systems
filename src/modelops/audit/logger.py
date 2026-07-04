@@ -155,7 +155,8 @@ def read_recent_audit_events(limit: int = 50) -> list[dict[str, Any]]:
             continue
         try:
             lines = path.read_text(encoding="utf-8").splitlines()
-        except Exception:
+        except (OSError, UnicodeError) as exc:
+            logger.warning("Skipping unreadable audit log file %s: %s", path, exc)
             continue
 
         for line in lines:

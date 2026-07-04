@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 import json
+import logging
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -184,6 +186,46 @@ def test_read_recent_audit_events_includes_rotated_files_newest_first(
     events = read_recent_audit_events(limit=4)
 
     assert [event["metadata"]["index"] for event in events] == [4, 3, 2, 1]
+
+
+def test_read_recent_audit_events_skips_unreadable_file_and_logs_warning(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    audit_path = tmp_path / "audit" / "audit-log.jsonl"
+    configure_audit_rotation(monkeypatch, audit_path, max_bytes=700, backup_count=1)
+    audit_path.parent.mkdir(parents=True)
+    audit_path.write_text(
+        json.dumps(
+            {
+                "timestamp_utc": "2026-07-04T12:00:01+00:00",
+                "event_type": "MODEL_RELOAD_SUCCEEDED",
+                "metadata": {"index": 1},
+            }
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    unreadable_path = audit_path.with_name("audit-log.jsonl.1")
+    unreadable_path.write_text("raw-secret-key should not be logged", encoding="utf-8")
+    original_read_text = Path.read_text
+
+    def read_text_with_unreadable_file(self: Path, *args: Any, **kwargs: Any) -> str:
+        if self == unreadable_path:
+            raise OSError("permission denied for audit file")
+        return original_read_text(self, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "read_text", read_text_with_unreadable_file)
+
+    with caplog.at_level(logging.WARNING, logger="modelops.audit.logger"):
+        events = read_recent_audit_events(limit=10)
+
+    assert [event["metadata"]["index"] for event in events] == [1]
+    assert "Skipping unreadable audit log file" in caplog.text
+    assert str(unreadable_path) in caplog.text
+    assert "permission denied for audit file" in caplog.text
+    assert "raw-secret-key" not in caplog.text
 
 
 def test_audit_logging_disabled_does_not_create_rotated_files(
