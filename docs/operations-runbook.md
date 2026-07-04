@@ -58,6 +58,21 @@ powershell -ExecutionPolicy Bypass -File scripts/demo.ps1
 
 The demo does not retrain or roll back by default.
 
+## Run Operational Smoke Check
+
+Use this when the stack is already running and you want a quick PASS/FAIL view
+without starting or stopping services:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/smoke-check.ps1
+```
+
+The smoke check verifies Docker availability, required Compose services,
+container health, `/v1/health/live`, `/v1/health/ready`, MLflow registry state,
+the `champion` alias, one authenticated prediction, Prometheus, Grafana, and
+the admin audit endpoint. Add `-JsonOutput` for machine-readable output or
+`-SkipPrediction` when you do not want to call the prediction route.
+
 ## Run k6 Smoke Test
 
 ```powershell

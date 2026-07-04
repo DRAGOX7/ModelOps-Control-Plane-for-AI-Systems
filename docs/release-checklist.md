@@ -68,6 +68,7 @@ syft . -o spdx-json=sbom/syft-sbom.spdx.json
 ```powershell
 docker compose build api trainer mlflow
 docker compose up -d api prometheus grafana
+powershell -ExecutionPolicy Bypass -File scripts/smoke-check.ps1
 powershell -ExecutionPolicy Bypass -File scripts/demo.ps1
 powershell -ExecutionPolicy Bypass -File scripts/load-test.ps1 -Mode smoke
 docker compose down

@@ -25,6 +25,8 @@ Implemented today:
 - GitHub Actions quality gates and Docker Compose smoke testing.
 - Baseline CI security reports and Syft SBOM artifact generation.
 - Local PowerShell demo script for a reproducible showcase flow.
+- Unified operational smoke check for local service health, readiness, registry,
+  prediction, monitoring, audit, and optional backup verification.
 - Reusable Copier-style ModelOps template scaffold.
 - Documentation blueprint for a simple single-VM staging deployment.
 
@@ -55,6 +57,7 @@ Current scope:
 - Fail-fast settings validation for local abuse-protection, audit, and drift
   controls.
 - Local reproducibility through DVC, Docker Compose, and `scripts/demo.ps1`.
+- Operator-oriented smoke validation through `scripts/smoke-check.ps1`.
 
 ## What Is Still Local/Demo-Only
 
@@ -349,6 +352,7 @@ Production additions:
 - Add deployment workflow with environment approvals.
 - Add rollback workflow.
 - Run integration tests against staging.
+- Run the operational smoke check after staging deploys and restores.
 - Run contract tests against generated API schema.
 - Validate the reusable template in CI with generated-project smoke tests.
 - Add matrix template generation tests across task types and package names.

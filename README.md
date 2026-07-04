@@ -56,6 +56,8 @@ For a fast review, start here:
   staging plan.
 - [Operations runbook](docs/operations-runbook.md) - local/staging operating
   commands.
+- [Operational smoke check](docs/operational-smoke-check.md) - one-command
+  service, readiness, registry, prediction, monitoring, and audit check.
 - [Backup and restore](docs/backup-and-restore.md) - local backup,
   verification, and restore automation.
 - [Isolated restore drill](docs/restore-drill.md) - temporary Docker restore
@@ -183,6 +185,8 @@ Local backup and restore automation is documented in
 [docs/backup-and-restore.md](docs/backup-and-restore.md).
 The isolated restore drill is documented in
 [docs/restore-drill.md](docs/restore-drill.md).
+The unified operational smoke check is documented in
+[docs/operational-smoke-check.md](docs/operational-smoke-check.md).
 
 ## End-to-End Workflow
 
@@ -354,6 +358,24 @@ Stop the stack after the demo:
 ```powershell
 docker compose down
 ```
+
+## Operational Smoke Check
+
+For a fast read-only check of an already-running stack:
+
+```powershell
+docker compose up -d api prometheus grafana
+powershell -ExecutionPolicy Bypass -File scripts/smoke-check.ps1
+```
+
+Use JSON output for CI-style parsing:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/smoke-check.ps1 -JsonOutput
+```
+
+See [docs/operational-smoke-check.md](docs/operational-smoke-check.md) for
+parameters, checks, and limitations.
 
 ## API Versioning
 
@@ -759,6 +781,8 @@ scaling.
 - Local backup, verification, and restore scripts for MLflow metadata,
   artifacts, audit logs, and batch reports.
 - Isolated restore drill for validating a backup in temporary Docker volumes.
+- Unified operational smoke check for service health, readiness, registry,
+  prediction, monitoring, audit, and optional backup verification.
 - Admin-protected MLflow alias promotion path from model version to `staging` to `champion`.
 
 ## Recruiter And Interviewer Summary
