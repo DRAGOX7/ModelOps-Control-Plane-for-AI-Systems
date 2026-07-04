@@ -12,14 +12,21 @@ docker compose ps
 
 The API validates production-safety settings at startup. If the API exits
 immediately, check `docker compose logs api` for invalid `MODELOPS_*` values
-such as zero rate limits, zero payload limits, invalid drift thresholds, blank
-configured API keys, or an empty audit log path while audit logging is enabled.
+such as zero rate limits, zero payload limits, a zero request timeout, invalid
+drift thresholds, blank configured API keys, or an empty audit log path while
+audit logging is enabled.
 
 ## Stop Stack
 
 ```powershell
+docker compose stop api
 docker compose down
 ```
+
+The API service has a `30s` Docker `stop_grace_period`, and Uvicorn is configured
+with a matching graceful shutdown timeout. This gives in-flight cleanup, audit
+writes, batch report writes, and model lifecycle operations a bounded window to
+finish when the API container receives a normal stop signal.
 
 Use `docker compose down -v` only when intentionally deleting local volumes.
 
@@ -72,6 +79,11 @@ container health, `/v1/health/live`, `/v1/health/ready`, MLflow registry state,
 the `champion` alias, one authenticated prediction, Prometheus, Grafana, and
 the admin audit endpoint. Add `-JsonOutput` for machine-readable output or
 `-SkipPrediction` when you do not want to call the prediction route.
+
+A request that exceeds `MODELOPS_REQUEST_TIMEOUT_SECONDS` returns HTTP `504`
+with `REQUEST_TIMEOUT`. Check API logs for the method, route, configured timeout,
+and request ID when one was supplied. API keys and request bodies are not logged
+by the timeout handler.
 
 ## Run k6 Smoke Test
 
@@ -247,3 +259,4 @@ with the command printed by the script.
 8. If infrastructure is bad, restore the last known-good stack or volume
    backup.
 9. Record timeline, commands run, and follow-up fixes.
+

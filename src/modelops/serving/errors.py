@@ -25,6 +25,7 @@ class ApiErrorCode:
     RATE_LIMIT_EXCEEDED = "RATE_LIMIT_EXCEEDED"
     PAYLOAD_TOO_LARGE = "PAYLOAD_TOO_LARGE"
     BATCH_SIZE_EXCEEDED = "BATCH_SIZE_EXCEEDED"
+    REQUEST_TIMEOUT = "REQUEST_TIMEOUT"
 
 
 def _json_safe_error_context(value: Any) -> Any:
@@ -186,6 +187,14 @@ def batch_size_exceeded_error(row_count: int, max_rows: int) -> HTTPException:
         error_code=ApiErrorCode.BATCH_SIZE_EXCEEDED,
         message=f"Batch size exceeds the configured limit of {max_rows} rows.",
         details={"row_count": row_count, "max_rows": max_rows},
+    )
+
+
+def request_timeout_detail(timeout_seconds: float) -> dict[str, object]:
+    return build_error_detail(
+        error_code=ApiErrorCode.REQUEST_TIMEOUT,
+        message="Request exceeded the configured timeout.",
+        details={"timeout_seconds": timeout_seconds},
     )
 
 

@@ -31,6 +31,7 @@ class Settings(BaseSettings):
     modelops_max_batch_rows: int = 1000
     modelops_max_csv_upload_bytes: int = 1_048_576
     modelops_max_json_body_bytes: int = 1_048_576
+    modelops_request_timeout_seconds: int = 30
     modelops_audit_log_enabled: bool = True
     modelops_audit_log_path: str = "reports/audit/audit-log.jsonl"
     modelops_audit_log_max_bytes: int = 5_242_880
@@ -55,6 +56,7 @@ class Settings(BaseSettings):
             "MODELOPS_MAX_BATCH_ROWS": self.modelops_max_batch_rows,
             "MODELOPS_MAX_CSV_UPLOAD_BYTES": self.modelops_max_csv_upload_bytes,
             "MODELOPS_MAX_JSON_BODY_BYTES": self.modelops_max_json_body_bytes,
+            "MODELOPS_REQUEST_TIMEOUT_SECONDS": self.modelops_request_timeout_seconds,
             "MODELOPS_AUDIT_LOG_MAX_BYTES": self.modelops_audit_log_max_bytes,
             "MODELOPS_DRIFT_MIN_RECORDS": self.modelops_drift_min_records,
         }

@@ -77,6 +77,9 @@ docker compose down
 - In CI, run k6 smoke only after API health checks, training data preparation,
   trainer bootstrap, model reload, and a successful `/v1/health/ready`
   readiness check.
+- Confirm request timeout settings are valid, `REQUEST_TIMEOUT` is documented,
+  and `docker compose stop api` exits cleanly within the API `30s` stop grace
+  period.
 - Verify `docs/api/postman_collection.json` imports into Postman with
   `base_url`, `api_key`, and `admin_api_key` variables.
 - Verify `examples/api_client.py` is linked from README and documented in
@@ -171,3 +174,4 @@ git tag -a v0.1.0 -m "Release ModelOps Control Plane v0.1.0"
 git push
 git push origin v0.1.0
 ```
+

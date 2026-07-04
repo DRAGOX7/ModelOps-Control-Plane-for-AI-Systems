@@ -437,6 +437,7 @@ The secured `/v1` API includes simple local abuse-protection controls:
 - `MODELOPS_MAX_BATCH_ROWS=1000`
 - `MODELOPS_MAX_CSV_UPLOAD_BYTES=1048576`
 - `MODELOPS_MAX_JSON_BODY_BYTES=1048576`
+- `MODELOPS_REQUEST_TIMEOUT_SECONDS=30`
 - `MODELOPS_DRIFT_PSI_THRESHOLD_LOW=0.1`
 - `MODELOPS_DRIFT_PSI_THRESHOLD_HIGH=0.25`
 - `MODELOPS_DRIFT_KS_P_VALUE_THRESHOLD=0.05`
@@ -446,8 +447,16 @@ Protected `/v1` routes are rate-limited per configured API key. Public
 `/v1/health` and `/v1/metadata` are not rate-limited. Oversized JSON bodies,
 CSV uploads, and batch requests return standardized errors.
 
+Application API requests are also bounded by `MODELOPS_REQUEST_TIMEOUT_SECONDS`
+(default `30`). Health, readiness, metrics, docs, and OpenAPI endpoints are
+excluded from the timeout guard. Timed-out requests return HTTP `504` with
+`REQUEST_TIMEOUT`. Cancelling a timed-out request may not immediately stop
+synchronous model or file work already running in a worker thread.
+
 This is in-process protection for the local prototype. It resets on API process
-restart and is not shared across replicas.
+restart and is not shared across replicas. The API container also has a `30s`
+Docker stop grace period so normal shutdown can finish in-flight cleanup without
+corrupting audit logs, batch reports, or model state.
 
 ## Statistical Drift Monitoring
 
@@ -840,3 +849,4 @@ deployment.
 - Add model explainability reports.
 - Add load testing and latency SLO checks.
 - Add cloud deployment documentation when an actual deployment target is implemented.
+

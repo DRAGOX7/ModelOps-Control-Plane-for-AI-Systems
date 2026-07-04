@@ -15,6 +15,10 @@ Implemented today:
   monitoring, drift, and metrics endpoints.
 - Separate `/v1/health/live` and `/v1/health/ready` checks so local operations
   can distinguish API process liveness from model-serving readiness.
+- Bounded application request execution with `MODELOPS_REQUEST_TIMEOUT_SECONDS`
+  and standardized HTTP `504` `REQUEST_TIMEOUT` responses.
+- Graceful API shutdown logging plus a Docker `30s` stop grace period for local
+  Compose operation.
 - Startup validation for production-safety configuration such as rate limits,
   payload limits, audit log path, API keys, and drift thresholds.
 - Dedicated Docker Compose trainer service for model training and MLflow
@@ -441,13 +445,17 @@ Required before production:
   against a staging environment with representative traffic.
 - Add stress tests, spike tests, and soak tests.
 - Measure cold start, reload time, and model load time.
-- Add request timeouts, worker/concurrency limits, and failure-mode tests.
+- Keep request timeouts aligned with endpoint workload budgets, then add
+  worker/concurrency limits and broader failure-mode tests.
 - Add autoscaling policy only after measuring real bottlenecks in the chosen
   deployment target.
 - Alert on high p95/p99 latency, elevated error rate, saturation, failed reloads,
   and stale prediction activity.
 - Add resource limits and capacity plans for CPU, memory, and storage.
-- Test behavior with large CSV files, malformed files, and concurrent uploads.
+- Test behavior with large CSV files, malformed files, concurrent uploads, and
+  long-running synchronous model/file operations. The current timeout guard
+  bounds the HTTP response path, but synchronous work may continue briefly while
+  cancellation unwinds.
 
 ## Backup And Disaster Recovery
 
@@ -540,3 +548,4 @@ Create runbooks for:
 - Add scheduled drift and data-quality jobs.
 - Add cost dashboards and retention automation.
 - Periodically rehearse incident, rollback, and disaster recovery runbooks.
+

@@ -82,6 +82,7 @@ The secured `/v1` API has basic local abuse-protection defaults:
 | `MODELOPS_MAX_BATCH_ROWS` | `1000` | Maximum records accepted by JSON or CSV batch prediction. |
 | `MODELOPS_MAX_CSV_UPLOAD_BYTES` | `1048576` | Maximum CSV upload size. |
 | `MODELOPS_MAX_JSON_BODY_BYTES` | `1048576` | Maximum JSON request body size when `Content-Length` is available. |
+| `MODELOPS_REQUEST_TIMEOUT_SECONDS` | `30` | Maximum application request execution time before HTTP `504`. |
 | `MODELOPS_DRIFT_PSI_THRESHOLD_LOW` | `0.1` | PSI threshold where medium drift begins. |
 | `MODELOPS_DRIFT_PSI_THRESHOLD_HIGH` | `0.25` | PSI threshold where high drift begins. |
 | `MODELOPS_DRIFT_KS_P_VALUE_THRESHOLD` | `0.05` | KS p-value threshold for possible distribution shift. |
@@ -89,7 +90,13 @@ The secured `/v1` API has basic local abuse-protection defaults:
 
 Rate-limited requests return HTTP `429` with `RATE_LIMIT_EXCEEDED`. Oversized
 payloads return HTTP `413` with either `PAYLOAD_TOO_LARGE` or
-`BATCH_SIZE_EXCEEDED`.
+`BATCH_SIZE_EXCEEDED`. Requests that exceed `MODELOPS_REQUEST_TIMEOUT_SECONDS`
+return HTTP `504` with `REQUEST_TIMEOUT`.
+
+The timeout guard excludes lightweight operational endpoints: `/health`,
+`/v1/health`, `/v1/health/live`, `/v1/health/ready`, `/metrics/`, `/docs`, and
+`/openapi.json`. A timeout cancels the HTTP response path, but synchronous model
+or filesystem work may continue briefly while the server unwinds the request.
 
 These production-safety settings are validated at API startup. Invalid values
 such as zero limits, `MODELOPS_DRIFT_PSI_THRESHOLD_HIGH` less than or equal to
@@ -355,3 +362,4 @@ python scripts/export-openapi.py
 - Admin endpoints mutate local MLflow registry state and should be treated as
   operational actions.
 - Audit logs are local JSONL files and are not tamper-evident or centralized.
+

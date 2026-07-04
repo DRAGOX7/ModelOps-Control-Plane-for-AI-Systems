@@ -109,6 +109,7 @@ services:
       context: .
       dockerfile: infra/docker/api.Dockerfile
     container_name: modelops-api
+    stop_grace_period: 30s
     depends_on:
       mlflow:
         condition: service_started
@@ -134,6 +135,7 @@ services:
       MODELOPS_MAX_BATCH_ROWS: ${MODELOPS_MAX_BATCH_ROWS:-1000}
       MODELOPS_MAX_CSV_UPLOAD_BYTES: ${MODELOPS_MAX_CSV_UPLOAD_BYTES:-1048576}
       MODELOPS_MAX_JSON_BODY_BYTES: ${MODELOPS_MAX_JSON_BODY_BYTES:-1048576}
+      MODELOPS_REQUEST_TIMEOUT_SECONDS: ${MODELOPS_REQUEST_TIMEOUT_SECONDS:-30}
       MODELOPS_AUDIT_LOG_ENABLED: ${MODELOPS_AUDIT_LOG_ENABLED:-true}
       MODELOPS_AUDIT_LOG_PATH: ${MODELOPS_AUDIT_LOG_PATH:-reports/audit/audit-log.jsonl}
       MODELOPS_AUDIT_LOG_MAX_BYTES: ${MODELOPS_AUDIT_LOG_MAX_BYTES:-5242880}

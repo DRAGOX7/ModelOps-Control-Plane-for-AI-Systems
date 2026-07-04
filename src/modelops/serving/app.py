@@ -1,4 +1,6 @@
-from collections.abc import Awaitable, Callable
+import logging
+from collections.abc import AsyncIterator, Awaitable, Callable
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request, Response
 from fastapi.exceptions import RequestValidationError
@@ -10,7 +12,21 @@ from modelops.core.config import get_settings
 from modelops.core.logging import configure_logging
 from modelops.serving.errors import ApiErrorCode, build_error_detail, validation_exception_handler
 from modelops.serving.routes import router
+from modelops.serving.timeout import install_request_timeout_middleware
 from modelops.serving.v1_routes import router as v1_router
+
+logger = logging.getLogger(__name__)
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+    logger.info("application startup started")
+    logger.info("application startup complete")
+    try:
+        yield
+    finally:
+        logger.info("application shutdown started")
+        logger.info("application shutdown complete")
 
 
 def create_app() -> FastAPI:
@@ -21,6 +37,7 @@ def create_app() -> FastAPI:
         title=settings.app_name,
         version="0.2.0",
         description="ModelOps Control Plane inference and lifecycle API.",
+        lifespan=lifespan,
     )
 
     app.add_exception_handler(
@@ -64,6 +81,11 @@ def create_app() -> FastAPI:
             )
 
         return await call_next(request)
+
+    install_request_timeout_middleware(
+        app,
+        timeout_seconds=settings.modelops_request_timeout_seconds,
+    )
 
     app.include_router(router)
     app.include_router(v1_router)

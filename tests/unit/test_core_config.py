@@ -16,6 +16,7 @@ def test_default_settings_are_valid() -> None:
     settings = build_settings()
 
     assert settings.modelops_rate_limit_requests == 60
+    assert settings.modelops_request_timeout_seconds == 30
     assert settings.modelops_drift_psi_threshold_high > settings.modelops_drift_psi_threshold_low
 
 
@@ -30,6 +31,8 @@ def test_default_settings_are_valid() -> None:
         ("modelops_max_json_body_bytes", 0, "MODELOPS_MAX_JSON_BODY_BYTES"),
         ("modelops_audit_log_max_bytes", 0, "MODELOPS_AUDIT_LOG_MAX_BYTES"),
         ("modelops_drift_min_records", 0, "MODELOPS_DRIFT_MIN_RECORDS"),
+        ("modelops_request_timeout_seconds", 0, "MODELOPS_REQUEST_TIMEOUT_SECONDS"),
+        ("modelops_request_timeout_seconds", -1, "MODELOPS_REQUEST_TIMEOUT_SECONDS"),
     ],
 )
 def test_positive_integer_limits_must_be_greater_than_zero(
