@@ -145,3 +145,6 @@ yet.
 - `ServingContract` owns external request conversion, JSON batch conversion, CSV upload conversion, response serialization, batch report serialization, and capability declarations.
 
 The current tabular breast-cancer workload pairs `TabularBreastCancerAdapter` with `TabularBreastCancerServingContract` in application composition. The generic adapter package remains task-agnostic and does not import the tabular task package.
+## Monitoring Contract Pair
+
+The adapter does not own operational telemetry or task-monitoring report construction. The selected monitoring contract converts adapter inputs and outputs into stored observations, prediction summaries, and drift reports. For the current workload this is `TabularBreastCancerMonitoringContract`.

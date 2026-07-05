@@ -8,7 +8,11 @@ from modelops.monitoring.prediction_logger import (
     generate_request_id,
     write_prediction_log,
 )
-from modelops.serving.adapters import get_prediction_adapter, get_serving_contract
+from modelops.serving.adapters import (
+    get_monitoring_contract,
+    get_prediction_adapter,
+    get_serving_contract,
+)
 from modelops.serving.logging import log_event
 from modelops.serving.metrics import record_prediction_metrics
 from modelops.serving.model_loader import get_champion_model_uri
@@ -63,21 +67,17 @@ def predict_breast_cancer(
         prediction_result=prediction_result,
         latency_ms=latency_ms,
     )
-    write_prediction_log(
-        {
-            "request_id": request_id,
-            "model_name": settings.model_name,
-            "model_alias": settings.model_alias,
-            "model_uri": model_uri,
-            "features": feature_dict,
-            "prediction": prediction_result.prediction,
-            "prediction_label": prediction_result.prediction_label,
-            "probability_class_0": prediction_result.probability_class_0,
-            "probability_class_1": prediction_result.probability_class_1,
-            "latency_ms": latency_ms,
-        }
+    monitoring_contract = get_monitoring_contract()
+    observation = monitoring_contract.create_observation(
+        request_id=request_id,
+        model_name=settings.model_name,
+        model_alias=settings.model_alias,
+        model_uri=model_uri,
+        features=feature_dict,
+        prediction_result=prediction_result,
+        latency_ms=latency_ms,
     )
-
+    write_prediction_log(observation)
     log_event(
         "prediction_completed",
         request_id=request_id,

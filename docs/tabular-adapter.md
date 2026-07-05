@@ -93,3 +93,6 @@ The adapter is paired with `TabularBreastCancerServingContract` in application c
 - capability declarations for single, JSON batch, and file batch prediction
 
 This keeps the adapter focused on model execution while preserving the existing public API and OpenAPI component names through compatibility re-exports from `modelops.serving.schemas`.
+## Monitoring Contract Pair
+
+The tabular workload is also paired with `TabularBreastCancerMonitoringContract`. That contract owns prediction observation records, prediction summaries, numeric feature distributions, PSI/KS drift analysis, severity labels, and drift report formatting. Operational HTTP and Prometheus metrics remain generic platform telemetry.

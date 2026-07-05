@@ -560,3 +560,6 @@ Create runbooks for:
 ### Serving Contract Hardening
 
 The current `/v1` product API now routes prediction request conversion and response serialization through a serving-contract boundary. This is production-style separation, not a complete multi-workload platform. Future hardening should add contract-version compatibility tests, generated consumer examples per contract, explicit deprecation policy for schema changes, and adapter/contract matrix validation in CI before adding additional workloads.
+### Monitoring Contract Hardening
+
+The current task-monitoring boundary supports only the tabular breast-cancer workload. Future hardening should add CI matrix tests for each workload monitoring contract, scheduled drift jobs, reviewed task-specific quality metrics, alert routing for drift and data-quality regressions, and contract-version migration guidance before additional workloads are added.

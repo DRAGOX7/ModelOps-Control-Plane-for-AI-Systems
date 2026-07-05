@@ -9,7 +9,12 @@ from uuid import uuid4
 import pandas as pd
 
 from modelops.core.config import get_settings
-from modelops.serving.adapters import get_prediction_adapter, get_serving_contract
+from modelops.monitoring.prediction_logger import generate_request_id, write_prediction_log
+from modelops.serving.adapters import (
+    get_monitoring_contract,
+    get_prediction_adapter,
+    get_serving_contract,
+)
 from modelops.serving.logging import log_event
 from modelops.serving.metrics import record_batch_prediction_metrics
 from modelops.serving.model_loader import get_champion_model_uri
@@ -120,12 +125,10 @@ def predict_breast_cancer_batch(
     adapter = get_prediction_adapter()
     contract = get_serving_contract()
 
-    validated_input = adapter.validate_input(
-        contract.batch_request_to_adapter_input(request),
-    )
+    adapter_input = contract.batch_request_to_adapter_input(request)
+    validated_input = adapter.validate_input(adapter_input)
     features = adapter.preprocess(validated_input)
     prediction_results = adapter.postprocess(adapter.predict(features))
-
     latency_ms = (time.perf_counter() - start_time) * 1000
     serialization = contract.serialize_batch_response(
         batch_id=batch_id,
@@ -137,11 +140,23 @@ def predict_breast_cancer_batch(
         latency_ms=latency_ms,
     )
 
+    monitoring_contract = get_monitoring_contract()
+    for row_features, prediction_result in zip(adapter_input, prediction_results, strict=True):
+        observation = monitoring_contract.create_observation(
+            request_id=generate_request_id(),
+            model_name=settings.model_name,
+            model_alias=settings.model_alias,
+            model_uri=model_uri,
+            features=row_features,
+            prediction_result=prediction_result,
+            latency_ms=latency_ms,
+        )
+        write_prediction_log(observation)
+
     report = serialization.report
     report_path = write_batch_prediction_report(report)
     report["report_path"] = str(report_path)
     response = serialization.response.model_copy(update={"report_path": str(report_path)})
-
     log_event(
         "batch_prediction_completed",
         batch_id=batch_id,

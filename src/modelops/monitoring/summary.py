@@ -61,4 +61,6 @@ def build_prediction_summary(
 
 
 def get_prediction_summary() -> PredictionSummary:
-    return build_prediction_summary(read_prediction_logs())
+    from modelops.serving.adapters import get_monitoring_contract
+
+    return get_monitoring_contract().summarize_predictions(read_prediction_logs())

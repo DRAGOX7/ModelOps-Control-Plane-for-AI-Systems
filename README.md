@@ -51,6 +51,8 @@ For a fast review, start here:
   adapter interface and registry.
 - [Serving contracts](docs/serving-contracts.md) - external API request/response
   conversion boundary for selected workloads.
+- [Monitoring contracts](docs/monitoring-contracts.md) - task observation,
+  summary, and drift-analysis boundary for selected workloads.
 - [Tabular adapter](docs/tabular-adapter.md) - current breast-cancer workload
   implementation of the adapter contract.
 - [API consumer guide](docs/api-consumer-guide.md) - `/v1` usage, auth,

@@ -33,3 +33,6 @@ adapters without claiming multi-modal support yet.
 The selected workload now has a serving contract beside its model adapter. The adapter handles model loading, preprocessing, inference, postprocessing, and readiness. The serving contract handles external API request conversion, CSV upload conversion, response serialization, batch report serialization, and capability declarations.
 
 `modelops.serving.schemas` remains a compatibility layer for existing imports. The concrete breast-cancer prediction and batch schemas live under `modelops.tasks.tabular_breast_cancer.schemas` and are re-exported so route behavior and OpenAPI component names remain stable.
+## Monitoring Contract Boundary
+
+Operational telemetry remains generic: HTTP request counts, latency, failures, timeouts, rate-limit rejections, service health, and Prometheus scrape health. Task monitoring now flows through `TabularBreastCancerMonitoringContract`, which owns tabular prediction observations, prediction summaries, numeric feature distributions, PSI/KS drift analysis, severity labels, and drift report formatting.

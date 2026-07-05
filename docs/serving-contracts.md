@@ -103,3 +103,7 @@ Unsupported capabilities raise `UnsupportedServingCapabilityError`. This is a pl
 ## Limitations
 
 This phase introduces the contract boundary only. It does not add a second workload, dynamic adapter discovery, SDK generation, or multi-modal serving. Future adapters will need their own request schemas, response contracts, metrics review, validation tests, and documentation.
+
+## Relationship To Monitoring Contracts
+
+Serving contracts serialize API responses and batch reports. Monitoring contracts create durable task observations and task-monitoring reports from adapter inputs and outputs. Operational Prometheus metrics stay outside both task contracts.

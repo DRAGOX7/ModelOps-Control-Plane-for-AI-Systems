@@ -17,8 +17,10 @@ flowchart LR
     audit --> serving["Model serving"]
     adapters["ModelAdapter contract and registry\nselected tabular adapter"]
     contracts["ServingContract base\nselected tabular API contract"]
+    monitoring_contract["MonitoringContract base\nselected tabular monitoring contract"]
     adapters --> serving
     contracts --> serving
+    monitoring_contract --> serving
     task_contract["Tabular breast-cancer task contract\nfeatures and labels"] --> serving
     serving --> model_loader["Champion model loader"]
     model_loader --> mlflow_registry["MLflow registry\nbaseline-classifier aliases"]
@@ -82,3 +84,5 @@ flowchart LR
   reports are separate from prediction execution.
 - **Release boundary:** CI quality gates, security scans, SBOMs, and smoke tests
   provide reviewable evidence for releases.
+
+- **Monitoring-contract boundary:** operational telemetry stays generic; tabular observations, summaries, PSI/KS drift, and drift report formatting live behind the selected monitoring contract.

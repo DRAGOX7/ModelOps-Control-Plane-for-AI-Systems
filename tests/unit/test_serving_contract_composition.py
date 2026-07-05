@@ -6,10 +6,11 @@ from pathlib import Path
 def test_application_composition_pairs_selected_adapter_and_contract() -> None:
     from modelops.serving.adapters import get_workload_components
 
-    adapter, contract = get_workload_components()
+    adapter, contract, monitoring_contract = get_workload_components()
 
     assert adapter.adapter_name == "tabular_breast_cancer"
     assert contract.contract_name == "tabular_breast_cancer"
+    assert monitoring_contract.monitoring_name == "tabular_breast_cancer"
 
 
 def test_generic_adapter_package_does_not_import_task_packages() -> None:

@@ -159,6 +159,10 @@ def _calculate_ks_statistic(
     return float(result.statistic), float(result.pvalue)
 
 
+def is_ks_available() -> bool:
+    return _ks_2samp is not None
+
+
 def _overall_drift_severity(feature_results: list[FeatureDriftResult]) -> DriftSeverity:
     severities = [result["drift_severity"] for result in feature_results]
     if "high" in severities:
@@ -311,12 +315,14 @@ def generate_drift_report(
     reference_data_path: Path = REFERENCE_DATA_PATH,
     output_path: Path = DRIFT_REPORT_PATH,
 ) -> DriftReport:
+    from modelops.serving.adapters import get_monitoring_contract
+
     settings = get_settings()
     reference_data = pd.read_csv(reference_data_path)
     records = read_prediction_logs()
     current_data = build_inference_feature_frame(records)
 
-    report = build_drift_report(
+    report = get_monitoring_contract().build_drift_report(
         reference_data=reference_data,
         current_data=current_data,
         reference_data_path=reference_data_path,
