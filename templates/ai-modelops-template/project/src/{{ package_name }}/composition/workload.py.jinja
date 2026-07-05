@@ -1,0 +1,26 @@
+from __future__ import annotations
+
+from dataclasses import dataclass
+from functools import lru_cache
+
+from {{ package_name }}.adapters.tabular import TabularClassificationAdapter
+from {{ package_name }}.monitoring.contracts.tabular import (
+    TabularClassificationMonitoringContract,
+)
+from {{ package_name }}.serving.contracts.tabular import TabularClassificationServingContract
+
+
+@dataclass(frozen=True)
+class WorkloadComponents:
+    adapter: TabularClassificationAdapter
+    serving_contract: TabularClassificationServingContract
+    monitoring_contract: TabularClassificationMonitoringContract
+
+
+@lru_cache
+def get_workload_components() -> WorkloadComponents:
+    return WorkloadComponents(
+        adapter=TabularClassificationAdapter(),
+        serving_contract=TabularClassificationServingContract(),
+        monitoring_contract=TabularClassificationMonitoringContract(),
+    )

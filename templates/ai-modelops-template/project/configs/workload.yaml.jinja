@@ -1,0 +1,24 @@
+workload:
+  name: tabular_classification
+  modality: {{ task_modality }}
+  task_type: {{ task_type }}
+
+contracts:
+  model_adapter: tabular_classification
+  serving_contract: tabular_classification
+  monitoring_contract: tabular_classification
+
+runtime:
+  framework: {{ model_framework }}
+  serving_mode: {{ serving_mode }}
+  hardware_target: {{ hardware_target }}
+
+capabilities:
+  single_prediction: true
+  json_batch: {{ enable_json_batch | lower }}
+  file_batch: {{ enable_file_batch | lower }}
+  drift_monitoring: {{ enable_drift_monitoring | lower }}
+  prometheus: {{ enable_prometheus | lower }}
+  grafana: {{ enable_grafana | lower }}
+  backup_restore: {{ enable_backup_restore | lower }}
+  security_scans: {{ enable_security_scans | lower }}

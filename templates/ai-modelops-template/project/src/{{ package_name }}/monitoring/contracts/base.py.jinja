@@ -1,0 +1,30 @@
+from __future__ import annotations
+
+from abc import ABC, abstractmethod
+from typing import Any
+
+from {{ package_name }}.adapters.base import PredictionResult
+
+
+class MonitoringContract(ABC):
+    @property
+    @abstractmethod
+    def monitoring_name(self) -> str:
+        raise NotImplementedError
+
+    @abstractmethod
+    def create_observation(
+        self,
+        *,
+        features: dict[str, float],
+        prediction_result: PredictionResult,
+    ) -> dict[str, Any]:
+        raise NotImplementedError
+
+    @abstractmethod
+    def summarize_predictions(self, records: list[dict[str, Any]]) -> dict[str, Any]:
+        raise NotImplementedError
+
+    @abstractmethod
+    def build_drift_report(self, records: list[dict[str, Any]]) -> dict[str, Any]:
+        raise NotImplementedError

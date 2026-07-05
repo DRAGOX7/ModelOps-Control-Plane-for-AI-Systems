@@ -1,6 +1,6 @@
 # Template Validation
 
-Validation date: 2026-06-26
+Validation date: 2026-07-06
 
 ## Template Under Test
 
@@ -10,6 +10,7 @@ Validation date: 2026-06-26
 - Generation location: `tmp/template-validation/`
 - Git tracking: generated output is ignored by `.gitignore` and should not be
   committed.
+- Template version: v2 workload-selection scaffold
 
 ## Variables Used
 
@@ -21,7 +22,11 @@ Validation date: 2026-06-26
 | `app_name` | `sentiment-modelops-api` |
 | `model_name` | `sentiment-classifier` |
 | `model_alias` | `champion` |
+| `task_modality` | `tabular` |
 | `task_type` | `classification` |
+| `model_framework` | `sklearn` |
+| `serving_mode` | `synchronous` |
+| `hardware_target` | `cpu` |
 | `target_column` | `label` |
 | `positive_class_label` | `positive` |
 | `negative_class_label` | `negative` |
@@ -43,7 +48,13 @@ Default service ports were used:
 | `dvc.yaml` | Present |
 | `.env.example` | Present |
 | `.github/workflows/ci.yml` | Present |
+| `configs/workload.yaml` | Present |
 | `src/sentiment_modelops/` | Present |
+| `src/sentiment_modelops/adapters/` | Present |
+| `src/sentiment_modelops/serving/contracts/` | Present |
+| `src/sentiment_modelops/monitoring/contracts/` | Present |
+| `src/sentiment_modelops/tasks/` | Present |
+| `src/sentiment_modelops/composition/` | Present |
 | `tests/` | Present |
 | `scripts/demo.ps1` | Present |
 | `infra/docker/` | Present |
@@ -62,7 +73,11 @@ Generated with:
   --data app_name="sentiment-modelops-api" `
   --data model_name="sentiment-classifier" `
   --data model_alias="champion" `
+  --data task_modality="tabular" `
   --data task_type="classification" `
+  --data model_framework="sklearn" `
+  --data serving_mode="synchronous" `
+  --data hardware_target="cpu" `
   --data target_column="label" `
   --data positive_class_label="positive" `
   --data negative_class_label="negative"
@@ -75,25 +90,31 @@ docker compose config
 .\.venv\Scripts\ruff.exe check .
 .\.venv\Scripts\ruff.exe format --check .
 .\.venv\Scripts\pytest.exe
+.\.venv\Scripts\mypy.exe src tests
 ```
 
 ## Results
 
 - Copier generation completed successfully.
-- Required scaffold paths were present.
+- Required Template v2 scaffold paths were present.
+- Generated `configs/workload.yaml` selected the tabular model, serving, and
+  monitoring contracts.
 - Generated `pyproject.toml` used `sentiment-modelops-validation`.
 - Generated imports used `sentiment_modelops`.
 - No unrendered `{{ ... }}` placeholders were found in generated source/tests.
 - `docker compose config` passed in the generated project.
 - `ruff check .` passed in the generated project.
 - `ruff format --check .` passed in the generated project.
-- `pytest` passed with `1 passed`.
+- `pytest` passed.
+- `mypy src tests` passed.
 
 ## Known Limitations
 
-- The generated project is a starter scaffold, not a working trained sentiment
-  model system.
-- Feature schema, training data loading, prediction logic, drift logic,
+- Template v2 currently supports a complete tabular/sklearn/synchronous/cpu
+  starter only.
+- CV, NLP, LLM, object-detection, streaming, and CUDA workloads are explicit
+  future extension points, not implemented generated runtimes.
+- Real feature schema, training data loading, model logic, drift logic,
   evaluation metrics, and sample request bodies still require project-specific
   implementation.
 - The generated Docker stack was syntax-validated with `docker compose config`;
@@ -107,9 +128,9 @@ No template bugs were found during this validation pass.
 
 ## Next Improvements
 
-- Add CI validation that generates the template into a temporary directory.
-- Add matrix generation tests for multiple task types and package names.
-- Add at least one generated example for a text classification task.
+- Add CI validation that runs `scripts/validate-template.ps1`.
+- Add matrix generation tests once real image/text/LLM references exist.
+- Add the first real CV reference workload in Phase 67.
 - Add template semantic versioning and a changelog.
 - Add optional generated tests for API auth, load testing, and security scanning
   once those concerns are promoted into the template.

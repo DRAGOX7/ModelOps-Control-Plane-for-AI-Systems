@@ -1,0 +1,68 @@
+from __future__ import annotations
+
+from typing import Any
+
+from {{ package_name }}.adapters.base import ModelAdapter, PredictionResult
+from {{ package_name }}.core.config import get_settings
+from {{ package_name }}.tasks.tabular_classification.contract import (
+    FEATURE_COLUMNS,
+    NEGATIVE_CLASS_ID,
+    POSITIVE_CLASS_ID,
+    require_feature_columns,
+)
+
+
+class TabularClassificationAdapter(ModelAdapter):
+    @property
+    def adapter_name(self) -> str:
+        return "tabular_classification"
+
+    def load_model(self) -> object | None:
+        return None
+
+    def validate_input(self, records: list[dict[str, Any]]) -> list[dict[str, float]]:
+        require_feature_columns(records)
+        validated: list[dict[str, float]] = []
+        for record in records:
+            row: dict[str, float] = {}
+            for feature in FEATURE_COLUMNS:
+                row[feature] = float(record[feature])
+            validated.append(row)
+        return validated
+
+    def preprocess(self, records: list[dict[str, float]]) -> list[dict[str, float]]:
+        return records
+
+    def predict(self, features: list[dict[str, float]]) -> list[int | str | float]:
+        threshold = len(FEATURE_COLUMNS) / 2
+        return [
+            POSITIVE_CLASS_ID if sum(record.values()) >= threshold else NEGATIVE_CLASS_ID
+            for record in features
+        ]
+
+    def postprocess(self, predictions: list[int | str | float]) -> list[PredictionResult]:
+        settings = get_settings()
+        results: list[PredictionResult] = []
+        for prediction in predictions:
+            prediction_id = int(prediction)
+            prediction_label = (
+                settings.positive_class_label
+                if prediction_id == POSITIVE_CLASS_ID
+                else settings.negative_class_label
+            )
+            results.append(
+                PredictionResult(
+                    prediction=prediction_id,
+                    prediction_label=prediction_label,
+                    probability_class_0=None,
+                    probability_class_1=None,
+                )
+            )
+        return results
+
+    def readiness_details(self) -> dict[str, object]:
+        return {
+            "adapter_name": self.adapter_name,
+            "model_loaded": self.load_model() is not None,
+            "implementation": "deterministic_tabular_placeholder",
+        }

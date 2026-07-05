@@ -346,8 +346,8 @@ Current state:
 
 - Ruff, pytest, mypy, DVC DAG validation, Docker Compose config validation, and
   Compose smoke testing are implemented.
-- The reusable template has been manually validated by generating a sentiment
-  classification scaffold.
+- Template v2 has generated-project tests and a local validation script for the
+  supported tabular/sklearn/synchronous/cpu workload.
 
 Production additions:
 
@@ -361,8 +361,9 @@ Production additions:
 - Run integration tests against staging.
 - Run the operational smoke check after staging deploys and restores.
 - Run contract tests against generated API schema.
-- Validate the reusable template in CI with generated-project smoke tests.
-- Add matrix template generation tests across task types and package names.
+- Run Template v2 generation validation in CI with `scripts/validate-template.ps1`.
+- Add matrix template generation tests after real image, text, and LLM reference
+  workloads exist.
 - Add semantic versioning and release notes for the template scaffold.
 - Keep adapter-boundary validation in CI as additional concrete adapters are
   added; do not let reusable platform modules import concrete task packages or

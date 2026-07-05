@@ -135,3 +135,11 @@ For the current workload, `modelops.serving.schemas` preserves legacy imports by
 The `modelops.monitoring.contracts` package is reusable platform code and must remain task-agnostic. Concrete monitoring contracts belong with the task package because they own feature/output distributions, prediction-summary semantics, and task-specific drift logic.
 
 The current tabular workload now uses pluggable model, serving, and monitoring contracts. Only tabular monitoring is implemented; CV, NLP, LLM, and multi-modal monitoring are not yet supported.
+
+## Template v2 Status
+
+Template v2 mirrors these boundaries in generated projects. It creates separate
+`adapters`, `serving/contracts`, `monitoring/contracts`, `tasks`, and
+`composition` packages plus `configs/workload.yaml`. The only fully runnable
+generated workload is tabular classification with sklearn, synchronous serving,
+and CPU runtime. See [template-v2.md](template-v2.md).

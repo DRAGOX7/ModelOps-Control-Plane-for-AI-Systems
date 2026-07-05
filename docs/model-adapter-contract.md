@@ -148,3 +148,10 @@ The current tabular breast-cancer workload pairs `TabularBreastCancerAdapter` wi
 ## Monitoring Contract Pair
 
 The adapter does not own operational telemetry or task-monitoring report construction. The selected monitoring contract converts adapter inputs and outputs into stored observations, prediction summaries, and drift reports. For the current workload this is `TabularBreastCancerMonitoringContract`.
+
+## Template v2
+
+Generated Template v2 projects include an `adapters` package and explicit
+composition wiring for the selected adapter. The supported generated adapter is
+`tabular_classification`; image, text, LLM, and object-detection adapters are
+future work, not generated runtime claims.

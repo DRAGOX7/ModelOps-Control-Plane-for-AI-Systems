@@ -1,0 +1,203 @@
+from __future__ import annotations
+
+import json
+import shutil
+
+# The test harness runs fixed local validation commands without shell=True.
+import subprocess  # nosec B404
+import sys
+from pathlib import Path
+
+import pytest
+import yaml
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+TEMPLATE_ROOT = REPO_ROOT / "templates" / "ai-modelops-template"
+
+
+def _copy_template(destination: Path, **data: str) -> subprocess.CompletedProcess[str]:
+    command = [
+        sys.executable,
+        "-m",
+        "copier",
+        "copy",
+        str(TEMPLATE_ROOT),
+        str(destination),
+        "--defaults",
+    ]
+    for key, value in data.items():
+        command.extend(["--data", f"{key}={value}"])
+
+    return subprocess.run(  # nosec B603
+        command,
+        cwd=REPO_ROOT,
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+
+
+def _supported_answers() -> dict[str, str]:
+    return {
+        "project_name": "Sentiment ModelOps Validation",
+        "project_slug": "sentiment-modelops-validation",
+        "package_name": "sentiment_modelops",
+        "app_name": "sentiment-modelops-api",
+        "model_name": "sentiment-classifier",
+        "model_alias": "champion",
+        "task_modality": "tabular",
+        "task_type": "classification",
+        "model_framework": "sklearn",
+        "serving_mode": "synchronous",
+        "hardware_target": "cpu",
+        "target_column": "label",
+        "positive_class_label": "positive",
+        "negative_class_label": "negative",
+    }
+
+
+def test_template_v2_generates_supported_tabular_project(tmp_path: Path) -> None:
+    project_dir = tmp_path / "generated"
+
+    result = _copy_template(project_dir, **_supported_answers())
+
+    assert result.returncode == 0, result.stderr + result.stdout
+    workload = yaml.safe_load((project_dir / "configs" / "workload.yaml").read_text())
+    assert workload == {
+        "workload": {
+            "name": "tabular_classification",
+            "modality": "tabular",
+            "task_type": "classification",
+        },
+        "contracts": {
+            "model_adapter": "tabular_classification",
+            "serving_contract": "tabular_classification",
+            "monitoring_contract": "tabular_classification",
+        },
+        "runtime": {
+            "framework": "sklearn",
+            "serving_mode": "synchronous",
+            "hardware_target": "cpu",
+        },
+        "capabilities": {
+            "single_prediction": True,
+            "json_batch": True,
+            "file_batch": True,
+            "drift_monitoring": True,
+            "prometheus": True,
+            "grafana": True,
+            "backup_restore": True,
+            "security_scans": True,
+        },
+    }
+    assert (project_dir / "src" / "sentiment_modelops" / "composition" / "workload.py").exists()
+    assert (
+        project_dir / "src" / "sentiment_modelops" / "serving" / "contracts" / "tabular.py"
+    ).exists()
+    assert (
+        project_dir / "src" / "sentiment_modelops" / "monitoring" / "contracts" / "tabular.py"
+    ).exists()
+
+
+def test_template_v2_rejects_invalid_package_name(tmp_path: Path) -> None:
+    result = _copy_template(
+        tmp_path / "invalid-package",
+        **{**_supported_answers(), "package_name": "invalid-package"},
+    )
+
+    assert result.returncode != 0
+    assert "package_name must be a valid snake_case Python package name" in (
+        result.stderr + result.stdout
+    )
+
+
+@pytest.mark.parametrize(
+    ("overrides", "expected_message"),
+    [
+        (
+            {"task_modality": "image", "task_type": "classification"},
+            "Only tabular classification with sklearn, synchronous serving, and cpu hardware",
+        ),
+        (
+            {"task_type": "object_detection", "model_framework": "sklearn"},
+            "object_detection cannot use sklearn",
+        ),
+        (
+            {"task_modality": "llm", "task_type": "generation", "enable_file_batch": "true"},
+            "LLM generation cannot enable file batch",
+        ),
+    ],
+)
+def test_template_v2_rejects_unsupported_combinations(
+    tmp_path: Path,
+    overrides: dict[str, str],
+    expected_message: str,
+) -> None:
+    result = _copy_template(
+        tmp_path / "unsupported",
+        **{**_supported_answers(), **overrides},
+    )
+
+    assert result.returncode != 0
+    assert expected_message in result.stderr + result.stdout
+
+
+def test_template_v2_generated_project_quality_gates(tmp_path: Path) -> None:
+    project_dir = tmp_path / "quality"
+    result = _copy_template(project_dir, **_supported_answers())
+    assert result.returncode == 0, result.stderr + result.stdout
+
+    unresolved = [
+        path
+        for path in project_dir.rglob("*")
+        if path.is_file()
+        and path.suffix not in {".png", ".jpg", ".jpeg", ".gif"}
+        and ("{{" in path.read_text(encoding="utf-8") or "{%" in path.read_text(encoding="utf-8"))
+    ]
+    assert unresolved == []
+
+    commands = [
+        [sys.executable, "-m", "ruff", "check", "."],
+        [sys.executable, "-m", "ruff", "format", "--check", "."],
+        [sys.executable, "-m", "pytest"],
+        [sys.executable, "-m", "mypy", "src", "tests"],
+    ]
+    if shutil.which("docker") is not None:
+        commands.append(["docker", "compose", "config"])
+
+    for command in commands:
+        check = subprocess.run(  # nosec B603
+            command,
+            cwd=project_dir,
+            check=False,
+            capture_output=True,
+            text=True,
+        )
+        assert check.returncode == 0, json.dumps(
+            {
+                "command": command,
+                "stdout": check.stdout,
+                "stderr": check.stderr,
+            },
+            indent=2,
+        )
+
+
+def test_generated_platform_packages_do_not_import_task_modules(tmp_path: Path) -> None:
+    project_dir = tmp_path / "boundaries"
+    result = _copy_template(project_dir, **_supported_answers())
+    assert result.returncode == 0, result.stderr + result.stdout
+
+    package_root = project_dir / "src" / "sentiment_modelops"
+    platform_roots = [
+        package_root / "adapters" / "base.py",
+        package_root / "serving" / "contracts" / "base.py",
+        package_root / "monitoring" / "contracts" / "base.py",
+    ]
+
+    violations = {
+        path: path.read_text(encoding="utf-8")
+        for path in platform_roots
+        if "sentiment_modelops.tasks" in path.read_text(encoding="utf-8")
+    }
+    assert violations == {}

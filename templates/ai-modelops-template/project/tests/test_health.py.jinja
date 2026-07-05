@@ -1,5 +1,6 @@
 from fastapi.testclient import TestClient
 
+from {{ package_name }}.composition import get_workload_components
 from {{ package_name }}.serving.app import app
 
 
@@ -9,3 +10,35 @@ def test_health() -> None:
 
     assert response.status_code == 200
     assert response.json() == {"status": "ok"}
+
+
+def test_metadata_includes_selected_contracts() -> None:
+    client = TestClient(app)
+    response = client.get("/metadata")
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["task_modality"] == "{{ task_modality }}"
+    assert payload["task_type"] == "{{ task_type }}"
+    assert payload["adapter"] == "tabular_classification"
+    assert payload["serving_contract"] == "tabular_classification"
+    assert payload["monitoring_contract"] == "tabular_classification"
+
+
+def test_prediction_uses_generated_tabular_contract() -> None:
+    client = TestClient(app)
+    response = client.post("/predict", json={"example_feature": 1.0})
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["model_name"] == "{{ model_name }}"
+    assert payload["model_alias"] == "{{ model_alias }}"
+    assert payload["prediction_label"] in {"{{ positive_class_label }}", "{{ negative_class_label }}"}
+
+
+def test_workload_components_are_paired() -> None:
+    components = get_workload_components()
+
+    assert components.adapter.adapter_name == "tabular_classification"
+    assert components.serving_contract.contract_name == "tabular_classification"
+    assert components.monitoring_contract.monitoring_name == "tabular_classification"

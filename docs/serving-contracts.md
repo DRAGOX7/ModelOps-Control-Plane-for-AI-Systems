@@ -106,4 +106,14 @@ This phase introduces the contract boundary only. It does not add a second workl
 
 ## Relationship To Monitoring Contracts
 
+Monitoring contracts own task observation, summary, and drift semantics. Serving
+contracts own request conversion and response serialization.
+
+## Template v2
+
+Generated Template v2 projects include `src/<package>/serving/contracts/` and
+explicit composition wiring for the selected serving contract. The supported
+generated serving contract is `tabular_classification`; unsupported modalities
+are rejected during Copier generation until real contracts are added.
+
 Serving contracts serialize API responses and batch reports. Monitoring contracts create durable task observations and task-monitoring reports from adapter inputs and outputs. Operational Prometheus metrics stay outside both task contracts.

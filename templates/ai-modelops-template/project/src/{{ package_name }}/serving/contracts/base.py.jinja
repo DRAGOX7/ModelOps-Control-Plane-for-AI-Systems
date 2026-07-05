@@ -1,0 +1,48 @@
+from __future__ import annotations
+
+from abc import ABC, abstractmethod
+from dataclasses import dataclass
+from typing import Any
+
+from {{ package_name }}.adapters.base import PredictionResult
+
+
+@dataclass(frozen=True)
+class BatchSerialization:
+    response: dict[str, Any]
+    report: dict[str, Any]
+
+
+class ServingContract(ABC):
+    @property
+    @abstractmethod
+    def contract_name(self) -> str:
+        raise NotImplementedError
+
+    @abstractmethod
+    def single_request_to_adapter_input(self, request: Any) -> list[dict[str, Any]]:
+        raise NotImplementedError
+
+    @abstractmethod
+    def batch_request_to_adapter_input(self, request: Any) -> list[dict[str, Any]]:
+        raise NotImplementedError
+
+    @abstractmethod
+    def serialize_single_response(
+        self,
+        *,
+        model_name: str,
+        model_alias: str,
+        prediction_result: PredictionResult,
+    ) -> Any:
+        raise NotImplementedError
+
+    @abstractmethod
+    def serialize_batch_response(
+        self,
+        *,
+        model_name: str,
+        model_alias: str,
+        prediction_results: list[PredictionResult],
+    ) -> BatchSerialization:
+        raise NotImplementedError

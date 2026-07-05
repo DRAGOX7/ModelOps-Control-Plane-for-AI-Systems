@@ -36,3 +36,11 @@ The selected workload now has a serving contract beside its model adapter. The a
 ## Monitoring Contract Boundary
 
 Operational telemetry remains generic: HTTP request counts, latency, failures, timeouts, rate-limit rejections, service health, and Prometheus scrape health. Task monitoring now flows through `TabularBreastCancerMonitoringContract`, which owns tabular prediction observations, prediction summaries, numeric feature distributions, PSI/KS drift analysis, severity labels, and drift report formatting.
+
+## Template v2 Boundary
+
+The reusable Copier template now exposes workload selection and generates a
+`configs/workload.yaml` manifest. The supported generated path is
+tabular classification with sklearn, synchronous serving, and CPU runtime. See
+[template-v2.md](template-v2.md) for the generated adapter, serving-contract,
+monitoring-contract, task, and composition layout.

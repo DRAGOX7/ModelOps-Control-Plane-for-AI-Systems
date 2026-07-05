@@ -1,0 +1,19 @@
+from __future__ import annotations
+
+from typing import Any
+
+FEATURE_COLUMNS: tuple[str, ...] = ("example_feature",)
+POSITIVE_CLASS_ID = 1
+NEGATIVE_CLASS_ID = 0
+
+
+def require_feature_columns(records: list[dict[str, Any]]) -> None:
+    missing_by_row = [
+        (index, [feature for feature in FEATURE_COLUMNS if feature not in record])
+        for index, record in enumerate(records)
+    ]
+    missing_by_row = [(index, missing) for index, missing in missing_by_row if missing]
+    if missing_by_row:
+        index, missing = missing_by_row[0]
+        missing_text = ", ".join(missing)
+        raise ValueError(f"Row {index} is missing required feature columns: {missing_text}")

@@ -1,18 +1,49 @@
+from __future__ import annotations
+
+from typing import cast
+
+from {{ package_name }}.composition import get_workload_components
 from {{ package_name }}.core.config import get_settings
-from {{ package_name }}.serving.schemas import PredictionRequest, PredictionResponse
+from {{ package_name }}.serving.schemas import (
+    BatchPredictionRequest,
+    BatchPredictionResponse,
+    PredictionRequest,
+    PredictionResponse,
+)
 
 
 def predict_one(request: PredictionRequest) -> PredictionResponse:
-    """TODO: Load the MLflow champion model and run real inference."""
-
     settings = get_settings()
-    _features = request.to_feature_dict()
+    components = get_workload_components()
+    adapter_input = components.serving_contract.single_request_to_adapter_input(request)
+    features = components.adapter.preprocess(components.adapter.validate_input(adapter_input))
+    prediction_result = components.adapter.postprocess(components.adapter.predict(features))[0]
+    components.monitoring_contract.create_observation(
+        features=features[0],
+        prediction_result=prediction_result,
+    )
 
-    return PredictionResponse(
+    return components.serving_contract.serialize_single_response(
         model_name=settings.model_name,
         model_alias=settings.model_alias,
-        prediction=0,
-        prediction_label=settings.negative_class_label,
-        probability_class_0=None,
-        probability_class_1=None,
+        prediction_result=prediction_result,
     )
+
+
+def predict_batch(request: BatchPredictionRequest) -> BatchPredictionResponse:
+    settings = get_settings()
+    components = get_workload_components()
+    adapter_input = components.serving_contract.batch_request_to_adapter_input(request)
+    features = components.adapter.preprocess(components.adapter.validate_input(adapter_input))
+    prediction_results = components.adapter.postprocess(components.adapter.predict(features))
+    for row_features, prediction_result in zip(features, prediction_results, strict=True):
+        components.monitoring_contract.create_observation(
+            features=row_features,
+            prediction_result=prediction_result,
+        )
+    serialization = components.serving_contract.serialize_batch_response(
+        model_name=settings.model_name,
+        model_alias=settings.model_alias,
+        prediction_results=prediction_results,
+    )
+    return BatchPredictionResponse.model_validate(cast(dict[str, object], serialization.response))

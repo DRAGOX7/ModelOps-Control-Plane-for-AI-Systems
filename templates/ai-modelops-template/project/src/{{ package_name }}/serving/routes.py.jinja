@@ -1,8 +1,14 @@
 from fastapi import APIRouter
 
+from {{ package_name }}.composition import get_workload_components
 from {{ package_name }}.core.config import get_settings
-from {{ package_name }}.serving.prediction import predict_one
-from {{ package_name }}.serving.schemas import PredictionRequest, PredictionResponse
+from {{ package_name }}.serving.prediction import predict_batch, predict_one
+from {{ package_name }}.serving.schemas import (
+    BatchPredictionRequest,
+    BatchPredictionResponse,
+    PredictionRequest,
+    PredictionResponse,
+)
 
 router = APIRouter()
 
@@ -15,15 +21,26 @@ def health() -> dict[str, str]:
 @router.get("/metadata")
 def metadata() -> dict[str, str | int]:
     settings = get_settings()
+    components = get_workload_components()
     return {
         "app_name": settings.app_name,
         "environment": settings.app_env,
         "model_name": settings.model_name,
         "model_alias": settings.model_alias,
+        "task_modality": settings.task_modality,
         "task_type": settings.task_type,
+        "model_framework": settings.model_framework,
+        "adapter": components.adapter.adapter_name,
+        "serving_contract": components.serving_contract.contract_name,
+        "monitoring_contract": components.monitoring_contract.monitoring_name,
     }
 
 
 @router.post("/predict", response_model=PredictionResponse)
 def predict(request: PredictionRequest) -> PredictionResponse:
     return predict_one(request)
+
+
+@router.post("/predict/batch", response_model=BatchPredictionResponse)
+def batch_predict(request: BatchPredictionRequest) -> BatchPredictionResponse:
+    return predict_batch(request)

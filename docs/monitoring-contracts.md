@@ -111,3 +111,10 @@ The lower-level pure helpers still support existing tests and compatibility. The
 ## Limitations
 
 This is a boundary refactor only. It does not add new monitoring backends, alerting, scheduled drift jobs, CV/NLP/LLM metrics, or a second prediction store. Future workloads need their own monitoring contracts, deterministic drift/quality tests, and reviewed operational metrics.
+
+## Template v2
+
+Generated Template v2 projects include `src/<package>/monitoring/contracts/`
+and explicit composition wiring for the selected monitoring contract. The
+supported generated monitoring contract is `tabular_classification`; CV, NLP,
+LLM, and multi-modal monitoring contracts are future work.

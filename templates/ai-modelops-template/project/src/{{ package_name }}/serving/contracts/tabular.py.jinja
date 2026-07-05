@@ -1,0 +1,92 @@
+from __future__ import annotations
+
+from typing import Any
+
+from pydantic import BaseModel, Field
+
+from {{ package_name }}.adapters.base import PredictionResult
+from {{ package_name }}.serving.contracts.base import BatchSerialization, ServingContract
+
+
+class PredictionRequest(BaseModel):
+    example_feature: float = Field(..., description="Replace with real project features.")
+
+    def to_feature_dict(self) -> dict[str, float]:
+        return {"example_feature": self.example_feature}
+
+
+class BatchPredictionRequest(BaseModel):
+    records: list[PredictionRequest]
+
+
+class PredictionResponse(BaseModel):
+    model_name: str
+    model_alias: str
+    prediction: int | str | float
+    prediction_label: str
+    probability_class_0: float | None = None
+    probability_class_1: float | None = None
+
+
+class BatchPredictionResponse(BaseModel):
+    model_name: str
+    model_alias: str
+    row_count: int
+    predictions: list[PredictionResponse]
+
+
+class TabularClassificationServingContract(ServingContract):
+    @property
+    def contract_name(self) -> str:
+        return "tabular_classification"
+
+    def single_request_to_adapter_input(self, request: PredictionRequest) -> list[dict[str, Any]]:
+        return [request.to_feature_dict()]
+
+    def batch_request_to_adapter_input(
+        self,
+        request: BatchPredictionRequest,
+    ) -> list[dict[str, Any]]:
+        return [record.to_feature_dict() for record in request.records]
+
+    def serialize_single_response(
+        self,
+        *,
+        model_name: str,
+        model_alias: str,
+        prediction_result: PredictionResult,
+    ) -> PredictionResponse:
+        return PredictionResponse(
+            model_name=model_name,
+            model_alias=model_alias,
+            prediction=prediction_result.prediction,
+            prediction_label=prediction_result.prediction_label,
+            probability_class_0=prediction_result.probability_class_0,
+            probability_class_1=prediction_result.probability_class_1,
+        )
+
+    def serialize_batch_response(
+        self,
+        *,
+        model_name: str,
+        model_alias: str,
+        prediction_results: list[PredictionResult],
+    ) -> BatchSerialization:
+        predictions = [
+            self.serialize_single_response(
+                model_name=model_name,
+                model_alias=model_alias,
+                prediction_result=result,
+            )
+            for result in prediction_results
+        ]
+        response = BatchPredictionResponse(
+            model_name=model_name,
+            model_alias=model_alias,
+            row_count=len(predictions),
+            predictions=predictions,
+        )
+        return BatchSerialization(
+            response=response.model_dump(),
+            report=response.model_dump(),
+        )

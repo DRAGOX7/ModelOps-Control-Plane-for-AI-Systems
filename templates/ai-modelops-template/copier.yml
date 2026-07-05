@@ -15,6 +15,14 @@ package_name:
   type: str
   help: Python package name. Use snake_case.
   default: modelops_app
+  validator: >-
+    {% if not package_name.isidentifier()
+      or not package_name.islower()
+      or package_name.startswith("_")
+      or package_name.endswith("_")
+      or "__" in package_name %}
+    package_name must be a valid snake_case Python package name.
+    {% endif %}
 
 app_name:
   type: str
@@ -31,10 +39,110 @@ model_alias:
   help: MLflow model alias used by the serving API.
   default: champion
 
+task_modality:
+  type: str
+  help: Workload modality.
+  default: tabular
+  choices:
+    - tabular
+    - image
+    - text
+    - llm
+
 task_type:
   type: str
   help: Primary ML task type.
-  default: binary_classification
+  default: classification
+  choices:
+    - classification
+    - regression
+    - object_detection
+    - generation
+
+model_framework:
+  type: str
+  help: Model framework used by the workload.
+  default: sklearn
+  choices:
+    - sklearn
+    - pytorch
+    - tensorflow
+    - onnx
+    - external_api
+
+serving_mode:
+  type: str
+  help: Serving interaction mode.
+  default: synchronous
+  choices:
+    - synchronous
+    - asynchronous
+    - streaming
+
+hardware_target:
+  type: str
+  help: Target hardware for the generated starter.
+  default: cpu
+  choices:
+    - cpu
+    - cuda
+
+enable_json_batch:
+  type: bool
+  help: Enable JSON batch prediction scaffold.
+  default: true
+
+enable_file_batch:
+  type: bool
+  help: Enable file batch prediction scaffold.
+  default: true
+
+enable_drift_monitoring:
+  type: bool
+  help: Enable drift monitoring scaffold.
+  default: true
+
+enable_prometheus:
+  type: bool
+  help: Include Prometheus service and configuration.
+  default: true
+
+enable_grafana:
+  type: bool
+  help: Include Grafana service and provisioning.
+  default: true
+
+enable_backup_restore:
+  type: bool
+  help: Include backup/restore placeholders.
+  default: true
+
+enable_security_scans:
+  type: bool
+  help: Include CI security scan placeholders.
+  default: true
+  validator: >-
+    {% if task_type == "object_detection" and model_framework == "sklearn" %}
+    object_detection cannot use sklearn.
+    {% elif task_modality == "llm" and task_type == "generation" and enable_file_batch %}
+    LLM generation cannot enable file batch.
+    {% elif not (
+      task_modality == "tabular"
+      and task_type == "classification"
+      and model_framework == "sklearn"
+      and serving_mode == "synchronous"
+      and hardware_target == "cpu"
+    ) %}
+    Only tabular classification with sklearn, synchronous serving, and cpu hardware is fully supported in Template v2.
+    {% elif hardware_target == "cuda" and model_framework not in ["pytorch", "tensorflow", "onnx"] %}
+    CUDA requires pytorch, tensorflow, or onnx.
+    {% elif serving_mode == "streaming" and task_modality != "llm" %}
+    streaming is reserved for future LLM workloads.
+    {% elif enable_drift_monitoring and task_modality != "tabular" %}
+    drift monitoring is currently supported only for tabular workloads.
+    {% elif enable_file_batch and task_modality != "tabular" %}
+    file batch is currently supported only for tabular workloads.
+    {% endif %}
 
 target_column:
   type: str

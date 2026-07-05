@@ -1,0 +1,117 @@
+# Template v2
+
+Template v2 generates a fully runnable tabular reference project and defines
+explicit extension points for future modalities. CV, NLP, and LLM workloads are
+not yet fully implemented.
+
+## Supported Combination
+
+The complete generated implementation currently supports:
+
+| Setting | Supported value |
+| --- | --- |
+| `task_modality` | `tabular` |
+| `task_type` | `classification` |
+| `model_framework` | `sklearn` |
+| `serving_mode` | `synchronous` |
+| `hardware_target` | `cpu` |
+
+Unsupported combinations fail during Copier generation with clear validation
+messages. This prevents the template from silently generating broken or
+misleading code for image, text, object-detection, generation, streaming, CUDA,
+or LLM workloads.
+
+## Workload Questions
+
+The template asks for project identity, registry identity, workload selection,
+runtime selection, capabilities, labels, and service ports:
+
+- `project_name`, `project_slug`, `package_name`, `app_name`
+- `model_name`, `model_alias`
+- `task_modality`, `task_type`, `model_framework`
+- `serving_mode`, `hardware_target`
+- `enable_json_batch`, `enable_file_batch`, `enable_drift_monitoring`
+- `enable_prometheus`, `enable_grafana`, `enable_backup_restore`
+- `enable_security_scans`
+- `target_column`, `positive_class_label`, `negative_class_label`
+- `api_port`, `mlflow_port`, `grafana_port`, `prometheus_port`
+
+## Generated Workload Manifest
+
+Generated projects include:
+
+```text
+configs/workload.yaml
+```
+
+For the supported tabular path, the manifest records:
+
+```yaml
+workload:
+  name: tabular_classification
+  modality: tabular
+  task_type: classification
+
+contracts:
+  model_adapter: tabular_classification
+  serving_contract: tabular_classification
+  monitoring_contract: tabular_classification
+
+runtime:
+  framework: sklearn
+  serving_mode: synchronous
+  hardware_target: cpu
+
+capabilities:
+  single_prediction: true
+  json_batch: true
+  file_batch: true
+  drift_monitoring: true
+```
+
+## Generated Architecture
+
+Template v2 separates generated code into:
+
+```text
+src/<package>/adapters/
+src/<package>/serving/contracts/
+src/<package>/monitoring/contracts/
+src/<package>/tasks/
+src/<package>/composition/
+```
+
+The composition module explicitly pairs the selected `ModelAdapter`,
+`ServingContract`, and `MonitoringContract`. It does not use arbitrary dynamic
+imports.
+
+## Generate
+
+```powershell
+copier copy templates/ai-modelops-template ../my-new-modelops-project
+```
+
+The default answers generate the supported tabular/sklearn/synchronous/cpu
+starter. Unsupported combinations are rejected until a real workload reference
+implementation exists.
+
+## Validate
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/validate-template.ps1
+```
+
+The validator generates a supported reference project into
+`tmp/template-validation/`, checks `configs/workload.yaml`, runs ruff, pytest,
+mypy, and validates `docker compose config`. It removes the generated output by
+default; pass `-KeepOutput` to inspect it.
+
+## What Still Requires Customization
+
+- Real feature schema and training data loading
+- Real model training, evaluation gates, and MLflow registration logic
+- Model-specific request/response examples
+- Production drift thresholds and monitoring panels
+- Any future image, text, object-detection, streaming, CUDA, or LLM adapters
+
+Phase 67 is expected to add the first real CV reference workload.

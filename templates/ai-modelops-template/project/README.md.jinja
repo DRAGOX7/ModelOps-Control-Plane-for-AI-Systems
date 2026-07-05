@@ -1,6 +1,7 @@
 # {{ project_name }}
 
-Local-first ModelOps starter generated from the reusable AI ModelOps template.
+Local-first ModelOps starter generated from Template v2 of the reusable AI
+ModelOps template.
 
 ## Architecture
 
@@ -12,10 +13,30 @@ Local-first ModelOps starter generated from the reusable AI ModelOps template.
 - Prometheus metrics
 - Grafana dashboard provisioning
 - GitHub Actions quality gates and Compose smoke test
+- Explicit workload manifest at `configs/workload.yaml`
+- Selected model adapter, serving contract, and monitoring contract wiring
+
+## Workload Selection
+
+This generated project was created with:
+
+| Setting | Value |
+| --- | --- |
+| `task_modality` | `{{ task_modality }}` |
+| `task_type` | `{{ task_type }}` |
+| `model_framework` | `{{ model_framework }}` |
+| `serving_mode` | `{{ serving_mode }}` |
+| `hardware_target` | `{{ hardware_target }}` |
+
+The generated tabular reference workload uses:
+
+- Model adapter: `tabular_classification`
+- Serving contract: `tabular_classification`
+- Monitoring contract: `tabular_classification`
 
 ## Customize First
 
-- Define the feature schema in `src/{{ package_name }}/serving/schemas.py`.
+- Define the feature schema in `src/{{ package_name }}/tasks/tabular_classification/contract.py`.
 - Implement training in `src/{{ package_name }}/training/train.py`.
 - Implement evaluation metrics in `src/{{ package_name }}/evaluation/metrics.py`.
 - Implement registry promotion in `src/{{ package_name }}/registry/model_registry.py`.

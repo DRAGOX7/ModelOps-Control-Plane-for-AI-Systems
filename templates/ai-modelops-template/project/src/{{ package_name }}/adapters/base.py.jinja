@@ -1,0 +1,44 @@
+from __future__ import annotations
+
+from abc import ABC, abstractmethod
+from dataclasses import dataclass
+from typing import Any
+
+
+@dataclass(frozen=True)
+class PredictionResult:
+    prediction: int | str | float
+    prediction_label: str
+    probability_class_0: float | None = None
+    probability_class_1: float | None = None
+
+
+class ModelAdapter(ABC):
+    @property
+    @abstractmethod
+    def adapter_name(self) -> str:
+        raise NotImplementedError
+
+    @abstractmethod
+    def load_model(self) -> object | None:
+        raise NotImplementedError
+
+    @abstractmethod
+    def validate_input(self, records: list[dict[str, Any]]) -> list[dict[str, float]]:
+        raise NotImplementedError
+
+    @abstractmethod
+    def preprocess(self, records: list[dict[str, float]]) -> list[dict[str, float]]:
+        raise NotImplementedError
+
+    @abstractmethod
+    def predict(self, features: list[dict[str, float]]) -> list[int | str | float]:
+        raise NotImplementedError
+
+    @abstractmethod
+    def postprocess(self, predictions: list[int | str | float]) -> list[PredictionResult]:
+        raise NotImplementedError
+
+    @abstractmethod
+    def readiness_details(self) -> dict[str, object]:
+        raise NotImplementedError

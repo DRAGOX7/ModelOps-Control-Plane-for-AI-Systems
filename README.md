@@ -53,6 +53,8 @@ For a fast review, start here:
   conversion boundary for selected workloads.
 - [Monitoring contracts](docs/monitoring-contracts.md) - task observation,
   summary, and drift-analysis boundary for selected workloads.
+- [Template v2](docs/template-v2.md) - Copier workload selection, manifest, and
+  generated contract wiring.
 - [Tabular adapter](docs/tabular-adapter.md) - current breast-cancer workload
   implementation of the adapter contract.
 - [API consumer guide](docs/api-consumer-guide.md) - `/v1` usage, auth,
@@ -150,11 +152,10 @@ tests/                       Unit, integration, and e2e test structure
 
 ## Reusable Template
 
-This repository also includes an early reusable scaffold at
-`templates/ai-modelops-template/`. It is a Copier-style template for starting a
-new local-first ModelOps project with the same broad architecture: FastAPI
-serving, a dedicated trainer service, MLflow, PostgreSQL, MinIO, Prometheus,
-Grafana, GitHub Actions, and a PowerShell demo entrypoint.
+This repository also includes Template v2 at `templates/ai-modelops-template/`.
+It is a Copier-style template for starting a new local-first ModelOps project
+with explicit workload selection, a generated `configs/workload.yaml` manifest,
+and selected model, serving, and monitoring contract wiring.
 
 Generate a future project with:
 
@@ -163,14 +164,14 @@ pip install copier
 copier copy templates/ai-modelops-template ../my-new-modelops-project
 ```
 
-The template is intentionally lightweight. New projects still need to customize
-feature schemas, training code, prediction contracts, evaluation metrics, drift
-logic, and sample request bodies.
+Template v2 generates a fully runnable tabular reference project for
+`tabular` + `classification` + `sklearn` + `synchronous` + `cpu`. CV, NLP, and
+LLM workloads are not yet fully implemented; unsupported combinations fail
+clearly during generation instead of producing misleading runtime code.
 
-The template was validated by generation in Phase 42 using a small sentiment
-classification project. See
-[docs/template-validation.md](docs/template-validation.md) for the variables,
-structure checklist, commands, and limitations from that validation pass.
+See [docs/template-v2.md](docs/template-v2.md) for supported combinations and
+[docs/template-validation.md](docs/template-validation.md) for generated-project
+validation details.
 
 ## Production Hardening
 

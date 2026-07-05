@@ -86,3 +86,6 @@ flowchart LR
   provide reviewable evidence for releases.
 
 - **Monitoring-contract boundary:** operational telemetry stays generic; tabular observations, summaries, PSI/KS drift, and drift report formatting live behind the selected monitoring contract.
+- **Template v2 boundary:** generated projects receive a workload manifest plus
+  explicit adapter, serving-contract, monitoring-contract, task, and composition
+  packages for the supported tabular reference workload.

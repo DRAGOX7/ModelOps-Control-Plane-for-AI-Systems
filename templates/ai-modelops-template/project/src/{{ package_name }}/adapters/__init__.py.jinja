@@ -1,0 +1,8 @@
+from {{ package_name }}.adapters.base import ModelAdapter, PredictionResult
+from {{ package_name }}.adapters.tabular import TabularClassificationAdapter
+
+__all__ = [
+    "ModelAdapter",
+    "PredictionResult",
+    "TabularClassificationAdapter",
+]

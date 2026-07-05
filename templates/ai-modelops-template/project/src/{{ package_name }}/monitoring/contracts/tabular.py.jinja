@@ -1,0 +1,39 @@
+from __future__ import annotations
+
+from typing import Any
+
+from {{ package_name }}.adapters.base import PredictionResult
+from {{ package_name }}.monitoring.contracts.base import MonitoringContract
+
+
+class TabularClassificationMonitoringContract(MonitoringContract):
+    @property
+    def monitoring_name(self) -> str:
+        return "tabular_classification"
+
+    def create_observation(
+        self,
+        *,
+        features: dict[str, float],
+        prediction_result: PredictionResult,
+    ) -> dict[str, Any]:
+        return {
+            "features": features,
+            "prediction": prediction_result.prediction,
+            "prediction_label": prediction_result.prediction_label,
+            "probability_class_0": prediction_result.probability_class_0,
+            "probability_class_1": prediction_result.probability_class_1,
+        }
+
+    def summarize_predictions(self, records: list[dict[str, Any]]) -> dict[str, Any]:
+        return {
+            "total_predictions": len(records),
+            "monitoring_contract": self.monitoring_name,
+        }
+
+    def build_drift_report(self, records: list[dict[str, Any]]) -> dict[str, Any]:
+        return {
+            "drift_detected": False,
+            "record_count": len(records),
+            "message": "Replace placeholder drift logic with project-specific checks.",
+        }
