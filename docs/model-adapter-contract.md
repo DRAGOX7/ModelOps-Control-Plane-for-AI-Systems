@@ -4,10 +4,11 @@ The `modelops.adapters` package defines a task-agnostic adapter contract for
 future model-serving implementations. The contract exists to separate reusable
 platform infrastructure from task-specific prediction mechanics.
 
-Important current-state note: the adapter contract exists, but the current
-serving path still uses the existing tabular breast-cancer implementation until
-Phase 63. No routes, schemas, prediction outputs, model loading behavior, or
-Docker behavior are changed by this contract.
+Important current-state note: the existing tabular breast-cancer workload now
+runs through the `ModelAdapter` contract. Only one adapter is implemented;
+multi-modal, CV, NLP, and LLM support are not available yet. No routes, schemas,
+prediction outputs, model aliases, or Docker behavior changed as part of the
+adapter migration.
 
 ## Why This Layer Exists
 
@@ -128,10 +129,10 @@ class FakeAdapter(ModelAdapter[dict[str, Any], dict[str, Any], list[float], int,
         return {"ready": True}
 ```
 
-## Phase 63
+## Current Tabular Adapter
 
-Phase 63 will implement a `TabularBreastCancerAdapter` and perform application
-composition registration for the current reference workload. Future CV or NLP
-adapters can implement the same contract later, but this project does not claim
-multi-modal support yet.
-
+`TabularBreastCancerAdapter` is registered by application composition in
+`modelops.serving.adapters`. It reuses the existing champion model loader and
+does not create a second model cache. Future CV or NLP adapters can implement
+the same contract later, but this project does not claim multi-modal support
+yet.

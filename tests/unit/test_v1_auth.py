@@ -7,6 +7,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from modelops.core.config import get_settings
+from modelops.serving.adapters import clear_prediction_adapter_cache
 from modelops.serving.app import app
 
 client = TestClient(app)
@@ -61,6 +62,7 @@ def configure_auth_and_mocks(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
     monkeypatch.setenv("MODELOPS_API_KEY", "test-api-key")
     monkeypatch.setenv("MODELOPS_ADMIN_API_KEY", "test-admin-key")
     get_settings.cache_clear()
+    clear_prediction_adapter_cache()
 
     monkeypatch.setattr(
         "modelops.serving.prediction.load_champion_model",
@@ -80,6 +82,7 @@ def configure_auth_and_mocks(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
     )
 
     yield
+    clear_prediction_adapter_cache()
     get_settings.cache_clear()
 
 
@@ -101,7 +104,7 @@ def test_v1_health_ready_works_without_api_key(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setattr(
-        "modelops.serving.v1_routes.load_champion_model",
+        "modelops.serving.prediction.load_champion_model",
         lambda: DummyModel(),
     )
 
@@ -118,7 +121,7 @@ def test_v1_health_ready_returns_503_when_model_is_unavailable(
         raise RuntimeError("model unavailable")
 
     monkeypatch.setattr(
-        "modelops.serving.v1_routes.load_champion_model",
+        "modelops.serving.prediction.load_champion_model",
         fail_to_load_model,
     )
 

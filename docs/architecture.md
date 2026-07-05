@@ -11,7 +11,8 @@ The architecture has three code boundaries:
   registry lifecycle helpers, backup/recovery helpers, operational checks, and
   the task-agnostic model adapter contract/factory.
 - **Application composition:** FastAPI app construction, route registration,
-  dependency wiring, and the currently selected serving implementation.
+  dependency wiring, adapter registration, and the currently selected serving
+  implementation.
 - **Task-specific workload:** breast-cancer feature contract, class labels,
   tabular preprocessing, training, evaluation, CSV validation, prediction
   formatting, and statistical drift logic.
@@ -22,6 +23,6 @@ boundary map and dependency rules.
 The current runtime behavior is intentionally unchanged: `/v1` routes, legacy
 routes, OpenAPI schemas, model registry name, alias, prediction outputs,
 monitoring endpoints, Docker Compose services, and release version stay stable.
-The adapter contract exists, but the current serving path still uses the
-existing tabular implementation until Phase 63. This prepares the codebase for
-future adapters without claiming multi-modal support yet.
+The existing tabular breast-cancer workload now runs through the `ModelAdapter`
+contract. Only one adapter is implemented; this prepares the codebase for future
+adapters without claiming multi-modal support yet.

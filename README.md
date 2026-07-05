@@ -48,7 +48,9 @@ For a fast review, start here:
 - [Platform boundaries](docs/platform-boundaries.md) - reusable platform,
   application composition, and tabular workload layers.
 - [Model adapter contract](docs/model-adapter-contract.md) - task-agnostic
-  adapter interface and registry planned for Phase 63 wiring.
+  adapter interface and registry.
+- [Tabular adapter](docs/tabular-adapter.md) - current breast-cancer workload
+  implementation of the adapter contract.
 - [API consumer guide](docs/api-consumer-guide.md) - `/v1` usage, auth,
   examples, and operational API flows.
 - [Model promotion workflow](docs/model-promotion-workflow.md) - version to
@@ -780,8 +782,7 @@ scaling.
 
 - Explicit platform/application/task boundaries with the breast-cancer classifier kept as a tabular reference workload.
 - Task-agnostic `ModelAdapter` contract and explicit adapter registry; the
-  current serving path still uses the existing tabular implementation until
-  Phase 63.
+  existing tabular breast-cancer workload now runs through this contract.
 - Centralized breast cancer feature contract shared by API schemas, DataFrame construction, CSV validation, and MLflow signature generation.
 - Unified structured FastAPI error responses.
 - Prediction outputs include class probabilities when the model supports them.

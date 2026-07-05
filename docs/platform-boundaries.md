@@ -59,6 +59,8 @@ Task-specific code owns the concrete breast-cancer/tabular assumptions:
 - `src/modelops/tasks/tabular_breast_cancer/contract.py` - ordered feature
   contract, field aliases, class labels, feature-frame construction, and feature
   validation helpers.
+- `src/modelops/tasks/tabular_breast_cancer/adapter.py` - current
+  `ModelAdapter` implementation for the tabular breast-cancer serving workload.
 - `src/modelops/data/` - breast-cancer ingestion, schema validation, and split
   stages.
 - `src/modelops/training/` - RandomForest training, MLflow PyFunc wrapper, model
@@ -102,11 +104,10 @@ multi-modal runtime behavior.
 ## Adapter Contract Status
 
 The new `modelops.tasks.tabular_breast_cancer` package gives the current
-workload an explicit home for feature and label contracts. Phase 62 adds the
-platform-level `modelops.adapters` contract and explicit registry/factory, but
-the current serving path still uses the existing tabular implementation until
-Phase 63.
+workload an explicit home for feature and label contracts. The platform-level
+`modelops.adapters` contract and explicit registry/factory are task-agnostic.
+The existing tabular breast-cancer workload now runs through
+`TabularBreastCancerAdapter`.
 
-Phase 63 will implement and register the current breast-cancer tabular adapter
-through application composition. This project does not claim CV, NLP, LLM, or
-multi-modal serving support yet.
+Registration happens through application composition in `modelops.serving`.
+This project does not claim CV, NLP, LLM, or multi-modal serving support yet.

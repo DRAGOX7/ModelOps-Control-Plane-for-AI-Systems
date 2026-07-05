@@ -5,6 +5,7 @@ from unittest.mock import patch
 import pytest
 
 from modelops.domain.breast_cancer import BREAST_CANCER_FEATURE_COLUMN_NAMES
+from modelops.serving.adapters import clear_prediction_adapter_cache
 from modelops.serving.batch_prediction import (
     get_required_feature_columns,
     list_batch_prediction_reports,
@@ -78,10 +79,11 @@ def test_write_batch_prediction_report_writes_json_file(tmp_path: Path) -> None:
 
 def test_predict_breast_cancer_batch_returns_predictions() -> None:
     request = BatchPredictionRequest.model_validate({"records": [VALID_RECORD, VALID_RECORD]})
+    clear_prediction_adapter_cache()
 
     with (
         patch(
-            "modelops.serving.batch_prediction.load_champion_model",
+            "modelops.serving.prediction.load_champion_model",
             return_value=DummyBatchModel(),
         ),
         patch(
@@ -90,6 +92,7 @@ def test_predict_breast_cancer_batch_returns_predictions() -> None:
         ),
     ):
         response = predict_breast_cancer_batch(request)
+    clear_prediction_adapter_cache()
 
     assert response.row_count == 2
     assert len(response.predictions) == 2
@@ -157,6 +160,7 @@ def test_load_batch_features_from_csv_rejects_non_numeric_values() -> None:
 
 def test_predict_breast_cancer_batch_csv_report_contains_metadata() -> None:
     captured_report: dict[str, object] = {}
+    clear_prediction_adapter_cache()
 
     def capture_report(report: dict[str, object]) -> Path:
         captured_report.update(report)
@@ -168,7 +172,7 @@ def test_predict_breast_cancer_batch_csv_report_contains_metadata() -> None:
 
     with (
         patch(
-            "modelops.serving.batch_prediction.load_champion_model",
+            "modelops.serving.prediction.load_champion_model",
             return_value=DummyProbabilisticBatchModel(),
         ),
         patch(
@@ -177,6 +181,7 @@ def test_predict_breast_cancer_batch_csv_report_contains_metadata() -> None:
         ),
     ):
         response = predict_breast_cancer_batch_csv(csv_content)
+    clear_prediction_adapter_cache()
 
     assert captured_report["batch_id"] == response.batch_id
     assert isinstance(captured_report["created_at"], str)

@@ -130,8 +130,10 @@ def test_boundary_modules_import_without_cycles() -> None:
     for module_name in [
         "modelops.tasks",
         "modelops.tasks.tabular_breast_cancer",
+        "modelops.tasks.tabular_breast_cancer.adapter",
         "modelops.tasks.tabular_breast_cancer.contract",
         "modelops.domain.breast_cancer",
+        "modelops.serving.adapters",
         "modelops.serving.schemas",
         "modelops.serving.prediction",
         "modelops.serving.batch_prediction",

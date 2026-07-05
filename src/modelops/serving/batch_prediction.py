@@ -12,10 +12,11 @@ from uuid import uuid4
 import pandas as pd
 
 from modelops.core.config import get_settings
+from modelops.serving.adapters import get_prediction_adapter
 from modelops.serving.logging import log_event
 from modelops.serving.metrics import record_batch_prediction_metrics
-from modelops.serving.model_loader import get_champion_model_uri, load_champion_model
-from modelops.serving.prediction import CLASS_LABELS, _extract_probabilities
+from modelops.serving.model_loader import get_champion_model_uri
+from modelops.serving.model_loader import load_champion_model as load_champion_model  # noqa: F401
 from modelops.serving.schemas import (
     BatchPredictionHistoryItem,
     BatchPredictionHistoryResponse,
@@ -25,7 +26,6 @@ from modelops.serving.schemas import (
     BatchPredictionResponse,
 )
 from modelops.tasks.tabular_breast_cancer.contract import (
-    build_breast_cancer_feature_frame,
     get_breast_cancer_feature_columns,
     require_breast_cancer_feature_columns,
 )
@@ -148,35 +148,6 @@ def list_batch_prediction_reports(
     )
 
 
-def _extract_prediction_value(
-    model_output: Any,
-    row_index: int,
-) -> int:
-    if isinstance(model_output, pd.DataFrame):
-        return int(model_output.loc[row_index, "prediction"])
-
-    return int(model_output[row_index])
-
-
-def _extract_probability_values(
-    model_output: Any,
-    model: Any,
-    features: pd.DataFrame,
-    row_index: int,
-) -> tuple[float | None, float | None]:
-    if isinstance(model_output, pd.DataFrame):
-        probability_class_0 = model_output.loc[row_index, "probability_class_0"]
-        probability_class_1 = model_output.loc[row_index, "probability_class_1"]
-
-        probability_class_0 = None if pd.isna(probability_class_0) else float(probability_class_0)
-        probability_class_1 = None if pd.isna(probability_class_1) else float(probability_class_1)
-
-        return probability_class_0, probability_class_1
-
-    row_features = features.iloc[[row_index]]
-    return _extract_probabilities(model, row_features)
-
-
 def predict_breast_cancer_batch(
     request: BatchPredictionRequest,
     input_type: str = "json_request",
@@ -185,37 +156,24 @@ def predict_breast_cancer_batch(
     settings = get_settings()
     batch_id = str(uuid4())
     model_uri = get_champion_model_uri()
-    model = load_champion_model()
+    adapter = get_prediction_adapter()
 
-    features = build_breast_cancer_feature_frame(
+    validated_input = adapter.validate_input(
         [record.to_feature_dict() for record in request.records],
     )
-
-    model_output = model.predict(features)
+    features = adapter.preprocess(validated_input)
+    prediction_results = adapter.postprocess(adapter.predict(features))
 
     prediction_items: list[BatchPredictionItem] = []
 
-    for row_index in range(len(features)):
-        prediction = _extract_prediction_value(
-            model_output=model_output,
-            row_index=row_index,
-        )
-        prediction_label = CLASS_LABELS.get(prediction, "unknown")
-
-        probability_class_0, probability_class_1 = _extract_probability_values(
-            model_output=model_output,
-            model=model,
-            features=features,
-            row_index=row_index,
-        )
-
+    for row_index, prediction_result in enumerate(prediction_results):
         prediction_items.append(
             BatchPredictionItem(
                 row_index=row_index,
-                prediction=prediction,
-                prediction_label=prediction_label,
-                probability_class_0=probability_class_0,
-                probability_class_1=probability_class_1,
+                prediction=prediction_result.prediction,
+                prediction_label=prediction_result.prediction_label,
+                probability_class_0=prediction_result.probability_class_0,
+                probability_class_1=prediction_result.probability_class_1,
             )
         )
 
