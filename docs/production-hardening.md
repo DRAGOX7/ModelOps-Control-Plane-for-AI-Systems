@@ -364,8 +364,9 @@ Production additions:
 - Validate the reusable template in CI with generated-project smoke tests.
 - Add matrix template generation tests across task types and package names.
 - Add semantic versioning and release notes for the template scaffold.
-- Add adapter-boundary validation when Phase 62 introduces task adapters; do not
-  let reusable platform modules import concrete task packages.
+- Keep adapter-boundary validation in CI as concrete adapters are added; do not
+  let reusable platform modules import concrete task packages or serving
+  framework schemas.
 - Preserve build artifacts and test reports.
 
 ## API Lifecycle Management

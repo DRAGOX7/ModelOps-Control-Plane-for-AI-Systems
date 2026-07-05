@@ -14,6 +14,8 @@ Reusable platform code owns infrastructure concerns that should not depend on a
 specific dataset, feature schema, model type, or training task:
 
 - `src/modelops/core/` - settings validation and logging configuration.
+- `src/modelops/adapters/` - task-agnostic `ModelAdapter` contract, typed
+  adapter errors, and explicit adapter registry/factory.
 - `src/modelops/audit/` - audit event writing, rotation, retention, and reading.
 - `src/modelops/backup/` - backup manifest, checksum, restore-drill validation
   helpers, and isolation safeguards.
@@ -29,7 +31,9 @@ specific dataset, feature schema, model type, or training task:
   - `src/modelops/serving/timeout.py`
 
 These modules must not import `modelops.data`, `modelops.training`,
-`modelops.evaluation`, `modelops.domain`, or `modelops.tasks`.
+`modelops.evaluation`, `modelops.domain`, or `modelops.tasks`. The adapter
+package also must not import FastAPI, Pydantic request schemas, serving modules,
+or concrete task implementations.
 
 ### Application Composition
 
@@ -95,10 +99,14 @@ statistical drift, and training remain tabular and breast-cancer specific. This
 is intentional: Phase 61 defines boundaries only and does not add CV, NLP, or
 multi-modal runtime behavior.
 
-## Why This Prepares Phase 62
+## Adapter Contract Status
 
 The new `modelops.tasks.tabular_breast_cancer` package gives the current
-workload an explicit home for feature and label contracts. Phase 62 can introduce
-a ModelAdapter abstraction around task selection, prediction formatting, and
-schema wiring without first untangling reusable infrastructure from the tabular
-reference workload.
+workload an explicit home for feature and label contracts. Phase 62 adds the
+platform-level `modelops.adapters` contract and explicit registry/factory, but
+the current serving path still uses the existing tabular implementation until
+Phase 63.
+
+Phase 63 will implement and register the current breast-cancer tabular adapter
+through application composition. This project does not claim CV, NLP, LLM, or
+multi-modal serving support yet.

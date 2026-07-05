@@ -11,6 +11,10 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 SRC_ROOT = PROJECT_ROOT / "src"
 
 PLATFORM_MODULE_FILES = [
+    SRC_ROOT / "modelops" / "adapters" / "__init__.py",
+    SRC_ROOT / "modelops" / "adapters" / "base.py",
+    SRC_ROOT / "modelops" / "adapters" / "errors.py",
+    SRC_ROOT / "modelops" / "adapters" / "factory.py",
     SRC_ROOT / "modelops" / "audit" / "logger.py",
     SRC_ROOT / "modelops" / "backup" / "artifacts.py",
     SRC_ROOT / "modelops" / "core" / "config.py",
