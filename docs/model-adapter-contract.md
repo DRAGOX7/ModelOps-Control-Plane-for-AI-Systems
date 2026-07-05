@@ -44,7 +44,7 @@ Responsibilities:
   validated data.
 - `preprocess`: convert validated input into the model input representation.
 - `predict`: run the model and return raw prediction output.
-- `postprocess`: convert raw prediction output into the public response object.
+- `postprocess`: convert raw prediction output into adapter-level prediction results. Public API response serialization belongs to the serving contract layer.
 - `readiness_details`: report adapter readiness without serving traffic.
 
 The base contract intentionally does not mention pandas, images, text,
@@ -136,3 +136,12 @@ class FakeAdapter(ModelAdapter[dict[str, Any], dict[str, Any], list[float], int,
 does not create a second model cache. Future CV or NLP adapters can implement
 the same contract later, but this project does not claim multi-modal support
 yet.
+
+## Relationship To Serving Contracts
+
+`ModelAdapter` and `ServingContract` are intentionally separate:
+
+- `ModelAdapter` owns model loading, domain input validation, preprocessing, inference, model-output postprocessing, and readiness details.
+- `ServingContract` owns external request conversion, JSON batch conversion, CSV upload conversion, response serialization, batch report serialization, and capability declarations.
+
+The current tabular breast-cancer workload pairs `TabularBreastCancerAdapter` with `TabularBreastCancerServingContract` in application composition. The generic adapter package remains task-agnostic and does not import the tabular task package.

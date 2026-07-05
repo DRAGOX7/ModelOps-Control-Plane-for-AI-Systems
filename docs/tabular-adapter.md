@@ -80,3 +80,16 @@ current application to select its concrete workload.
 - Future adapters need their own request schemas, validation, metrics review,
   contract tests, and runtime wiring.
 
+
+## Serving Contract Pair
+
+The adapter is paired with `TabularBreastCancerServingContract` in application composition. The serving contract owns API transport concerns:
+
+- single-request feature extraction
+- JSON batch row conversion
+- CSV feature-column validation and numeric conversion
+- single prediction response serialization
+- batch response and report serialization
+- capability declarations for single, JSON batch, and file batch prediction
+
+This keeps the adapter focused on model execution while preserving the existing public API and OpenAPI component names through compatibility re-exports from `modelops.serving.schemas`.

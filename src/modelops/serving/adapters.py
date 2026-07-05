@@ -4,6 +4,7 @@ from functools import lru_cache
 
 from modelops.adapters import AdapterRegistry
 from modelops.tasks.tabular_breast_cancer.adapter import TabularBreastCancerAdapter
+from modelops.tasks.tabular_breast_cancer.api_contract import TabularBreastCancerServingContract
 
 SELECTED_ADAPTER_NAME = "tabular_breast_cancer"
 
@@ -43,3 +44,19 @@ def get_prediction_adapter() -> TabularBreastCancerAdapter:
 
 def clear_prediction_adapter_cache() -> None:
     get_prediction_adapter.cache_clear()
+
+
+@lru_cache
+def get_serving_contract() -> TabularBreastCancerServingContract:
+    return TabularBreastCancerServingContract()
+
+
+def get_workload_components() -> tuple[
+    TabularBreastCancerAdapter,
+    TabularBreastCancerServingContract,
+]:
+    return get_prediction_adapter(), get_serving_contract()
+
+
+def clear_serving_contract_cache() -> None:
+    get_serving_contract.cache_clear()

@@ -8,7 +8,7 @@ from modelops.monitoring.prediction_logger import (
     generate_request_id,
     write_prediction_log,
 )
-from modelops.serving.adapters import get_prediction_adapter
+from modelops.serving.adapters import get_prediction_adapter, get_serving_contract
 from modelops.serving.logging import log_event
 from modelops.serving.metrics import record_prediction_metrics
 from modelops.serving.model_loader import get_champion_model_uri
@@ -44,27 +44,25 @@ def predict_breast_cancer(
     request_id = generate_request_id()
     model_uri = get_champion_model_uri()
     adapter = get_prediction_adapter()
+    contract = get_serving_contract()
 
-    feature_dict = request.to_feature_dict()
-    validated_input = adapter.validate_input([feature_dict])
+    adapter_input = contract.single_request_to_adapter_input(request)
+    feature_dict = dict(adapter_input[0])
+    validated_input = adapter.validate_input(adapter_input)
     features = adapter.preprocess(validated_input)
     raw_prediction = adapter.predict(features)
     prediction_result = adapter.postprocess(raw_prediction)[0]
 
     latency_ms = (time.perf_counter() - start_time) * 1000
 
-    response = PredictionResponse(
+    response = contract.serialize_single_response(
         request_id=request_id,
         model_name=settings.model_name,
         model_alias=settings.model_alias,
         model_uri=model_uri,
-        prediction=prediction_result.prediction,
-        prediction_label=prediction_result.prediction_label,
-        probability_class_0=prediction_result.probability_class_0,
-        probability_class_1=prediction_result.probability_class_1,
+        prediction_result=prediction_result,
         latency_ms=latency_ms,
     )
-
     write_prediction_log(
         {
             "request_id": request_id,

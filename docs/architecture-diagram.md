@@ -16,7 +16,9 @@ flowchart LR
 
     audit --> serving["Model serving"]
     adapters["ModelAdapter contract and registry\nselected tabular adapter"]
+    contracts["ServingContract base\nselected tabular API contract"]
     adapters --> serving
+    contracts --> serving
     task_contract["Tabular breast-cancer task contract\nfeatures and labels"] --> serving
     serving --> model_loader["Champion model loader"]
     model_loader --> mlflow_registry["MLflow registry\nbaseline-classifier aliases"]
@@ -69,6 +71,7 @@ flowchart LR
 - **Platform boundary:** auth, rate limits, audit, errors, metrics, registry lifecycle, backup helpers, timeouts, and the generic adapter contract do not import the task package.
 - **Task boundary:** the breast-cancer feature and label contract lives under `modelops.tasks.tabular_breast_cancer` as the current tabular reference workload.
 - **Adapter boundary:** the existing tabular breast-cancer workload now runs through the `ModelAdapter` contract; only one adapter is implemented.
+- **Serving-contract boundary:** the selected tabular contract owns request conversion, CSV validation, response serialization, and batch report serialization while preserving current API behavior.
 - **Training boundary:** data preparation and model registration are separate
   from serving.
 - **Serving boundary:** FastAPI exposes stable `/v1` product routes and keeps

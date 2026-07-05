@@ -556,3 +556,7 @@ Create runbooks for:
 - Add cost dashboards and retention automation.
 - Periodically rehearse incident, rollback, and disaster recovery runbooks.
 
+
+### Serving Contract Hardening
+
+The current `/v1` product API now routes prediction request conversion and response serialization through a serving-contract boundary. This is production-style separation, not a complete multi-workload platform. Future hardening should add contract-version compatibility tests, generated consumer examples per contract, explicit deprecation policy for schema changes, and adapter/contract matrix validation in CI before adding additional workloads.

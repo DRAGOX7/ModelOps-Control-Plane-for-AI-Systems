@@ -16,6 +16,8 @@ specific dataset, feature schema, model type, or training task:
 - `src/modelops/core/` - settings validation and logging configuration.
 - `src/modelops/adapters/` - task-agnostic `ModelAdapter` contract, typed
   adapter errors, and explicit adapter registry/factory.
+- `src/modelops/serving/contracts/` - task-agnostic `ServingContract` base,
+  capability enum, and typed serving-contract errors.
 - `src/modelops/audit/` - audit event writing, rotation, retention, and reading.
 - `src/modelops/backup/` - backup manifest, checksum, restore-drill validation
   helpers, and isolation safeguards.
@@ -43,7 +45,8 @@ runtime dependencies:
 - `src/modelops/serving/app.py`
 - `src/modelops/serving/routes.py`
 - `src/modelops/serving/v1_routes.py`
-- `src/modelops/serving/schemas.py`
+- `src/modelops/serving/schemas.py` - compatibility re-exports for current
+  public API schemas
 - Current breast-cancer serving functions in:
   - `src/modelops/serving/prediction.py`
   - `src/modelops/serving/batch_prediction.py`
@@ -61,6 +64,11 @@ Task-specific code owns the concrete breast-cancer/tabular assumptions:
   validation helpers.
 - `src/modelops/tasks/tabular_breast_cancer/adapter.py` - current
   `ModelAdapter` implementation for the tabular breast-cancer serving workload.
+- `src/modelops/tasks/tabular_breast_cancer/api_contract.py` - current
+  `ServingContract` implementation for request conversion, CSV parsing, response
+  serialization, and batch report serialization.
+- `src/modelops/tasks/tabular_breast_cancer/schemas.py` - public tabular
+  prediction and batch request/response schemas re-exported by serving schemas.
 - `src/modelops/data/` - breast-cancer ingestion, schema validation, and split
   stages.
 - `src/modelops/training/` - RandomForest training, MLflow PyFunc wrapper, model
@@ -111,3 +119,9 @@ The existing tabular breast-cancer workload now runs through
 
 Registration happens through application composition in `modelops.serving`.
 This project does not claim CV, NLP, LLM, or multi-modal serving support yet.
+
+## Serving Contract Status
+
+The `modelops.serving.contracts` package is reusable platform code and must remain task-agnostic. Concrete serving contracts belong with the task package because they own external request schemas, CSV validation, and response serialization for that workload.
+
+For the current workload, `modelops.serving.schemas` preserves legacy imports by re-exporting the tabular schemas from `modelops.tasks.tabular_breast_cancer.schemas`. This keeps public route annotations and OpenAPI component names stable while making the task boundary clearer.
