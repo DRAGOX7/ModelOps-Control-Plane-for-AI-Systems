@@ -26,6 +26,9 @@ pythonpath = ["src"]
 addopts = "-q"
 
 [project.optional-dependencies]
+dev = [
+    "copier>=9.16,<10",
+]
 test = [
     "httpx2",
     "pillow",
