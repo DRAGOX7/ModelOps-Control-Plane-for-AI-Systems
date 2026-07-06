@@ -2,25 +2,51 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from functools import lru_cache
+{% if task_modality == "image" %}
+from pathlib import Path
 
+from {{ package_name }}.adapters.image import ImageClassificationAdapter
+from {{ package_name }}.monitoring.contracts.image import (
+    ImageClassificationMonitoringContract,
+)
+from {{ package_name }}.serving.contracts.image import ImageClassificationServingContract
+from {{ package_name }}.tasks.image_classification.model_fixture import generate_fixture_model
+{% else %}
 from {{ package_name }}.adapters.tabular import TabularClassificationAdapter
 from {{ package_name }}.monitoring.contracts.tabular import (
     TabularClassificationMonitoringContract,
 )
 from {{ package_name }}.serving.contracts.tabular import TabularClassificationServingContract
+{% endif %}
 
 
 @dataclass(frozen=True)
 class WorkloadComponents:
+{% if task_modality == "image" %}
+    adapter: ImageClassificationAdapter
+    serving_contract: ImageClassificationServingContract
+    monitoring_contract: ImageClassificationMonitoringContract
+{% else %}
     adapter: TabularClassificationAdapter
     serving_contract: TabularClassificationServingContract
     monitoring_contract: TabularClassificationMonitoringContract
+{% endif %}
 
 
 @lru_cache
 def get_workload_components() -> WorkloadComponents:
+{% if task_modality == "image" %}
+    model_path = Path("models/reference-image-classifier.onnx")
+    generate_fixture_model(model_path)
+    return WorkloadComponents(
+        adapter=ImageClassificationAdapter(model_path=model_path),
+        serving_contract=ImageClassificationServingContract(),
+        monitoring_contract=ImageClassificationMonitoringContract(),
+    )
+{% else %}
     return WorkloadComponents(
         adapter=TabularClassificationAdapter(),
         serving_contract=TabularClassificationServingContract(),
         monitoring_contract=TabularClassificationMonitoringContract(),
     )
+{% endif %}

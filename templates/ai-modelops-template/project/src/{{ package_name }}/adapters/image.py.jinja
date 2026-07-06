@@ -1,0 +1,107 @@
+from __future__ import annotations
+
+from dataclasses import dataclass
+from pathlib import Path
+from time import perf_counter
+from typing import Any
+
+import numpy as np
+import onnxruntime as ort
+
+from {{ package_name }}.adapters.base import ModelAdapter
+from {{ package_name }}.tasks.image_classification.contract import (
+    IMAGE_CLASS_LABELS,
+    IMAGE_INPUT_SIZE,
+    IMAGE_MODEL_INPUT_NAME,
+    ImageAdapterInput,
+)
+
+
+@dataclass(frozen=True)
+class ImageClassificationPrediction:
+    prediction: int
+    prediction_label: str
+    probabilities: dict[str, float]
+    image_width: int
+    image_height: int
+    image_mode: str
+    latency_ms: float
+
+
+class ImageClassificationAdapter(ModelAdapter):
+    def __init__(self, model_path: Path) -> None:
+        self.model_path = model_path
+        self._session: ort.InferenceSession | None = None
+        self._last_inputs: list[ImageAdapterInput] = []
+        self._last_latency_ms = 0.0
+
+    @property
+    def adapter_name(self) -> str:
+        return "image_classification"
+
+    def load_model(self) -> ort.InferenceSession:
+        if self._session is None:
+            self._session = ort.InferenceSession(
+                str(self.model_path),
+                providers=["CPUExecutionProvider"],
+            )
+        return self._session
+
+    def validate_input(self, records: list[dict[str, Any]]) -> list[ImageAdapterInput]:
+        validated: list[ImageAdapterInput] = []
+        for record in records:
+            value = record.get("image_input")
+            if not isinstance(value, ImageAdapterInput):
+                raise ValueError("image_input must be an ImageAdapterInput.")
+            validated.append(value)
+        return validated
+
+    def preprocess(self, records: list[ImageAdapterInput]) -> Any:
+        self._last_inputs = records
+        tensors: list[Any] = []
+        for item in records:
+            resized = item.image.resize(IMAGE_INPUT_SIZE)
+            array = np.asarray(resized, dtype=np.float32) / 255.0
+            tensors.append(np.transpose(array, (2, 0, 1)))
+        return np.stack(tensors, axis=0).astype(np.float32)
+
+    def predict(self, features: Any) -> Any:
+        started = perf_counter()
+        predictions = self.load_model().run(None, {IMAGE_MODEL_INPUT_NAME: features})[0]
+        self._last_latency_ms = (perf_counter() - started) * 1000
+        return predictions
+
+    def postprocess(self, predictions: Any) -> list[ImageClassificationPrediction]:
+        probabilities = _stable_softmax(np.asarray(predictions, dtype=np.float32))
+        outputs: list[ImageClassificationPrediction] = []
+        for row in probabilities:
+            prediction = int(np.argmax(row))
+            source = self._last_inputs[len(outputs)]
+            outputs.append(
+                ImageClassificationPrediction(
+                    prediction=prediction,
+                    prediction_label=IMAGE_CLASS_LABELS[prediction],
+                    probabilities={
+                        label: float(row[index])
+                        for index, label in enumerate(IMAGE_CLASS_LABELS)
+                    },
+                    image_width=source.image_width,
+                    image_height=source.image_height,
+                    image_mode=source.image_mode,
+                    latency_ms=self._last_latency_ms,
+                )
+            )
+        return outputs
+
+    def readiness_details(self) -> dict[str, object]:
+        try:
+            self.load_model()
+        except Exception as exc:
+            return {"adapter_name": self.adapter_name, "model_loaded": False, "reason": str(exc)}
+        return {"adapter_name": self.adapter_name, "model_loaded": True, "device": "cpu"}
+
+
+def _stable_softmax(logits: Any) -> Any:
+    shifted = logits - np.max(logits, axis=1, keepdims=True)
+    exp = np.exp(shifted)
+    return exp / np.sum(exp, axis=1, keepdims=True)

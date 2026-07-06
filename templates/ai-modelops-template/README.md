@@ -3,19 +3,19 @@
 Template v2 is a Copier template for starting a local-first ModelOps project
 from the architecture used by ModelOps Control Plane.
 
-It generates a fully runnable tabular reference project and defines explicit
-extension points for future modalities. CV, NLP, and LLM workloads are not yet
-fully implemented.
+It generates fully runnable CPU reference projects for tabular classification
+and a lightweight ONNX image-classification fixture. NLP, LLM, object-detection,
+segmentation, video, CUDA, and production CV workloads are not implemented.
 
 ## Supported Workload
 
-The complete generated path currently supports:
+The complete generated paths currently support:
 
-- `task_modality=tabular`
-- `task_type=classification`
-- `model_framework=sklearn`
-- `serving_mode=synchronous`
-- `hardware_target=cpu`
+- `task_modality=tabular`, `task_type=classification`,
+  `model_framework=sklearn`, `serving_mode=synchronous`, `hardware_target=cpu`
+- `task_modality=image`, `task_type=classification`,
+  `model_framework=onnx`, `serving_mode=synchronous`, `hardware_target=cpu`,
+  `enable_json_batch=false`, `enable_file_batch=false`
 
 Unsupported combinations fail during generation with clear validation messages.
 

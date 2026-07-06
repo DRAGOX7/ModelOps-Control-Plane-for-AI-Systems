@@ -1,3 +1,14 @@
+{% if task_modality == "image" %}
+from {{ package_name }}.serving.contracts.image import (
+    ImagePredictionRequest,
+    ImagePredictionResponse,
+)
+
+__all__ = [
+    "ImagePredictionRequest",
+    "ImagePredictionResponse",
+]
+{% else %}
 from {{ package_name }}.serving.contracts.tabular import (
     BatchPredictionRequest,
     BatchPredictionResponse,
@@ -11,3 +22,4 @@ __all__ = [
     "PredictionRequest",
     "PredictionResponse",
 ]
+{% endif %}

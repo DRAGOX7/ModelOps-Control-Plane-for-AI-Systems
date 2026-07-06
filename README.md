@@ -57,6 +57,8 @@ For a fast review, start here:
   generated contract wiring.
 - [Tabular adapter](docs/tabular-adapter.md) - current breast-cancer workload
   implementation of the adapter contract.
+- [ONNX image reference workload](docs/cv-reference-workload.md) - lightweight
+  CPU-only image-classification scaffold for Template v2.
 - [API consumer guide](docs/api-consumer-guide.md) - `/v1` usage, auth,
   examples, and operational API flows.
 - [Model promotion workflow](docs/model-promotion-workflow.md) - version to
@@ -164,10 +166,16 @@ pip install copier
 copier copy templates/ai-modelops-template ../my-new-modelops-project
 ```
 
-Template v2 generates a fully runnable tabular reference project for
-`tabular` + `classification` + `sklearn` + `synchronous` + `cpu`. CV, NLP, and
-LLM workloads are not yet fully implemented; unsupported combinations fail
-clearly during generation instead of producing misleading runtime code.
+Template v2 generates two fully runnable CPU reference projects:
+
+- `tabular` + `classification` + `sklearn` + `synchronous` + `cpu`
+- `image` + `classification` + `onnx` + `synchronous` + `cpu`
+
+The image workload is a deterministic ONNX fixture for red/blue dominant image
+classification. It is not a production CV model, and it does not add object
+detection, segmentation, video, NLP, LLM, CUDA, or cloud deployment support.
+Unsupported combinations fail clearly during generation instead of producing
+misleading runtime code.
 
 See [docs/template-v2.md](docs/template-v2.md) for supported combinations and
 [docs/template-validation.md](docs/template-validation.md) for generated-project

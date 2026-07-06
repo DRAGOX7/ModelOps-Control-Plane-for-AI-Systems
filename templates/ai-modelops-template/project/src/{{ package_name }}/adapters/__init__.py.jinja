@@ -1,8 +1,16 @@
 from {{ package_name }}.adapters.base import ModelAdapter, PredictionResult
+{% if task_modality == "image" %}
+from {{ package_name }}.adapters.image import ImageClassificationAdapter
+{% else %}
 from {{ package_name }}.adapters.tabular import TabularClassificationAdapter
+{% endif %}
 
 __all__ = [
     "ModelAdapter",
     "PredictionResult",
+{% if task_modality == "image" %}
+    "ImageClassificationAdapter",
+{% else %}
     "TabularClassificationAdapter",
+{% endif %}
 ]

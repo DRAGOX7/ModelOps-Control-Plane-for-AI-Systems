@@ -72,7 +72,10 @@ flowchart LR
 
 - **Platform boundary:** auth, rate limits, audit, errors, metrics, registry lifecycle, backup helpers, timeouts, and the generic adapter contract do not import the task package.
 - **Task boundary:** the breast-cancer feature and label contract lives under `modelops.tasks.tabular_breast_cancer` as the current tabular reference workload.
-- **Adapter boundary:** the existing tabular breast-cancer workload now runs through the `ModelAdapter` contract; only one adapter is implemented.
+- **Adapter boundary:** the existing tabular breast-cancer workload now runs
+  through the `ModelAdapter` contract. A separate lightweight ONNX image
+  reference workload exists for Template v2, but it is not wired into the
+  deployed breast-cancer API.
 - **Serving-contract boundary:** the selected tabular contract owns request conversion, CSV validation, response serialization, and batch report serialization while preserving current API behavior.
 - **Training boundary:** data preparation and model registration are separate
   from serving.
@@ -88,4 +91,4 @@ flowchart LR
 - **Monitoring-contract boundary:** operational telemetry stays generic; tabular observations, summaries, PSI/KS drift, and drift report formatting live behind the selected monitoring contract.
 - **Template v2 boundary:** generated projects receive a workload manifest plus
   explicit adapter, serving-contract, monitoring-contract, task, and composition
-  packages for the supported tabular reference workload.
+  packages for the supported tabular and image ONNX reference workloads.

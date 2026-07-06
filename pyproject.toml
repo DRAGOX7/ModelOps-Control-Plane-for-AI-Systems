@@ -28,9 +28,19 @@ addopts = "-q"
 [project.optional-dependencies]
 test = [
     "httpx2",
+    "pillow",
+    "onnxruntime",
+    "onnx",
+    "python-multipart",
 ]
 security = [
     "bandit[toml]",
     "pip-audit",
+]
+cv = [
+    "pillow",
+    "onnxruntime",
+    "onnx",
+    "python-multipart",
 ]
 

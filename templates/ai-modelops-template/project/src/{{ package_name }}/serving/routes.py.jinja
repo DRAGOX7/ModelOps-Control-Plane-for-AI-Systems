@@ -1,7 +1,16 @@
-from fastapi import APIRouter
+from fastapi import APIRouter, HTTPException
+{% if task_modality == "image" %}
+from typing import Annotated
+
+from fastapi import File, UploadFile
+{% endif %}
 
 from {{ package_name }}.composition import get_workload_components
 from {{ package_name }}.core.config import get_settings
+{% if task_modality == "image" %}
+from {{ package_name }}.serving.prediction import predict_image
+from {{ package_name }}.serving.schemas import ImagePredictionResponse
+{% else %}
 from {{ package_name }}.serving.prediction import predict_batch, predict_one
 from {{ package_name }}.serving.schemas import (
     BatchPredictionRequest,
@@ -9,6 +18,7 @@ from {{ package_name }}.serving.schemas import (
     PredictionRequest,
     PredictionResponse,
 )
+{% endif %}
 
 router = APIRouter()
 
@@ -16,6 +26,19 @@ router = APIRouter()
 @router.get("/health")
 def health() -> dict[str, str]:
     return {"status": "ok"}
+
+
+@router.get("/v1/health/live")
+def liveness() -> dict[str, str]:
+    return {"status": "ok"}
+
+
+@router.get("/v1/health/ready")
+def readiness() -> dict[str, object]:
+    details = get_workload_components().adapter.readiness_details()
+    if not details.get("model_loaded", False):
+        raise HTTPException(status_code=503, detail=details)
+    return {"status": "ready", "details": details}
 
 
 @router.get("/metadata")
@@ -36,6 +59,17 @@ def metadata() -> dict[str, str | int]:
     }
 
 
+{% if task_modality == "image" %}
+@router.post("/predict/image", response_model=ImagePredictionResponse)
+async def predict_image_upload(
+    file: Annotated[UploadFile, File(...)],
+) -> ImagePredictionResponse:
+    return predict_image(
+        content=await file.read(),
+        content_type=file.content_type or "",
+        filename=file.filename,
+    )
+{% else %}
 @router.post("/predict", response_model=PredictionResponse)
 def predict(request: PredictionRequest) -> PredictionResponse:
     return predict_one(request)
@@ -44,3 +78,4 @@ def predict(request: PredictionRequest) -> PredictionResponse:
 @router.post("/predict/batch", response_model=BatchPredictionResponse)
 def batch_predict(request: BatchPredictionRequest) -> BatchPredictionResponse:
     return predict_batch(request)
+{% endif %}

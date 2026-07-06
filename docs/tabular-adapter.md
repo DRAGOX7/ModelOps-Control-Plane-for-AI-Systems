@@ -1,8 +1,9 @@
 # Tabular Breast-Cancer Adapter
 
 The existing tabular breast-cancer workload now runs through the
-`ModelAdapter` contract. It is the only implemented adapter in this project.
-Multi-modal, CV, NLP, and LLM adapters are not available yet.
+`ModelAdapter` contract. It remains the only adapter wired into the deployed
+product API. A separate lightweight ONNX image-classification reference adapter
+exists for Template v2 validation, but it is not production CV serving.
 
 ## Adapter Identifier
 
@@ -74,7 +75,7 @@ current application to select its concrete workload.
 
 ## Limitations
 
-- Only one adapter is implemented.
+- Only the tabular adapter is wired into the current product API.
 - The public request schemas are still breast-cancer/tabular specific.
 - This is not multi-modal serving.
 - Future adapters need their own request schemas, validation, metrics review,

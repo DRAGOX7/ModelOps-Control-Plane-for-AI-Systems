@@ -1,12 +1,13 @@
 # Template v2
 
-Template v2 generates a fully runnable tabular reference project and defines
-explicit extension points for future modalities. CV, NLP, and LLM workloads are
-not yet fully implemented.
+Template v2 generates fully runnable CPU reference projects for tabular
+classification and a lightweight ONNX image-classification fixture. It still
+rejects unsupported workload combinations instead of producing misleading
+runtime code.
 
-## Supported Combination
+## Supported Combinations
 
-The complete generated implementation currently supports:
+The complete generated implementations currently support:
 
 | Setting | Supported value |
 | --- | --- |
@@ -16,10 +17,23 @@ The complete generated implementation currently supports:
 | `serving_mode` | `synchronous` |
 | `hardware_target` | `cpu` |
 
+and:
+
+| Setting | Supported value |
+| --- | --- |
+| `task_modality` | `image` |
+| `task_type` | `classification` |
+| `model_framework` | `onnx` |
+| `serving_mode` | `synchronous` |
+| `hardware_target` | `cpu` |
+| `enable_json_batch` | `false` |
+| `enable_file_batch` | `false` |
+| `enable_drift_monitoring` | `true` |
+
 Unsupported combinations fail during Copier generation with clear validation
 messages. This prevents the template from silently generating broken or
-misleading code for image, text, object-detection, generation, streaming, CUDA,
-or LLM workloads.
+misleading code for text, object-detection, generation, streaming, CUDA, LLM, or
+production CV workloads.
 
 ## Workload Questions
 
@@ -69,6 +83,10 @@ capabilities:
   drift_monitoring: true
 ```
 
+For the supported image path, the manifest records `image_classification`
+contracts, ONNX runtime, single prediction, no JSON/file batch, and drift
+monitoring based on lightweight image statistics.
+
 ## Generated Architecture
 
 Template v2 separates generated code into:
@@ -92,7 +110,9 @@ copier copy templates/ai-modelops-template ../my-new-modelops-project
 ```
 
 The default answers generate the supported tabular/sklearn/synchronous/cpu
-starter. Unsupported combinations are rejected until a real workload reference
+starter. To generate the image starter, choose image classification with ONNX,
+synchronous serving, CPU hardware, JSON batch disabled, and file batch disabled.
+Unsupported combinations are rejected until a real workload reference
 implementation exists.
 
 ## Validate
@@ -101,10 +121,10 @@ implementation exists.
 powershell -ExecutionPolicy Bypass -File scripts/validate-template.ps1
 ```
 
-The validator generates a supported reference project into
-`tmp/template-validation/`, checks `configs/workload.yaml`, runs ruff, pytest,
-mypy, and validates `docker compose config`. It removes the generated output by
-default; pass `-KeepOutput` to inspect it.
+The validator generates both supported reference projects into
+`tmp/template-validation/`, checks `configs/workload.yaml`, formats generated
+code, runs ruff, pytest, mypy, and validates `docker compose config`. It removes
+the generated output by default; pass `-KeepOutput` to inspect it.
 
 ## What Still Requires Customization
 
@@ -112,6 +132,5 @@ default; pass `-KeepOutput` to inspect it.
 - Real model training, evaluation gates, and MLflow registration logic
 - Model-specific request/response examples
 - Production drift thresholds and monitoring panels
-- Any future image, text, object-detection, streaming, CUDA, or LLM adapters
-
-Phase 67 is expected to add the first real CV reference workload.
+- Any future text, object-detection, streaming, CUDA, or LLM adapters
+- Real production CV models, datasets, metrics, and quality gates

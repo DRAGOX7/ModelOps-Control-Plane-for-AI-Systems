@@ -3,8 +3,6 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from typing import Any
 
-from {{ package_name }}.adapters.base import PredictionResult
-
 
 class MonitoringContract(ABC):
     @property
@@ -16,8 +14,8 @@ class MonitoringContract(ABC):
     def create_observation(
         self,
         *,
-        features: dict[str, float],
-        prediction_result: PredictionResult,
+        features: Any,
+        prediction_result: Any,
     ) -> dict[str, Any]:
         raise NotImplementedError
 

@@ -99,6 +99,8 @@ docker compose config
 - Required Template v2 scaffold paths were present.
 - Generated `configs/workload.yaml` selected the tabular model, serving, and
   monitoring contracts.
+- Phase 67 extended validation to also generate the image/ONNX/synchronous/CPU
+  scaffold with JSON batch and file batch disabled.
 - Generated `pyproject.toml` used `sentiment-modelops-validation`.
 - Generated imports used `sentiment_modelops`.
 - No unrendered `{{ ... }}` placeholders were found in generated source/tests.
@@ -110,10 +112,11 @@ docker compose config
 
 ## Known Limitations
 
-- Template v2 currently supports a complete tabular/sklearn/synchronous/cpu
-  starter only.
-- CV, NLP, LLM, object-detection, streaming, and CUDA workloads are explicit
-  future extension points, not implemented generated runtimes.
+- Template v2 currently supports complete tabular/sklearn/synchronous/cpu and
+  image/onnx/synchronous/cpu generated starters.
+- NLP, LLM, object-detection, segmentation, video, streaming, CUDA, and
+  production CV workloads are explicit future extension points, not implemented
+  generated runtimes.
 - Real feature schema, training data loading, model logic, drift logic,
   evaluation metrics, and sample request bodies still require project-specific
   implementation.
@@ -129,8 +132,7 @@ No template bugs were found during this validation pass.
 ## Next Improvements
 
 - Add CI validation that runs `scripts/validate-template.ps1`.
-- Add matrix generation tests once real image/text/LLM references exist.
-- Add the first real CV reference workload in Phase 67.
+- Add CI matrix validation for each supported generated workload.
 - Add template semantic versioning and a changelog.
 - Add optional generated tests for API auth, load testing, and security scanning
   once those concerns are promoted into the template.

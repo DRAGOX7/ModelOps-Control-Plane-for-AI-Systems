@@ -1,8 +1,16 @@
 from {{ package_name }}.serving.contracts.base import BatchSerialization, ServingContract
+{% if task_modality == "image" %}
+from {{ package_name }}.serving.contracts.image import ImageClassificationServingContract
+{% else %}
 from {{ package_name }}.serving.contracts.tabular import TabularClassificationServingContract
+{% endif %}
 
 __all__ = [
     "BatchSerialization",
     "ServingContract",
+{% if task_modality == "image" %}
+    "ImageClassificationServingContract",
+{% else %}
     "TabularClassificationServingContract",
+{% endif %}
 ]

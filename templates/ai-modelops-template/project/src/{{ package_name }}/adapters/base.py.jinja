@@ -24,19 +24,19 @@ class ModelAdapter(ABC):
         raise NotImplementedError
 
     @abstractmethod
-    def validate_input(self, records: list[dict[str, Any]]) -> list[dict[str, float]]:
+    def validate_input(self, records: list[dict[str, Any]]) -> Any:
         raise NotImplementedError
 
     @abstractmethod
-    def preprocess(self, records: list[dict[str, float]]) -> list[dict[str, float]]:
+    def preprocess(self, records: Any) -> Any:
         raise NotImplementedError
 
     @abstractmethod
-    def predict(self, features: list[dict[str, float]]) -> list[int | str | float]:
+    def predict(self, features: Any) -> Any:
         raise NotImplementedError
 
     @abstractmethod
-    def postprocess(self, predictions: list[int | str | float]) -> list[PredictionResult]:
+    def postprocess(self, predictions: Any) -> Any:
         raise NotImplementedError
 
     @abstractmethod

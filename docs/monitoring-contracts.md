@@ -8,7 +8,10 @@ The current tabular breast-cancer workload now uses three pluggable boundaries:
 - `TabularBreastCancerServingContract` for request conversion, CSV parsing, response serialization, and batch report serialization.
 - `TabularBreastCancerMonitoringContract` for prediction observations, prediction summaries, numeric feature distributions, PSI/KS drift analysis, severity classification, and tabular drift report metadata.
 
-Only tabular monitoring is implemented. CV, NLP, LLM, and multi-modal monitoring contracts are not yet supported.
+The deployed product API still uses the tabular monitoring contract. The
+repository also includes a lightweight image-classification monitoring contract
+for the Template v2 ONNX reference workload. This does not add production CV,
+NLP, LLM, or multi-modal monitoring to the current API.
 
 ## Operational Telemetry
 
@@ -116,5 +119,7 @@ This is a boundary refactor only. It does not add new monitoring backends, alert
 
 Generated Template v2 projects include `src/<package>/monitoring/contracts/`
 and explicit composition wiring for the selected monitoring contract. The
-supported generated monitoring contract is `tabular_classification`; CV, NLP,
-LLM, and multi-modal monitoring contracts are future work.
+supported generated monitoring contracts are `tabular_classification` and
+`image_classification`. Image monitoring records lightweight channel statistics,
+confidence, dimensions, and latency; production CV quality monitoring remains
+future work.

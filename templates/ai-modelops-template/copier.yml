@@ -126,20 +126,29 @@ enable_security_scans:
     object_detection cannot use sklearn.
     {% elif task_modality == "llm" and task_type == "generation" and enable_file_batch %}
     LLM generation cannot enable file batch.
-    {% elif not (
+    {% elif not ((
       task_modality == "tabular"
       and task_type == "classification"
       and model_framework == "sklearn"
       and serving_mode == "synchronous"
       and hardware_target == "cpu"
-    ) %}
-    Only tabular classification with sklearn, synchronous serving, and cpu hardware is fully supported in Template v2.
+    ) or (
+      task_modality == "image"
+      and task_type == "classification"
+      and model_framework == "onnx"
+      and serving_mode == "synchronous"
+      and hardware_target == "cpu"
+      and not enable_json_batch
+      and not enable_file_batch
+      and enable_drift_monitoring
+    )) %}
+    Only tabular classification with sklearn/synchronous/cpu or image classification with onnx/synchronous/cpu is fully supported in Template v2.
     {% elif hardware_target == "cuda" and model_framework not in ["pytorch", "tensorflow", "onnx"] %}
     CUDA requires pytorch, tensorflow, or onnx.
     {% elif serving_mode == "streaming" and task_modality != "llm" %}
     streaming is reserved for future LLM workloads.
-    {% elif enable_drift_monitoring and task_modality != "tabular" %}
-    drift monitoring is currently supported only for tabular workloads.
+    {% elif enable_drift_monitoring and task_modality not in ["tabular", "image"] %}
+    drift monitoring is currently supported only for tabular and image classification workloads.
     {% elif enable_file_batch and task_modality != "tabular" %}
     file batch is currently supported only for tabular workloads.
     {% endif %}

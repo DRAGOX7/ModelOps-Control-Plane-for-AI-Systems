@@ -4,9 +4,6 @@ from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from typing import Any
 
-from {{ package_name }}.adapters.base import PredictionResult
-
-
 @dataclass(frozen=True)
 class BatchSerialization:
     response: dict[str, Any]
@@ -33,7 +30,7 @@ class ServingContract(ABC):
         *,
         model_name: str,
         model_alias: str,
-        prediction_result: PredictionResult,
+        prediction_result: Any,
     ) -> Any:
         raise NotImplementedError
 
@@ -43,6 +40,6 @@ class ServingContract(ABC):
         *,
         model_name: str,
         model_alias: str,
-        prediction_results: list[PredictionResult],
+        prediction_results: list[Any],
     ) -> BatchSerialization:
         raise NotImplementedError

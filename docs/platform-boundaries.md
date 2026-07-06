@@ -110,9 +110,9 @@ reverse imports into task-specific packages.
 
 The API still exposes the current breast-cancer request schema and prediction
 response contract. CSV validation, batch prediction, model signature generation,
-statistical drift, and training remain tabular and breast-cancer specific. This
-is intentional: Phase 61 defines boundaries only and does not add CV, NLP, or
-multi-modal runtime behavior.
+statistical drift, and training remain tabular and breast-cancer specific. The
+ONNX image-classification reference workload is separate scaffold code and is
+not wired into the deployed breast-cancer API.
 
 ## Adapter Contract Status
 
@@ -122,8 +122,10 @@ workload an explicit home for feature and label contracts. The platform-level
 The existing tabular breast-cancer workload now runs through
 `TabularBreastCancerAdapter`.
 
-Registration happens through application composition in `modelops.serving`.
-This project does not claim CV, NLP, LLM, or multi-modal serving support yet.
+Registration happens through application composition in `modelops.serving`. The
+repository also includes a lightweight ONNX image-classification reference
+workload under `modelops.reference_workloads`; it validates adapter boundaries
+and Template v2 generation, not production CV serving.
 
 ## Serving Contract Status
 
@@ -134,12 +136,16 @@ For the current workload, `modelops.serving.schemas` preserves legacy imports by
 
 The `modelops.monitoring.contracts` package is reusable platform code and must remain task-agnostic. Concrete monitoring contracts belong with the task package because they own feature/output distributions, prediction-summary semantics, and task-specific drift logic.
 
-The current tabular workload now uses pluggable model, serving, and monitoring contracts. Only tabular monitoring is implemented; CV, NLP, LLM, and multi-modal monitoring are not yet supported.
+The current tabular workload now uses pluggable model, serving, and monitoring
+contracts. The image reference workload uses the same boundary pattern with
+lightweight ONNX, serving, and monitoring contracts. NLP, LLM, object-detection,
+segmentation, video, CUDA, and multi-modal serving are not supported.
 
 ## Template v2 Status
 
 Template v2 mirrors these boundaries in generated projects. It creates separate
 `adapters`, `serving/contracts`, `monitoring/contracts`, `tasks`, and
-`composition` packages plus `configs/workload.yaml`. The only fully runnable
-generated workload is tabular classification with sklearn, synchronous serving,
-and CPU runtime. See [template-v2.md](template-v2.md).
+`composition` packages plus `configs/workload.yaml`. The fully runnable
+generated workloads are tabular classification with sklearn, synchronous
+serving, CPU runtime, and image classification with ONNX, synchronous serving,
+CPU runtime. See [template-v2.md](template-v2.md).

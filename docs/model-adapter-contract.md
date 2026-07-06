@@ -4,11 +4,11 @@ The `modelops.adapters` package defines a task-agnostic adapter contract for
 future model-serving implementations. The contract exists to separate reusable
 platform infrastructure from task-specific prediction mechanics.
 
-Important current-state note: the existing tabular breast-cancer workload now
-runs through the `ModelAdapter` contract. Only one adapter is implemented;
-multi-modal, CV, NLP, and LLM support are not available yet. No routes, schemas,
-prediction outputs, model aliases, or Docker behavior changed as part of the
-adapter migration.
+Important current-state note: the deployed breast-cancer API still uses the
+tabular workload and preserves its existing routes, schemas, prediction outputs,
+model aliases, and Docker behavior. The repository also includes a lightweight
+ONNX image-classification reference workload for Template v2. This is not a
+claim of production CV, NLP, LLM, or multi-modal serving support.
 
 ## Why This Layer Exists
 
@@ -133,9 +133,15 @@ class FakeAdapter(ModelAdapter[dict[str, Any], dict[str, Any], list[float], int,
 
 `TabularBreastCancerAdapter` is registered by application composition in
 `modelops.serving.adapters`. It reuses the existing champion model loader and
-does not create a second model cache. Future CV or NLP adapters can implement
-the same contract later, but this project does not claim multi-modal support
-yet.
+does not create a second model cache.
+
+## Reference Image Adapter
+
+`ImageClassificationAdapter` lives under
+`modelops.reference_workloads.image_classification`. It uses a deterministic
+CPU-only ONNX fixture model for red/blue dominant image classification. It is
+used to validate non-tabular adapter boundaries and Template v2 generation; it
+is not wired into the current deployed breast-cancer API.
 
 ## Relationship To Serving Contracts
 
@@ -152,6 +158,9 @@ The adapter does not own operational telemetry or task-monitoring report constru
 ## Template v2
 
 Generated Template v2 projects include an `adapters` package and explicit
-composition wiring for the selected adapter. The supported generated adapter is
-`tabular_classification`; image, text, LLM, and object-detection adapters are
-future work, not generated runtime claims.
+composition wiring for the selected adapter. The supported generated adapters
+are `tabular_classification` and `image_classification`. The image adapter uses
+the deterministic ONNX fixture described in
+[cv-reference-workload.md](cv-reference-workload.md); text, LLM,
+object-detection, segmentation, video, CUDA, and production CV adapters remain
+future work.

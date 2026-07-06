@@ -347,7 +347,8 @@ Current state:
 - Ruff, pytest, mypy, DVC DAG validation, Docker Compose config validation, and
   Compose smoke testing are implemented.
 - Template v2 has generated-project tests and a local validation script for the
-  supported tabular/sklearn/synchronous/cpu workload.
+  supported tabular/sklearn/synchronous/cpu and image/onnx/synchronous/cpu
+  workloads.
 
 Production additions:
 
@@ -362,13 +363,13 @@ Production additions:
 - Run the operational smoke check after staging deploys and restores.
 - Run contract tests against generated API schema.
 - Run Template v2 generation validation in CI with `scripts/validate-template.ps1`.
-- Add matrix template generation tests after real image, text, and LLM reference
-  workloads exist.
+- Add matrix template generation tests as additional image, text, and LLM
+  reference workloads exist.
 - Add semantic versioning and release notes for the template scaffold.
 - Keep adapter-boundary validation in CI as additional concrete adapters are
   added; do not let reusable platform modules import concrete task packages or
-  serving framework schemas. The current implementation has one tabular
-  breast-cancer adapter only.
+  serving framework schemas. The deployed API still uses the tabular
+  breast-cancer adapter; the image workload remains reference scaffold code.
 - Preserve build artifacts and test reports.
 
 ## API Lifecycle Management

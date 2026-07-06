@@ -7,7 +7,10 @@ The current breast-cancer workload now has two separate task-level pieces:
 - `TabularBreastCancerAdapter`: loads the champion model, validates domain input, preprocesses tabular rows, runs prediction, postprocesses model output, and reports readiness.
 - `TabularBreastCancerServingContract`: owns public request conversion, JSON batch conversion, CSV upload conversion, response serialization, batch report serialization, and declared serving capabilities.
 
-Only the tabular breast-cancer serving contract is implemented. CV, NLP, LLM, and multi-modal contracts are not available yet.
+The deployed product API still uses the tabular breast-cancer serving contract.
+The repository also includes a lightweight image-classification serving contract
+for the Template v2 ONNX reference workload. This does not add production CV,
+NLP, LLM, or multi-modal serving to the current API.
 
 ## Why This Layer Exists
 
@@ -102,7 +105,10 @@ Unsupported capabilities raise `UnsupportedServingCapabilityError`. This is a pl
 
 ## Limitations
 
-This phase introduces the contract boundary only. It does not add a second workload, dynamic adapter discovery, SDK generation, or multi-modal serving. Future adapters will need their own request schemas, response contracts, metrics review, validation tests, and documentation.
+This boundary does not add dynamic adapter discovery, SDK generation, or
+multi-modal serving. Future production adapters will need their own request
+schemas, response contracts, metrics review, validation tests, and
+documentation.
 
 ## Relationship To Monitoring Contracts
 
@@ -113,7 +119,8 @@ contracts own request conversion and response serialization.
 
 Generated Template v2 projects include `src/<package>/serving/contracts/` and
 explicit composition wiring for the selected serving contract. The supported
-generated serving contract is `tabular_classification`; unsupported modalities
-are rejected during Copier generation until real contracts are added.
+generated serving contracts are `tabular_classification` and
+`image_classification`. The image contract supports only single multipart
+JPEG/PNG prediction and intentionally disables JSON/file batch.
 
 Serving contracts serialize API responses and batch reports. Monitoring contracts create durable task observations and task-monitoring reports from adapter inputs and outputs. Operational Prometheus metrics stay outside both task contracts.

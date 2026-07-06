@@ -1,4 +1,11 @@
+{% if task_modality == "image" %}
+from io import BytesIO
+{% endif %}
+
 from fastapi.testclient import TestClient
+{% if task_modality == "image" %}
+from PIL import Image
+{% endif %}
 
 from {{ package_name }}.composition import get_workload_components
 from {{ package_name }}.serving.app import app
@@ -12,6 +19,17 @@ def test_health() -> None:
     assert response.json() == {"status": "ok"}
 
 
+def test_liveness_and_readiness() -> None:
+    client = TestClient(app)
+
+    assert client.get("/v1/health/live").status_code == 200
+{% if task_modality == "image" %}
+    assert client.get("/v1/health/ready").status_code == 200
+{% else %}
+    assert client.get("/v1/health/ready").status_code == 503
+{% endif %}
+
+
 def test_metadata_includes_selected_contracts() -> None:
     client = TestClient(app)
     response = client.get("/metadata")
@@ -20,11 +38,61 @@ def test_metadata_includes_selected_contracts() -> None:
     payload = response.json()
     assert payload["task_modality"] == "{{ task_modality }}"
     assert payload["task_type"] == "{{ task_type }}"
+{% if task_modality == "image" %}
+    assert payload["adapter"] == "image_classification"
+    assert payload["serving_contract"] == "image_classification"
+    assert payload["monitoring_contract"] == "image_classification"
+{% else %}
     assert payload["adapter"] == "tabular_classification"
     assert payload["serving_contract"] == "tabular_classification"
     assert payload["monitoring_contract"] == "tabular_classification"
+{% endif %}
 
 
+{% if task_modality == "image" %}
+def test_image_prediction_uses_generated_onnx_contract() -> None:
+    client = TestClient(app)
+    response = client.post(
+        "/predict/image",
+        files={"file": ("red.png", _png_bytes((255, 0, 0)), "image/png")},
+    )
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["model_name"] == "{{ model_name }}"
+    assert payload["model_alias"] == "{{ model_alias }}"
+    assert payload["prediction_label"] == "red_dominant"
+    assert payload["image_width"] == 32
+    assert payload["image_height"] == 32
+    assert payload["image_mode"] == "RGB"
+    assert set(payload["probabilities"]) == {"red_dominant", "blue_dominant"}
+
+
+def test_blue_image_predicts_blue_dominant() -> None:
+    client = TestClient(app)
+    response = client.post(
+        "/predict/image",
+        files={"file": ("blue.png", _png_bytes((0, 0, 255)), "image/png")},
+    )
+
+    assert response.status_code == 200
+    assert response.json()["prediction_label"] == "blue_dominant"
+
+
+def test_workload_components_are_paired() -> None:
+    components = get_workload_components()
+
+    assert components.adapter.adapter_name == "image_classification"
+    assert components.serving_contract.contract_name == "image_classification"
+    assert components.monitoring_contract.monitoring_name == "image_classification"
+
+
+def _png_bytes(color: tuple[int, int, int]) -> bytes:
+    image = Image.new("RGB", (32, 32), color)
+    buffer = BytesIO()
+    image.save(buffer, format="PNG")
+    return buffer.getvalue()
+{% else %}
 def test_prediction_uses_generated_tabular_contract() -> None:
     client = TestClient(app)
     response = client.post("/predict", json={"example_feature": 1.0})
@@ -42,3 +110,4 @@ def test_workload_components_are_paired() -> None:
     assert components.adapter.adapter_name == "tabular_classification"
     assert components.serving_contract.contract_name == "tabular_classification"
     assert components.monitoring_contract.monitoring_name == "tabular_classification"
+{% endif %}

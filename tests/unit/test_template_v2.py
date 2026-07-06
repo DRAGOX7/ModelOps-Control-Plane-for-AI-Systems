@@ -56,6 +56,28 @@ def _supported_answers() -> dict[str, str]:
     }
 
 
+def _supported_image_answers() -> dict[str, str]:
+    return {
+        "project_name": "Image ModelOps Validation",
+        "project_slug": "image-modelops-validation",
+        "package_name": "image_modelops",
+        "app_name": "image-modelops-api",
+        "model_name": "image-classifier",
+        "model_alias": "champion",
+        "task_modality": "image",
+        "task_type": "classification",
+        "model_framework": "onnx",
+        "serving_mode": "synchronous",
+        "hardware_target": "cpu",
+        "target_column": "label",
+        "positive_class_label": "red_dominant",
+        "negative_class_label": "blue_dominant",
+        "enable_json_batch": "false",
+        "enable_file_batch": "false",
+        "enable_drift_monitoring": "true",
+    }
+
+
 def test_template_v2_generates_supported_tabular_project(tmp_path: Path) -> None:
     project_dir = tmp_path / "generated"
 
@@ -84,6 +106,7 @@ def test_template_v2_generates_supported_tabular_project(tmp_path: Path) -> None
             "json_batch": True,
             "file_batch": True,
             "drift_monitoring": True,
+            "streaming": False,
             "prometheus": True,
             "grafana": True,
             "backup_restore": True,
@@ -97,6 +120,39 @@ def test_template_v2_generates_supported_tabular_project(tmp_path: Path) -> None
     assert (
         project_dir / "src" / "sentiment_modelops" / "monitoring" / "contracts" / "tabular.py"
     ).exists()
+
+
+def test_template_v2_generates_supported_image_onnx_project(tmp_path: Path) -> None:
+    project_dir = tmp_path / "generated-image"
+
+    result = _copy_template(project_dir, **_supported_image_answers())
+
+    assert result.returncode == 0, result.stderr + result.stdout
+    workload = yaml.safe_load((project_dir / "configs" / "workload.yaml").read_text())
+    assert workload["workload"] == {
+        "name": "image_classification",
+        "modality": "image",
+        "task_type": "classification",
+    }
+    assert workload["contracts"] == {
+        "model_adapter": "image_classification",
+        "serving_contract": "image_classification",
+        "monitoring_contract": "image_classification",
+    }
+    assert workload["runtime"] == {
+        "framework": "onnx",
+        "serving_mode": "synchronous",
+        "hardware_target": "cpu",
+    }
+    assert workload["capabilities"]["single_prediction"] is True
+    assert workload["capabilities"]["json_batch"] is False
+    assert workload["capabilities"]["file_batch"] is False
+    assert workload["capabilities"]["drift_monitoring"] is True
+    package_root = project_dir / "src" / "image_modelops"
+    assert (package_root / "adapters" / "image.py").exists()
+    assert (package_root / "serving" / "contracts" / "image.py").exists()
+    assert (package_root / "monitoring" / "contracts" / "image.py").exists()
+    assert (package_root / "tasks" / "image_classification" / "model_fixture.py").exists()
 
 
 def test_template_v2_rejects_invalid_package_name(tmp_path: Path) -> None:
@@ -116,7 +172,8 @@ def test_template_v2_rejects_invalid_package_name(tmp_path: Path) -> None:
     [
         (
             {"task_modality": "image", "task_type": "classification"},
-            "Only tabular classification with sklearn, synchronous serving, and cpu hardware",
+            "Only tabular classification with sklearn/synchronous/cpu "
+            "or image classification with onnx/synchronous/cpu",
         ),
         (
             {"task_type": "object_detection", "model_framework": "sklearn"},
@@ -157,6 +214,49 @@ def test_template_v2_generated_project_quality_gates(tmp_path: Path) -> None:
     assert unresolved == []
 
     commands = [
+        [sys.executable, "-m", "ruff", "format", "."],
+        [sys.executable, "-m", "ruff", "check", "."],
+        [sys.executable, "-m", "ruff", "format", "--check", "."],
+        [sys.executable, "-m", "pytest"],
+        [sys.executable, "-m", "mypy", "src", "tests"],
+    ]
+    if shutil.which("docker") is not None:
+        commands.append(["docker", "compose", "config"])
+
+    for command in commands:
+        check = subprocess.run(  # nosec B603
+            command,
+            cwd=project_dir,
+            check=False,
+            capture_output=True,
+            text=True,
+        )
+        assert check.returncode == 0, json.dumps(
+            {
+                "command": command,
+                "stdout": check.stdout,
+                "stderr": check.stderr,
+            },
+            indent=2,
+        )
+
+
+def test_template_v2_generated_image_project_quality_gates(tmp_path: Path) -> None:
+    project_dir = tmp_path / "image-quality"
+    result = _copy_template(project_dir, **_supported_image_answers())
+    assert result.returncode == 0, result.stderr + result.stdout
+
+    unresolved = [
+        path
+        for path in project_dir.rglob("*")
+        if path.is_file()
+        and path.suffix not in {".png", ".jpg", ".jpeg", ".gif"}
+        and ("{{" in path.read_text(encoding="utf-8") or "{%" in path.read_text(encoding="utf-8"))
+    ]
+    assert unresolved == []
+
+    commands = [
+        [sys.executable, "-m", "ruff", "format", "."],
         [sys.executable, "-m", "ruff", "check", "."],
         [sys.executable, "-m", "ruff", "format", "--check", "."],
         [sys.executable, "-m", "pytest"],

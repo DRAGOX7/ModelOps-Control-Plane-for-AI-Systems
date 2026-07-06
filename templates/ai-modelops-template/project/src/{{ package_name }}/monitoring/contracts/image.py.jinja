@@ -1,0 +1,76 @@
+from __future__ import annotations
+
+from datetime import datetime, timezone
+from typing import Any
+
+import numpy as np
+
+from {{ package_name }}.adapters.image import ImageClassificationPrediction
+from {{ package_name }}.monitoring.contracts.base import MonitoringContract
+
+
+class ImageClassificationMonitoringContract(MonitoringContract):
+    @property
+    def monitoring_name(self) -> str:
+        return "image_classification"
+
+    def create_observation(
+        self,
+        *,
+        features: Any,
+        prediction_result: ImageClassificationPrediction,
+    ) -> dict[str, Any]:
+        array = np.asarray(features, dtype=np.float32)
+        channel_means = array.reshape(3, -1).mean(axis=1)
+        return {
+            "timestamp_utc": datetime.now(timezone.utc).isoformat(),
+            "prediction": prediction_result.prediction,
+            "prediction_label": prediction_result.prediction_label,
+            "confidence": max(prediction_result.probabilities.values()),
+            "probabilities": prediction_result.probabilities,
+            "image_width": prediction_result.image_width,
+            "image_height": prediction_result.image_height,
+            "image_mode": prediction_result.image_mode,
+            "red_mean": float(channel_means[0]),
+            "green_mean": float(channel_means[1]),
+            "blue_mean": float(channel_means[2]),
+            "latency_ms": prediction_result.latency_ms,
+        }
+
+    def summarize_predictions(self, records: list[dict[str, Any]]) -> dict[str, Any]:
+        distribution: dict[str, int] = {}
+        for record in records:
+            label = str(record.get("prediction_label", "unknown"))
+            distribution[label] = distribution.get(label, 0) + 1
+        return {
+            "total_predictions": len(records),
+            "prediction_distribution": distribution,
+            "monitoring_contract": self.monitoring_name,
+        }
+
+    def build_drift_report(self, records: list[dict[str, Any]]) -> dict[str, Any]:
+        if not records:
+            return {
+                "drift_detected": False,
+                "record_count": 0,
+                "method": "image_channel_mean_reference",
+                "message": "No image observations are available.",
+            }
+        return {
+            "drift_detected": False,
+            "record_count": len(records),
+            "method": "image_channel_mean_reference",
+            "channel_means": {
+                "red": _mean(records, "red_mean"),
+                "green": _mean(records, "green_mean"),
+                "blue": _mean(records, "blue_mean"),
+            },
+            "message": "Reference workload uses simple image statistics; customize for real data.",
+        }
+
+
+def _mean(records: list[dict[str, Any]], key: str) -> float:
+    values = [float(record[key]) for record in records if key in record]
+    if not values:
+        return 0.0
+    return float(sum(values) / len(values))

@@ -1,5 +1,38 @@
 from __future__ import annotations
 
+{% if task_modality == "image" %}
+from {{ package_name }}.composition import get_workload_components
+from {{ package_name }}.core.config import get_settings
+from {{ package_name }}.serving.schemas import ImagePredictionRequest, ImagePredictionResponse
+
+
+def predict_image(
+    *,
+    content: bytes,
+    content_type: str,
+    filename: str | None = None,
+) -> ImagePredictionResponse:
+    settings = get_settings()
+    components = get_workload_components()
+    request = ImagePredictionRequest(
+        content=content,
+        content_type=content_type,
+        filename=filename,
+    )
+    adapter_input = components.serving_contract.single_request_to_adapter_input(request)
+    validated = components.adapter.validate_input(adapter_input)
+    features = components.adapter.preprocess(validated)
+    prediction_result = components.adapter.postprocess(components.adapter.predict(features))[0]
+    components.monitoring_contract.create_observation(
+        features=features[0],
+        prediction_result=prediction_result,
+    )
+    return components.serving_contract.serialize_single_response(
+        model_name=settings.model_name,
+        model_alias=settings.model_alias,
+        prediction_result=prediction_result,
+    )
+{% else %}
 from typing import cast
 
 from {{ package_name }}.composition import get_workload_components
@@ -47,3 +80,4 @@ def predict_batch(request: BatchPredictionRequest) -> BatchPredictionResponse:
         prediction_results=prediction_results,
     )
     return BatchPredictionResponse.model_validate(cast(dict[str, object], serialization.response))
+{% endif %}

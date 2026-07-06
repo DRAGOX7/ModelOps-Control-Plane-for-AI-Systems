@@ -25,8 +25,9 @@ The current runtime behavior is intentionally unchanged: `/v1` routes, legacy
 routes, OpenAPI schemas, model registry name, alias, prediction outputs,
 monitoring endpoints, Docker Compose services, and release version stay stable.
 The existing tabular breast-cancer workload now runs through the `ModelAdapter`
-contract. Only one adapter is implemented; this prepares the codebase for future
-adapters without claiming multi-modal support yet.
+contract. The repository also includes a lightweight ONNX image-classification
+reference workload for Template v2, but the deployed product API remains the
+tabular breast-cancer workload.
 
 ## Serving Contract Boundary
 
@@ -40,7 +41,8 @@ Operational telemetry remains generic: HTTP request counts, latency, failures, t
 ## Template v2 Boundary
 
 The reusable Copier template now exposes workload selection and generates a
-`configs/workload.yaml` manifest. The supported generated path is
-tabular classification with sklearn, synchronous serving, and CPU runtime. See
+`configs/workload.yaml` manifest. Supported generated paths are tabular
+classification with sklearn, synchronous serving, CPU runtime, and image
+classification with ONNX, synchronous serving, CPU runtime. See
 [template-v2.md](template-v2.md) for the generated adapter, serving-contract,
 monitoring-contract, task, and composition layout.
