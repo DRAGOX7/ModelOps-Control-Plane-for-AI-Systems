@@ -23,3 +23,29 @@ def test_quality_gate_ci_installs_dev_dependencies_and_checks_copier() -> None:
 
     assert 'pip install -e ".[test,dev]"' in run_commands
     assert "python -m copier --version" in run_commands
+
+
+def test_security_ci_uses_supported_gitleaks_configuration() -> None:
+    workflow_path = REPO_ROOT / ".github" / "workflows" / "ci.yml"
+    workflow_text = workflow_path.read_text(encoding="utf-8")
+    workflow = yaml.safe_load(workflow_text)
+
+    assert workflow["permissions"] == {
+        "contents": "read",
+        "pull-requests": "read",
+    }
+
+    security_steps = workflow["jobs"]["security"]["steps"]
+    checkout_step = next(step for step in security_steps if "checkout" in step["uses"])
+    assert checkout_step["uses"] == "actions/checkout@v6"
+    assert checkout_step["with"]["fetch-depth"] == 0
+
+    gitleaks_step = next(step for step in security_steps if step.get("name") == "Run Gitleaks")
+    assert gitleaks_step["uses"] == "gitleaks/gitleaks-action@v3"
+    assert "with" not in gitleaks_step
+    assert gitleaks_step["env"]["GITHUB_TOKEN"] == "${{ secrets.GITHUB_TOKEN }}"
+    assert gitleaks_step["env"]["GITLEAKS_ENABLE_COMMENTS"] == "false"
+    assert gitleaks_step["env"]["GITLEAKS_ENABLE_UPLOAD_ARTIFACT"] == "true"
+
+    assert "GITLEAKS_LICENSE" not in workflow_text
+    assert "ACTIONS_ALLOW_USE_UNSECURE_NODE_VERSION" not in workflow_text

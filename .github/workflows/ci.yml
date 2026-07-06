@@ -6,6 +6,10 @@ on:
       - main
   pull_request:
 
+permissions:
+  contents: read
+  pull-requests: read
+
 jobs:
   quality-gates:
     name: Quality Gates
@@ -167,8 +171,8 @@ jobs:
     needs: quality-gates
 
     steps:
-      - name: Check out repository
-        uses: actions/checkout@v4
+      - name: Checkout repository
+        uses: actions/checkout@v6
         with:
           fetch-depth: 0
 
@@ -199,9 +203,11 @@ jobs:
         run: bandit -r src tests --skip B101 --format json --output security-reports/bandit-report.json
 
       - name: Run Gitleaks
-        uses: gitleaks/gitleaks-action@v2
-        with:
-          args: detect --source . --config .gitleaks.toml --redact --verbose
+        uses: gitleaks/gitleaks-action@v3
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_ENABLE_COMMENTS: "false"
+          GITLEAKS_ENABLE_UPLOAD_ARTIFACT: "true"
 
       - name: Run Trivy filesystem scan
         uses: aquasecurity/trivy-action@v0.35.0
