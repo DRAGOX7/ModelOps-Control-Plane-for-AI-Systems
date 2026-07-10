@@ -4,6 +4,9 @@ version = "0.3.0"
 description = "A production-style MLOps control plane for model training, registry, deployment, monitoring, and rollback."
 requires-python = ">=3.10"
 license = "MIT"
+dependencies = [
+    "typer>=0.26,<0.27",
+]
 
 [tool.ruff]
 line-length = 100
