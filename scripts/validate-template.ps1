@@ -100,6 +100,99 @@ function Assert-ManifestContains {
     }
 }
 
+function Assert-PathExists {
+    param(
+        [string]$Path
+    )
+
+    if (-not (Test-Path -LiteralPath $Path)) {
+        throw "Expected generated path is missing: $Path"
+    }
+}
+
+function Assert-PathAbsent {
+    param(
+        [string]$Path
+    )
+
+    if (Test-Path -LiteralPath $Path) {
+        throw "Unsupported generated path must be absent: $Path"
+    }
+}
+
+function Assert-FileContains {
+    param(
+        [string]$Path,
+        [string[]]$ExpectedEntries
+    )
+
+    $content = Get-Content -LiteralPath $Path -Raw
+    foreach ($expected in $ExpectedEntries) {
+        if ($content -notmatch [regex]::Escape($expected)) {
+            throw "Generated file is missing expected content '$expected': $Path"
+        }
+    }
+}
+
+function Assert-FileDoesNotContain {
+    param(
+        [string]$Path,
+        [string[]]$UnexpectedEntries
+    )
+
+    $content = Get-Content -LiteralPath $Path -Raw
+    foreach ($unexpected in $UnexpectedEntries) {
+        if ($content -match [regex]::Escape($unexpected)) {
+            throw "Generated file contains unsupported content '$unexpected': $Path"
+        }
+    }
+}
+
+function Assert-GeneratedWorkloadPruning {
+    param(
+        [string]$ProjectPath,
+        [string]$PackageName,
+        [ValidateSet("tabular", "image")][string]$Modality
+    )
+
+    $packageRoot = Join-Path $ProjectPath "src\$PackageName"
+    $pyprojectPath = Join-Path $ProjectPath "pyproject.toml"
+    $routesPath = Join-Path $packageRoot "serving\routes.py"
+
+    if ($Modality -eq "tabular") {
+        Assert-PathExists (Join-Path $packageRoot "adapters\tabular.py")
+        Assert-PathExists (Join-Path $packageRoot "serving\contracts\tabular.py")
+        Assert-PathExists (Join-Path $packageRoot "monitoring\contracts\tabular.py")
+        Assert-PathExists (Join-Path $packageRoot "tasks\tabular_classification")
+        Assert-PathAbsent (Join-Path $packageRoot "adapters\image.py")
+        Assert-PathAbsent (Join-Path $packageRoot "serving\contracts\image.py")
+        Assert-PathAbsent (Join-Path $packageRoot "monitoring\contracts\image.py")
+        Assert-PathAbsent (Join-Path $packageRoot "tasks\image_classification")
+        Assert-FileContains $pyprojectPath @('"pandas"', '"scikit-learn"')
+        Assert-FileDoesNotContain $pyprojectPath @(
+            '"onnx"', '"onnxruntime"', '"pillow"', '"python-multipart"'
+        )
+        Assert-FileContains $routesPath @('"/predict/batch"')
+        Assert-FileDoesNotContain $routesPath @('"/predict/image"')
+        return
+    }
+
+    Assert-PathExists (Join-Path $packageRoot "adapters\image.py")
+    Assert-PathExists (Join-Path $packageRoot "serving\contracts\image.py")
+    Assert-PathExists (Join-Path $packageRoot "monitoring\contracts\image.py")
+    Assert-PathExists (Join-Path $packageRoot "tasks\image_classification\model_fixture.py")
+    Assert-PathAbsent (Join-Path $packageRoot "adapters\tabular.py")
+    Assert-PathAbsent (Join-Path $packageRoot "serving\contracts\tabular.py")
+    Assert-PathAbsent (Join-Path $packageRoot "monitoring\contracts\tabular.py")
+    Assert-PathAbsent (Join-Path $packageRoot "tasks\tabular_classification")
+    Assert-FileContains $pyprojectPath @(
+        '"onnx"', '"onnxruntime"', '"pillow"', '"python-multipart"'
+    )
+    Assert-FileDoesNotContain $pyprojectPath @('"pandas"', '"scikit-learn"')
+    Assert-FileContains $routesPath @('"/predict/image"')
+    Assert-FileDoesNotContain $routesPath @('"/predict/batch"')
+}
+
 $repoRoot = Split-Path -Parent $PSScriptRoot
 $templatePath = Join-Path $repoRoot "templates\ai-modelops-template"
 $output = Join-Path $repoRoot $OutputPath
@@ -146,6 +239,10 @@ try {
         )
     }
 
+    Invoke-Step "Validate tabular workload pruning" {
+        Assert-GeneratedWorkloadPruning $tabularOutput "sentiment_modelops" "tabular"
+    }
+
     Invoke-GeneratedChecks $tabularOutput
 
     Invoke-Step "Generate supported image ONNX project" {
@@ -181,6 +278,10 @@ try {
             "json_batch: false",
             "file_batch: false"
         )
+    }
+
+    Invoke-Step "Validate image workload pruning" {
+        Assert-GeneratedWorkloadPruning $imageOutput "image_modelops" "image"
     }
 
     Invoke-GeneratedChecks $imageOutput

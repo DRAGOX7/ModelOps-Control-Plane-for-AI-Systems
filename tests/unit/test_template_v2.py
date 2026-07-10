@@ -9,6 +9,7 @@ import sys
 from pathlib import Path
 
 import pytest
+import tomllib
 import yaml
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -114,12 +115,36 @@ def test_template_v2_generates_supported_tabular_project(tmp_path: Path) -> None
         },
     }
     assert (project_dir / "src" / "sentiment_modelops" / "composition" / "workload.py").exists()
+    assert (project_dir / "src" / "sentiment_modelops" / "adapters" / "tabular.py").exists()
+    assert not (project_dir / "src" / "sentiment_modelops" / "adapters" / "image.py").exists()
     assert (
         project_dir / "src" / "sentiment_modelops" / "serving" / "contracts" / "tabular.py"
+    ).exists()
+    assert not (
+        project_dir / "src" / "sentiment_modelops" / "serving" / "contracts" / "image.py"
     ).exists()
     assert (
         project_dir / "src" / "sentiment_modelops" / "monitoring" / "contracts" / "tabular.py"
     ).exists()
+    assert not (
+        project_dir / "src" / "sentiment_modelops" / "monitoring" / "contracts" / "image.py"
+    ).exists()
+    assert (
+        project_dir / "src" / "sentiment_modelops" / "tasks" / "tabular_classification"
+    ).exists()
+    assert not (
+        project_dir / "src" / "sentiment_modelops" / "tasks" / "image_classification"
+    ).exists()
+    dependencies = _project_dependencies(project_dir)
+    assert "pandas" in dependencies
+    assert "scikit-learn" in dependencies
+    assert "onnx" not in dependencies
+    assert "onnxruntime" not in dependencies
+    assert "pillow" not in dependencies
+    assert "python-multipart" not in dependencies
+    routes = (project_dir / "src" / "sentiment_modelops" / "serving" / "routes.py").read_text()
+    assert '"/predict/batch"' in routes
+    assert _empty_source_files(project_dir / "src" / "sentiment_modelops") == []
 
 
 def test_template_v2_generates_supported_image_onnx_project(tmp_path: Path) -> None:
@@ -150,9 +175,24 @@ def test_template_v2_generates_supported_image_onnx_project(tmp_path: Path) -> N
     assert workload["capabilities"]["drift_monitoring"] is True
     package_root = project_dir / "src" / "image_modelops"
     assert (package_root / "adapters" / "image.py").exists()
+    assert not (package_root / "adapters" / "tabular.py").exists()
     assert (package_root / "serving" / "contracts" / "image.py").exists()
+    assert not (package_root / "serving" / "contracts" / "tabular.py").exists()
     assert (package_root / "monitoring" / "contracts" / "image.py").exists()
+    assert not (package_root / "monitoring" / "contracts" / "tabular.py").exists()
     assert (package_root / "tasks" / "image_classification" / "model_fixture.py").exists()
+    assert not (package_root / "tasks" / "tabular_classification").exists()
+    dependencies = _project_dependencies(project_dir)
+    assert "onnx" in dependencies
+    assert "onnxruntime" in dependencies
+    assert "pillow" in dependencies
+    assert "python-multipart" in dependencies
+    assert "pandas" not in dependencies
+    assert "scikit-learn" not in dependencies
+    routes = (package_root / "serving" / "routes.py").read_text()
+    assert '"/predict/image"' in routes
+    assert '"/predict/batch"' not in routes
+    assert _empty_source_files(package_root) == []
 
 
 def test_template_v2_rejects_invalid_package_name(tmp_path: Path) -> None:
@@ -301,3 +341,16 @@ def test_generated_platform_packages_do_not_import_task_modules(tmp_path: Path) 
         if "sentiment_modelops.tasks" in path.read_text(encoding="utf-8")
     }
     assert violations == {}
+
+
+def _project_dependencies(project_dir: Path) -> set[str]:
+    pyproject = tomllib.loads((project_dir / "pyproject.toml").read_text(encoding="utf-8"))
+    return set(pyproject["project"]["dependencies"])
+
+
+def _empty_source_files(package_root: Path) -> list[Path]:
+    return [
+        path
+        for path in package_root.rglob("*")
+        if path.is_file() and path.name != "__init__.py" and path.stat().st_size == 0
+    ]

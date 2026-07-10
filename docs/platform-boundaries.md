@@ -148,4 +148,6 @@ Template v2 mirrors these boundaries in generated projects. It creates separate
 `composition` packages plus `configs/workload.yaml`. The fully runnable
 generated workloads are tabular classification with sklearn, synchronous
 serving, CPU runtime, and image classification with ONNX, synchronous serving,
-CPU runtime. See [template-v2.md](template-v2.md).
+CPU runtime. Each generated project contains only the selected workload's task
+implementation and dependencies. See [template-v2.md](template-v2.md) and
+[template-conditional-rendering.md](template-conditional-rendering.md).

@@ -164,3 +164,8 @@ the deterministic ONNX fixture described in
 [cv-reference-workload.md](cv-reference-workload.md); text, LLM,
 object-detection, segmentation, video, CUDA, and production CV adapters remain
 future work.
+
+Template generation is workload-pruned: a generated project includes only its
+selected adapter and corresponding serving, monitoring, and task contracts. See
+[template-conditional-rendering.md](template-conditional-rendering.md) for the
+workload matrix.

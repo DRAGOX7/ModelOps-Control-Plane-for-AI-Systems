@@ -7,8 +7,10 @@ dependencies = [
     "fastapi",
     "uvicorn",
     "pydantic-settings",
+{% if task_modality == "tabular" %}
     "pandas",
     "scikit-learn",
+{% endif %}
     "mlflow",
     "boto3",
     "prometheus-client",

@@ -177,6 +177,12 @@ detection, segmentation, video, NLP, LLM, CUDA, or cloud deployment support.
 Unsupported combinations fail clearly during generation instead of producing
 misleading runtime code.
 
+Each generated project is workload-pruned: it includes only the selected
+adapter, serving and monitoring contracts, task package, dependencies, and
+supported routes. See
+[docs/template-conditional-rendering.md](docs/template-conditional-rendering.md)
+for the tabular/image capability matrix.
+
 See [docs/template-v2.md](docs/template-v2.md) for supported combinations and
 [docs/template-validation.md](docs/template-validation.md) for generated-project
 validation details.

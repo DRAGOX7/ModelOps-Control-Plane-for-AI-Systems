@@ -45,4 +45,7 @@ The reusable Copier template now exposes workload selection and generates a
 classification with sklearn, synchronous serving, CPU runtime, and image
 classification with ONNX, synchronous serving, CPU runtime. See
 [template-v2.md](template-v2.md) for the generated adapter, serving-contract,
-monitoring-contract, task, and composition layout.
+monitoring-contract, task, and composition layout. Conditional rendering prunes
+the incompatible workload's implementation, dependencies, and routes from each
+generated project; see
+[template-conditional-rendering.md](template-conditional-rendering.md).

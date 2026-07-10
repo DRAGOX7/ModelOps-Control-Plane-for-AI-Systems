@@ -103,6 +103,18 @@ The composition module explicitly pairs the selected `ModelAdapter`,
 `ServingContract`, and `MonitoringContract`. It does not use arbitrary dynamic
 imports.
 
+## Conditional Rendering And Capability Pruning
+
+Copier generates only the selected workload implementation. The tabular
+reference includes tabular adapter/serving/monitoring contracts, the tabular
+task package, pandas and scikit-learn, plus JSON and CSV batch routes. The image
+reference includes image adapter/serving/monitoring contracts, the image task
+package, ONNX/image dependencies, and image prediction routes. The incompatible
+workload files, dependencies, and routes are absent rather than empty or unused.
+
+See [template-conditional-rendering.md](template-conditional-rendering.md) for
+the complete workload-to-files matrix and validation behavior.
+
 ## Generate
 
 ```powershell
@@ -122,9 +134,11 @@ powershell -ExecutionPolicy Bypass -File scripts/validate-template.ps1
 ```
 
 The validator generates both supported reference projects into
-`tmp/template-validation/`, checks `configs/workload.yaml`, formats generated
-code, runs ruff, pytest, mypy, and validates `docker compose config`. It removes
-the generated output by default; pass `-KeepOutput` to inspect it.
+`tmp/template-validation/`, checks `configs/workload.yaml`, validates expected
+and absent workload files, checks workload-specific dependencies and routes,
+formats generated code, runs ruff, pytest, mypy, and validates `docker compose
+config`. It removes the generated output by default; pass `-KeepOutput` to
+inspect it.
 
 ## What Still Requires Customization
 

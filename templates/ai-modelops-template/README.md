@@ -47,6 +47,15 @@ Generated projects include:
 The composition module explicitly pairs the selected model adapter, serving
 contract, and monitoring contract.
 
+Only workload-relevant files and dependencies are generated. A tabular project
+contains the tabular adapter, contracts, task package, sklearn/pandas
+dependencies, and JSON/CSV batch routes. An image project contains the image
+adapter, contracts, task package, ONNX/image dependencies, and image prediction
+routes; it does not contain tabular implementation files or batch routes.
+
+See [conditional rendering](../../docs/template-conditional-rendering.md) for
+the generated workload matrix and pruning rules.
+
 ## Validate
 
 From the source repository:

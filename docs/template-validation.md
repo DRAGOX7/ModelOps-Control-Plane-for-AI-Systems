@@ -101,6 +101,9 @@ docker compose config
   monitoring contracts.
 - Phase 67 extended validation to also generate the image/ONNX/synchronous/CPU
   scaffold with JSON batch and file batch disabled.
+- Phase 68 validates conditional rendering: each generated project contains
+  only its selected adapter, serving/monitoring contracts, task package,
+  dependencies, and routes. The incompatible workload implementation is absent.
 - Generated `pyproject.toml` used `sentiment-modelops-validation`.
 - Generated imports used `sentiment_modelops`.
 - No unrendered `{{ ... }}` placeholders were found in generated source/tests.
