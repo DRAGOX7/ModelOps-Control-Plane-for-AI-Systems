@@ -363,6 +363,12 @@ Production additions:
 - Add artifact attestation and signed provenance before production releases.
 - Add deployment workflow with environment approvals.
 - Add rollback workflow.
+
+The optional DenseNet121 reference profile should remain subject to artifact
+provenance, license review, checksum validation, model-quality validation, and
+resource testing before any shared deployment. The current export and MLflow
+registration scripts are local tooling, not a production model supply-chain
+approval process.
 - Run integration tests against staging.
 - Run the operational smoke check after staging deploys and restores.
 - Run contract tests against generated API schema.

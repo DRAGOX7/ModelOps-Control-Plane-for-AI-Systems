@@ -43,3 +43,7 @@ where the relevant job exists. Generated artifacts do not include API keys,
 environment files, or model data. These workflows validate a CPU reference
 scaffold; they are not deployment automation, production capacity tests, or a
 replacement for workload-specific staging validation.
+
+Generated CI always uses the offline `fixture` profile. Selecting the real
+DenseNet121 profile changes local runtime configuration only; CI does not
+download pretrained weights or require a large model artifact.

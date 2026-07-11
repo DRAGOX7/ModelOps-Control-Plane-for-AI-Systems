@@ -48,6 +48,11 @@ python scripts/validate_generated_runtime.py --workload image
   in [generated-project-cicd](generated-project-cicd.md), including quality,
   security, Docker, and runtime jobs without dangling dependencies.
 
+- For the optional DenseNet121 profile, verify export metadata, ONNX checker
+  validation, checksum, label provenance, and explicit staging registration.
+  Do not require or claim a real-weight export when network or export
+  dependencies are unavailable.
+
 - Run Bandit/security checks needed for this release:
 
 ```powershell

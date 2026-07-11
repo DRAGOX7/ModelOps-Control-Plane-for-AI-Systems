@@ -93,6 +93,15 @@ workload. It validates the manifest, Python quality gates, security scans,
 the API image, and real prediction requests with bounded startup waits. It does
 not deploy or push images.
 
+{% if task_modality == "image" %}
+For the `fixture` image profile, CI remains deterministic and offline. To use
+the optional `densenet121` profile, first export the model and labels with the
+platform's `scripts/export_densenet121_onnx.py`, place the artifacts under
+`artifacts/models/`, and set `MODELOPS_IMAGE_MODEL_PROFILE=densenet121` plus the
+explicit model and label paths. The export dependencies are separate from the
+API runtime dependencies.
+{% endif %}
+
 ## Model Contract
 
 - Registered model name: `{{ model_name }}`

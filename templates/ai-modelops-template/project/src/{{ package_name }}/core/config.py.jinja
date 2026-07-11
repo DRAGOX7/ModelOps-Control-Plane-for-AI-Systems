@@ -27,6 +27,11 @@ class Settings(BaseSettings):
     target_column: str = "{{ target_column }}"
     positive_class_label: str = "{{ positive_class_label }}"
     negative_class_label: str = "{{ negative_class_label }}"
+    image_model_profile: str = "{{ image_model_profile }}"
+    image_model_path: str = "artifacts/models/densenet121.onnx"
+    image_labels_path: str = "artifacts/models/imagenet_classes.json"
+    image_metadata_path: str = "artifacts/models/densenet121.metadata.json"
+    image_input_size: int = 224
 
     model_config = SettingsConfigDict(
         env_file=".env",

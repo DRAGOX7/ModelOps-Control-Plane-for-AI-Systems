@@ -14,6 +14,7 @@ class ImagePredictionResponse(BaseModel):
     prediction: int
     prediction_label: str
     probabilities: dict[str, float]
+    top_k: list[dict[str, int | float | str]] | None = None
     model_name: str
     model_alias: str
     model_uri: str

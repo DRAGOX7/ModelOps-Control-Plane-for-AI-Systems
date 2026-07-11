@@ -29,7 +29,10 @@ data/interim/*
 data/processed/*
 data/reference/*
 models/
-artifacts/
+artifacts/*
+!artifacts/models/
+artifacts/models/*
+!artifacts/models/*.json
 mlruns/
 reports/
 backups/

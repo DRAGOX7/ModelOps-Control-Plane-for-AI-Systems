@@ -6,6 +6,7 @@ from functools import lru_cache
 from pathlib import Path
 
 from {{ package_name }}.adapters.image import ImageClassificationAdapter
+from {{ package_name }}.core.config import get_settings
 from {{ package_name }}.monitoring.contracts.image import (
     ImageClassificationMonitoringContract,
 )
@@ -36,10 +37,23 @@ class WorkloadComponents:
 @lru_cache
 def get_workload_components() -> WorkloadComponents:
 {% if task_modality == "image" %}
-    model_path = Path("models/reference-image-classifier.onnx")
-    generate_fixture_model(model_path)
+    settings = get_settings()
+    if settings.image_model_profile == "fixture":
+        model_path = Path("models/reference-image-classifier.onnx")
+        generate_fixture_model(model_path)
+        adapter = ImageClassificationAdapter(model_path=model_path, profile="fixture")
+    elif settings.image_model_profile == "densenet121":
+        adapter = ImageClassificationAdapter(
+            model_path=Path(settings.image_model_path),
+            profile="densenet121",
+            labels_path=Path(settings.image_labels_path),
+            metadata_path=Path(settings.image_metadata_path),
+            input_size=settings.image_input_size,
+        )
+    else:
+        raise ValueError(f"Unsupported image model profile: {settings.image_model_profile}")
     return WorkloadComponents(
-        adapter=ImageClassificationAdapter(model_path=model_path),
+        adapter=adapter,
         serving_contract=ImageClassificationServingContract(),
         monitoring_contract=ImageClassificationMonitoringContract(),
     )

@@ -80,6 +80,13 @@ def _supported_image_answers() -> dict[str, str]:
     }
 
 
+def _supported_real_image_answers() -> dict[str, str]:
+    return {
+        **_supported_image_answers(),
+        "image_model_profile": "densenet121",
+    }
+
+
 def test_template_v2_generates_supported_tabular_project(tmp_path: Path) -> None:
     project_dir = tmp_path / "generated"
 
@@ -102,6 +109,7 @@ def test_template_v2_generates_supported_tabular_project(tmp_path: Path) -> None
             "framework": "sklearn",
             "serving_mode": "synchronous",
             "hardware_target": "cpu",
+            "image_model_profile": "fixture",
         },
         "capabilities": {
             "single_prediction": True,
@@ -172,6 +180,7 @@ def test_template_v2_generates_supported_image_onnx_project(tmp_path: Path) -> N
         "framework": "onnx",
         "serving_mode": "synchronous",
         "hardware_target": "cpu",
+        "image_model_profile": "fixture",
     }
     assert workload["capabilities"]["single_prediction"] is True
     assert workload["capabilities"]["json_batch"] is False
@@ -200,6 +209,26 @@ def test_template_v2_generates_supported_image_onnx_project(tmp_path: Path) -> N
     assert '"/predict/image"' in routes
     assert '"/predict/batch"' not in routes
     assert _empty_source_files(package_root) == []
+
+
+def test_template_v2_renders_real_image_profile_without_changing_ci_default(
+    tmp_path: Path,
+) -> None:
+    project_dir = tmp_path / "real-image"
+    result = _copy_template(project_dir, **_supported_real_image_answers())
+
+    assert result.returncode == 0, result.stderr + result.stdout
+    manifest = (project_dir / "configs" / "workload.yaml").read_text(encoding="utf-8")
+    settings = (project_dir / "src" / "image_modelops" / "core" / "config.py").read_text(
+        encoding="utf-8"
+    )
+    workflow = (project_dir / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+
+    assert "image_model_profile: densenet121" in manifest
+    assert 'image_model_profile: str = "densenet121"' in settings
+    assert "--workload image" in workflow
+    assert "export_densenet121_onnx.py" not in workflow
+    assert "weights" not in workflow.lower()
 
 
 def test_template_v2_rejects_invalid_package_name(tmp_path: Path) -> None:

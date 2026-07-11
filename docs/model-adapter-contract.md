@@ -169,3 +169,8 @@ Template generation is workload-pruned: a generated project includes only its
 selected adapter and corresponding serving, monitoring, and task contracts. See
 [template-conditional-rendering.md](template-conditional-rendering.md) for the
 workload matrix.
+
+The concrete image reference uses this same lifecycle for both the deterministic
+fixture and the opt-in DenseNet121 profile. Profile-specific preprocessing,
+labels, checksums, and readiness details stay inside the image adapter; the
+adapter contract itself remains task-agnostic.

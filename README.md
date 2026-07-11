@@ -63,6 +63,8 @@ For a fast review, start here:
   implementation of the adapter contract.
 - [ONNX image reference workload](docs/cv-reference-workload.md) - lightweight
   CPU-only image-classification scaffold for Template v2.
+- [DenseNet121 ONNX reference](docs/densenet121-onnx-reference.md) - optional
+  real ImageNet profile with offline fixture fallback for CI.
 - [API consumer guide](docs/api-consumer-guide.md) - `/v1` usage, auth,
   examples, and operational API flows.
 - [Model promotion workflow](docs/model-promotion-workflow.md) - version to
@@ -178,6 +180,11 @@ Template v2 generates two fully runnable CPU reference projects:
 The image workload is a deterministic ONNX fixture for red/blue dominant image
 classification. It is not a production CV model, and it does not add object
 detection, segmentation, video, NLP, LLM, CUDA, or cloud deployment support.
+
+The image reference also supports an explicit DenseNet121 ONNX profile. The
+fixture remains the default for offline CI; DenseNet artifacts must be exported
+or supplied separately. See
+[docs/densenet121-onnx-reference.md](docs/densenet121-onnx-reference.md).
 Unsupported combinations fail clearly during generation instead of producing
 misleading runtime code.
 

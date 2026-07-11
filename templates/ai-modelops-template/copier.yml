@@ -70,6 +70,14 @@ model_framework:
     - onnx
     - external_api
 
+image_model_profile:
+  type: str
+  help: Image model profile used when task_modality is image.
+  default: fixture
+  choices:
+    - fixture
+    - densenet121
+
 serving_mode:
   type: str
   help: Serving interaction mode.
@@ -141,6 +149,7 @@ enable_security_scans:
       and not enable_json_batch
       and not enable_file_batch
       and enable_drift_monitoring
+      and image_model_profile in ["fixture", "densenet121"]
     )) %}
     Only tabular classification with sklearn/synchronous/cpu or image classification with onnx/synchronous/cpu is fully supported in Template v2.
     {% elif hardware_target == "cuda" and model_framework not in ["pytorch", "tensorflow", "onnx"] %}

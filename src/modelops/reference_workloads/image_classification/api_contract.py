@@ -102,6 +102,7 @@ class ImageClassificationServingContract(
             prediction=prediction_result.prediction,
             prediction_label=prediction_result.prediction_label,
             probabilities=prediction_result.probabilities,
+            top_k=list(prediction_result.top_k) or None,
             model_name=str(kwargs["model_name"]),
             model_alias=str(kwargs["model_alias"]),
             model_uri=str(kwargs["model_uri"]),

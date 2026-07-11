@@ -35,6 +35,9 @@ class ImageClassificationMonitoringContract(MonitoringContract):
             "green_mean": float(channel_means[1]),
             "blue_mean": float(channel_means[2]),
             "latency_ms": prediction_result.latency_ms,
+            "profile": prediction_result.profile,
+            "architecture": prediction_result.architecture,
+            "class_count": len(prediction_result.probabilities),
         }
 
     def summarize_predictions(self, records: list[dict[str, Any]]) -> dict[str, Any]:

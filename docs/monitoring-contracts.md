@@ -123,3 +123,8 @@ supported generated monitoring contracts are `tabular_classification` and
 `image_classification`. Image monitoring records lightweight channel statistics,
 confidence, dimensions, and latency; production CV quality monitoring remains
 future work.
+
+Image observations may also carry model-independent profile metadata such as
+architecture, class count, input size, preprocessing version, checksum, and
+prediction entropy. These fields describe the serving artifact; they do not
+claim semantic or embedding drift.

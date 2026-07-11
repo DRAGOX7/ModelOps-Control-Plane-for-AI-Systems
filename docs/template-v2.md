@@ -149,6 +149,12 @@ includes single, JSON batch, and CSV batch requests. Image validation uses the
 deterministic local ONNX fixture with red and blue PNG uploads. See
 [generated-runtime-ci.md](generated-runtime-ci.md).
 
+Image generation accepts `image_model_profile=fixture|densenet121`. The
+default `fixture` profile is the deterministic red/blue ONNX path used by CI.
+The `densenet121` profile renders explicit artifact settings and fails
+readiness when the supplied model or labels are missing. It does not download
+weights or change generated CI behavior.
+
 Generated projects also receive their own workload-aware quality, security,
 Docker build, and runtime smoke workflow. See
 [generated-project-cicd.md](generated-project-cicd.md).

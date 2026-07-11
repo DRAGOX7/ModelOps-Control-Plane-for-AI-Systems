@@ -49,4 +49,17 @@ cv = [
     "onnx",
     "python-multipart",
 ]
+image = [
+    "numpy",
+    "pillow",
+    "onnxruntime",
+    "python-multipart",
+]
+image-export = [
+    "onnx",
+    "onnxruntime",
+    "psutil",
+    "torch",
+    "torchvision",
+]
 

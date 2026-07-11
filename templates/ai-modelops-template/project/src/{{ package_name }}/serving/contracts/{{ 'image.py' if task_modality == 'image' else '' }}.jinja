@@ -28,6 +28,7 @@ class ImagePredictionResponse(BaseModel):
     prediction: int
     prediction_label: str
     probabilities: dict[str, float]
+    top_k: list[dict[str, int | float | str]] | None = None
     model_name: str
     model_alias: str
     model_uri: str
@@ -89,6 +90,7 @@ class ImageClassificationServingContract(ServingContract):
             prediction=prediction_result.prediction,
             prediction_label=prediction_result.prediction_label,
             probabilities=prediction_result.probabilities,
+            top_k=list(prediction_result.top_k) or None,
             model_name=model_name,
             model_alias=model_alias,
             model_uri=f"models:/{model_name}@{model_alias}",

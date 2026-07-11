@@ -48,6 +48,19 @@ class ImageClassificationMonitoringContract(
         array = np.asarray(image_input.image, dtype=np.float32) / 255.0
         channel_means = array.mean(axis=(0, 1))
         confidence = max(prediction_result.probabilities.values())
+        model_metadata = kwargs.get("model_metadata", {})
+        if not isinstance(model_metadata, dict):
+            model_metadata = {}
+        all_probabilities = prediction_result.all_probabilities
+        entropy = (
+            float(
+                -np.sum(
+                    np.asarray(all_probabilities) * np.log(np.asarray(all_probabilities) + 1e-12)
+                )
+            )
+            if all_probabilities
+            else None
+        )
 
         return self.validate_observation(
             {
@@ -69,6 +82,13 @@ class ImageClassificationMonitoringContract(
                 "mean_green": float(channel_means[1]),
                 "mean_blue": float(channel_means[2]),
                 "latency_ms": kwargs["latency_ms"],
+                "profile": model_metadata.get("profile"),
+                "architecture": model_metadata.get("architecture"),
+                "class_count": model_metadata.get("class_count"),
+                "input_size": model_metadata.get("input_size"),
+                "preprocessing_version": model_metadata.get("preprocessing_version"),
+                "model_checksum": model_metadata.get("model_checksum"),
+                "prediction_entropy": entropy,
             }
         )
 

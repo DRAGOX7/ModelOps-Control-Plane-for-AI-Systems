@@ -102,3 +102,9 @@ The generated image project receives a workload-aware CI workflow that builds
 its API image, runs baseline security checks, and verifies the fixture with
 red/blue, corrupt-image, and MIME rejection requests. This remains a CPU
 reference workload, not deployment automation.
+
+The concrete image reference now also supports an opt-in DenseNet121 ONNX
+profile with ImageNet preprocessing and dynamic labels. The fixture remains the
+default for deterministic tests and CI. See
+[densenet121-onnx-reference.md](densenet121-onnx-reference.md) for export,
+checksum, and registration instructions.

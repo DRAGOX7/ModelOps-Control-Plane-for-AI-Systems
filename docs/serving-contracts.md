@@ -124,3 +124,7 @@ generated serving contracts are `tabular_classification` and
 JPEG/PNG prediction and intentionally disables JSON/file batch.
 
 Serving contracts serialize API responses and batch reports. Monitoring contracts create durable task observations and task-monitoring reports from adapter inputs and outputs. Operational Prometheus metrics stay outside both task contracts.
+
+The image serving response remains compatible for the fixture profile. The real
+DenseNet121 profile may add a bounded optional `top_k` field without exposing a
+1000-element probability vector by default.
