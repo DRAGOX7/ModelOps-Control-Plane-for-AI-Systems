@@ -141,7 +141,7 @@ def test_template_v2_generates_supported_tabular_project(tmp_path: Path) -> None
     assert "onnx" not in dependencies
     assert "onnxruntime" not in dependencies
     assert "pillow" not in dependencies
-    assert "python-multipart" not in dependencies
+    assert "python-multipart" in dependencies
     routes = (project_dir / "src" / "sentiment_modelops" / "serving" / "routes.py").read_text()
     assert '"/predict/batch"' in routes
     assert _empty_source_files(project_dir / "src" / "sentiment_modelops") == []

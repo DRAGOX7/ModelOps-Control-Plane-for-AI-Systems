@@ -34,6 +34,16 @@ dvc dag
 docker compose config
 ```
 
+- Validate both supported generated Template v2 serving paths:
+
+```powershell
+python scripts/validate-generated-runtime.py --workload tabular
+python scripts/validate-generated-runtime.py --workload image
+```
+
+- Confirm the `generated-project-runtime` GitHub Actions matrix is green and
+  [generated runtime CI](generated-runtime-ci.md) remains accurate.
+
 - Run Bandit/security checks needed for this release:
 
 ```powershell

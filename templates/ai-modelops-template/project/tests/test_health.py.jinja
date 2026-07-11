@@ -23,11 +23,7 @@ def test_liveness_and_readiness() -> None:
     client = TestClient(app)
 
     assert client.get("/v1/health/live").status_code == 200
-{% if task_modality == "image" %}
     assert client.get("/v1/health/ready").status_code == 200
-{% else %}
-    assert client.get("/v1/health/ready").status_code == 503
-{% endif %}
 
 
 def test_metadata_includes_selected_contracts() -> None:

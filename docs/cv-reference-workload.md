@@ -57,6 +57,11 @@ It does not trust or persist uploaded filenames.
 The generated image endpoint is a single multipart upload endpoint. JSON batch
 and file batch are intentionally disabled for this reference workload.
 
+The generated image project is also started in a clean Linux CI runner. The
+runtime smoke test generates the local ONNX fixture, verifies red/blue PNG
+predictions and probabilities, and rejects malformed or unsupported uploads.
+See [generated-runtime-ci.md](generated-runtime-ci.md).
+
 ## Response Contract
 
 Image prediction responses include:

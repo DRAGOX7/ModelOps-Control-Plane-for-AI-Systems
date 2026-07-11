@@ -11,7 +11,11 @@ from {{ package_name }}.core.config import get_settings
 from {{ package_name }}.serving.prediction import predict_image
 from {{ package_name }}.serving.schemas import ImagePredictionResponse
 {% else %}
-from {{ package_name }}.serving.prediction import predict_batch, predict_one
+from typing import Annotated
+
+from fastapi import File, UploadFile
+
+from {{ package_name }}.serving.prediction import predict_batch, predict_batch_csv, predict_one
 from {{ package_name }}.serving.schemas import (
     BatchPredictionRequest,
     BatchPredictionResponse,
@@ -78,4 +82,16 @@ def predict(request: PredictionRequest) -> PredictionResponse:
 @router.post("/predict/batch", response_model=BatchPredictionResponse)
 def batch_predict(request: BatchPredictionRequest) -> BatchPredictionResponse:
     return predict_batch(request)
+
+
+@router.post("/predict/batch/file", response_model=BatchPredictionResponse)
+async def batch_predict_file(
+    file: Annotated[UploadFile, File(...)],
+) -> BatchPredictionResponse:
+    if file.content_type not in {"text/csv", "application/csv"}:
+        raise HTTPException(status_code=415, detail="CSV batch uploads must use a CSV content type.")
+    try:
+        return predict_batch_csv(await file.read())
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
 {% endif %}

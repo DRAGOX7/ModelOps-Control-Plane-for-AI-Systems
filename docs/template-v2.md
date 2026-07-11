@@ -140,6 +140,15 @@ formats generated code, runs ruff, pytest, mypy, and validates `docker compose
 config`. It removes the generated output by default; pass `-KeepOutput` to
 inspect it.
 
+## Generated Runtime CI
+
+In addition to static generated-project checks, CI generates each supported
+workload in a clean Linux runner, installs it, starts Uvicorn, verifies liveness
+and readiness, and sends real workload-specific requests. Tabular validation
+includes single, JSON batch, and CSV batch requests. Image validation uses the
+deterministic local ONNX fixture with red and blue PNG uploads. See
+[generated-runtime-ci.md](generated-runtime-ci.md).
+
 ## What Still Requires Customization
 
 - Real feature schema and training data loading

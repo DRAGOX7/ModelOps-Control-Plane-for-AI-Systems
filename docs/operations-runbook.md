@@ -85,6 +85,20 @@ with `REQUEST_TIMEOUT`. Check API logs for the method, route, configured timeout
 and request ID when one was supplied. API keys and request bodies are not logged
 by the timeout handler.
 
+## Validate Generated Template Runtimes
+
+Run the supported generated workload smoke tests without starting the main
+Docker Compose stack:
+
+```powershell
+python scripts/validate-generated-runtime.py --workload tabular
+python scripts/validate-generated-runtime.py --workload image
+```
+
+Each command generates an isolated temporary project, starts Uvicorn, exercises
+the serving path, and removes it by default. Use `--keep-output` only for
+failure investigation. See [generated-runtime-ci.md](generated-runtime-ci.md).
+
 ## Run k6 Smoke Test
 
 ```powershell

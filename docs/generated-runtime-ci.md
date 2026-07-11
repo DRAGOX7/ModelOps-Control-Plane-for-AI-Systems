@@ -1,0 +1,41 @@
+# Generated Project Runtime CI
+
+GitHub Actions validates both supported Template v2 projects in fresh Linux
+runners through the `generated-project-runtime` matrix job. Each matrix entry
+generates a unique local Copier project, installs it into the runner, imports
+the FastAPI app, starts Uvicorn on an isolated port, and removes temporary
+output after completion.
+
+## Tabular Validation
+
+The tabular/sklearn/synchronous/CPU starter must report liveness and readiness,
+serve a valid single prediction, JSON batch prediction, and CSV multipart batch
+upload, and reject a request with missing features. Its workload manifest must
+declare single prediction plus JSON and file batch capabilities.
+
+## Image Validation
+
+The image/ONNX/synchronous/CPU starter generates its deterministic local fixture
+model and serves multipart PNG uploads. CI verifies deterministic
+`red_dominant` and `blue_dominant` labels, class probabilities, corrupted image
+rejection, unsupported MIME rejection, and a manifest with batch capabilities
+disabled. It uses CPU only; expected GPU VRAM usage is 0 GB.
+
+## Process Safety And Diagnostics
+
+The validator has bounded liveness/readiness retries and request timeouts. It
+terminates Uvicorn in `finally`, force-kills only after graceful termination
+times out, and captures server output in a per-run log file. When a check fails,
+the log content is included in the failure message. Generated projects use a
+unique package identity so editable-install metadata cannot leak between runs.
+
+Run either workload locally:
+
+```powershell
+python scripts/validate-generated-runtime.py --workload tabular
+python scripts/validate-generated-runtime.py --workload image
+```
+
+This is evidence that the two supported generated reference projects can start
+and serve real predictions in a clean Linux runner. It is not production
+deployment or capacity certification.

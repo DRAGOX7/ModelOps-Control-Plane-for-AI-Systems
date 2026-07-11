@@ -18,7 +18,7 @@ class TabularClassificationAdapter(ModelAdapter):
         return "tabular_classification"
 
     def load_model(self) -> object | None:
-        return None
+        return self
 
     def validate_input(self, records: list[dict[str, Any]]) -> list[dict[str, float]]:
         require_feature_columns(records)

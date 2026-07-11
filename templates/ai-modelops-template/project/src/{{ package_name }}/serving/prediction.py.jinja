@@ -33,7 +33,11 @@ def predict_image(
         prediction_result=prediction_result,
     )
 {% else %}
+import csv
+from io import StringIO
 from typing import cast
+
+from pydantic import ValidationError
 
 from {{ package_name }}.composition import get_workload_components
 from {{ package_name }}.core.config import get_settings
@@ -80,4 +84,24 @@ def predict_batch(request: BatchPredictionRequest) -> BatchPredictionResponse:
         prediction_results=prediction_results,
     )
     return BatchPredictionResponse.model_validate(cast(dict[str, object], serialization.response))
+
+
+def predict_batch_csv(content: bytes) -> BatchPredictionResponse:
+    try:
+        decoded_content = content.decode("utf-8")
+    except UnicodeDecodeError as exc:
+        raise ValueError("CSV uploads must be UTF-8 encoded.") from exc
+
+    reader = csv.DictReader(StringIO(decoded_content))
+    if reader.fieldnames is None:
+        raise ValueError("CSV upload must include a header row.")
+    records = list(reader)
+    if not records:
+        raise ValueError("CSV upload must include at least one data row.")
+
+    try:
+        request = BatchPredictionRequest(records=[PredictionRequest.model_validate(row) for row in records])
+    except ValidationError as exc:
+        raise ValueError("CSV upload contains invalid prediction records.") from exc
+    return predict_batch(request)
 {% endif %}

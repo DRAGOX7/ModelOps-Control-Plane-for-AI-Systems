@@ -169,9 +169,8 @@ function Assert-GeneratedWorkloadPruning {
         Assert-PathAbsent (Join-Path $packageRoot "monitoring\contracts\image.py")
         Assert-PathAbsent (Join-Path $packageRoot "tasks\image_classification")
         Assert-FileContains $pyprojectPath @('"pandas"', '"scikit-learn"')
-        Assert-FileDoesNotContain $pyprojectPath @(
-            '"onnx"', '"onnxruntime"', '"pillow"', '"python-multipart"'
-        )
+        Assert-FileDoesNotContain $pyprojectPath @('"onnx"', '"onnxruntime"', '"pillow"')
+        Assert-FileContains $pyprojectPath @('"python-multipart"')
         Assert-FileContains $routesPath @('"/predict/batch"')
         Assert-FileDoesNotContain $routesPath @('"/predict/image"')
         return

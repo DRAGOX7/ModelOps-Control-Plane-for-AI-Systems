@@ -9,7 +9,7 @@ placeholders or unused scaffold code.
 
 | Workload | Adapter and contracts | API capability | Task package | Runtime dependencies |
 | --- | --- | --- | --- | --- |
-| Tabular classification | `tabular.py` | single prediction, JSON batch, CSV/file batch, tabular drift | `tasks/tabular_classification/` | `pandas`, `scikit-learn` |
+| Tabular classification | `tabular.py` | single prediction, JSON batch, CSV/file batch, tabular drift | `tasks/tabular_classification/` | `pandas`, `scikit-learn`, `python-multipart` |
 | Image classification | `image.py` | single image prediction, image monitoring | `tasks/image_classification/` | `onnx`, `onnxruntime`, `pillow`, `python-multipart` |
 
 The supported tabular reference is sklearn, synchronous, and CPU-only. The
@@ -43,3 +43,6 @@ powershell -ExecutionPolicy Bypass -File scripts/validate-template.ps1
 The template remains an early reusable scaffold. Text, LLM, object detection,
 segmentation, video, CUDA, streaming, and production CV workloads are not
 generated or supported.
+
+CI also runs both generated serving paths at runtime; see
+[generated-runtime-ci.md](generated-runtime-ci.md).

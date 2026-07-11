@@ -55,6 +55,8 @@ For a fast review, start here:
   summary, and drift-analysis boundary for selected workloads.
 - [Template v2](docs/template-v2.md) - Copier workload selection, manifest, and
   generated contract wiring.
+- [Generated runtime CI](docs/generated-runtime-ci.md) - Linux CI smoke tests
+  for both supported generated projects.
 - [Tabular adapter](docs/tabular-adapter.md) - current breast-cancer workload
   implementation of the adapter contract.
 - [ONNX image reference workload](docs/cv-reference-workload.md) - lightweight
@@ -186,6 +188,10 @@ for the tabular/image capability matrix.
 See [docs/template-v2.md](docs/template-v2.md) for supported combinations and
 [docs/template-validation.md](docs/template-validation.md) for generated-project
 validation details.
+
+GitHub Actions also starts both supported generated projects in isolated Linux
+runners and exercises their real serving paths. See
+[docs/generated-runtime-ci.md](docs/generated-runtime-ci.md).
 
 ## Production Hardening
 

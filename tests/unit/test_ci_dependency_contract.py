@@ -25,6 +25,24 @@ def test_quality_gate_ci_installs_dev_dependencies_and_checks_copier() -> None:
     assert "python -m copier --version" in run_commands
 
 
+def test_generated_project_runtime_ci_uses_an_isolated_workload_matrix() -> None:
+    workflow = yaml.safe_load((REPO_ROOT / ".github" / "workflows" / "ci.yml").read_text())
+    job = workflow["jobs"]["generated-project-runtime"]
+    steps = job["steps"]
+    run_commands = "\n".join(str(step.get("run", "")) for step in steps)
+
+    assert job["needs"] == "quality-gates"
+    assert job["strategy"]["fail-fast"] is False
+    assert job["strategy"]["matrix"]["include"] == [
+        {"workload": "tabular", "port": 8121},
+        {"workload": "image", "port": 8122},
+    ]
+    assert 'pip install -e ".[test,dev]"' in run_commands
+    assert "python -m copier --version" in run_commands
+    assert "scripts/validate_generated_runtime.py" in run_commands
+    assert "--workload ${{ matrix.workload }}" in run_commands
+
+
 def test_security_ci_uses_supported_gitleaks_configuration() -> None:
     workflow_path = REPO_ROOT / ".github" / "workflows" / "ci.yml"
     workflow_text = workflow_path.read_text(encoding="utf-8")

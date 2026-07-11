@@ -349,6 +349,8 @@ Current state:
 - Template v2 has generated-project tests and a local validation script for the
   supported tabular/sklearn/synchronous/cpu and image/onnx/synchronous/cpu
   workloads.
+- CI runtime smoke tests generate, install, start, and serve predictions from
+  both supported Template v2 projects in isolated Linux jobs.
 
 Production additions:
 

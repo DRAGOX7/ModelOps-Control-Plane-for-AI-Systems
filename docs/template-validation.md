@@ -112,6 +112,9 @@ docker compose config
 - `ruff format --check .` passed in the generated project.
 - `pytest` passed.
 - `mypy src tests` passed.
+- Phase 69 adds a separate CI runtime matrix that generates, installs, starts,
+  and exercises both supported workload shapes on clean Linux runners. See
+  [generated-runtime-ci.md](generated-runtime-ci.md).
 
 ## Known Limitations
 
