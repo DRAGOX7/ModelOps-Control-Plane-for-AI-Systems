@@ -37,12 +37,16 @@ docker compose config
 - Validate both supported generated Template v2 serving paths:
 
 ```powershell
-python scripts/validate-generated-runtime.py --workload tabular
-python scripts/validate-generated-runtime.py --workload image
+python scripts/validate_generated_runtime.py --workload tabular
+python scripts/validate_generated_runtime.py --workload image
 ```
 
 - Confirm the `generated-project-runtime` GitHub Actions matrix is green and
   [generated runtime CI](generated-runtime-ci.md) remains accurate.
+
+- Verify generated projects render the workload-aware CI/CD workflow described
+  in [generated-project-cicd](generated-project-cicd.md), including quality,
+  security, Docker, and runtime jobs without dangling dependencies.
 
 - Run Bandit/security checks needed for this release:
 

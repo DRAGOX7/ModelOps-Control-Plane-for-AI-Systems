@@ -133,7 +133,11 @@ docker compose config
 
 ## Template Bugs Found
 
-No template bugs were found during this validation pass.
+Phase 70 fixed three generated-CI issues: GitHub Actions expressions needed
+escaping at the Copier boundary, workload-specific smoke imports needed
+conditional rendering, and generated runtime scripts needed editable
+installation before execution. Both supported workloads now pass the expanded
+workflow and runtime validation.
 
 ## Next Improvements
 
@@ -142,3 +146,5 @@ No template bugs were found during this validation pass.
 - Add template semantic versioning and a changelog.
 - Add optional generated tests for API auth, load testing, and security scanning
   once those concerns are promoted into the template.
+- Keep the generated CI/CD matrix aligned with supported workload capabilities
+  as new template options are introduced.

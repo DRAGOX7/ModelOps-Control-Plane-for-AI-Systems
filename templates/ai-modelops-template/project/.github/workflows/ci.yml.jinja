@@ -6,10 +6,13 @@ on:
       - main
   pull_request:
 
-jobs:
-  quality-gates:
-    runs-on: ubuntu-latest
+permissions:
+  contents: read
+  pull-requests: read
 
+jobs:
+  quality:
+    runs-on: ubuntu-latest
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -19,10 +22,22 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Install project
+      - name: Install test dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -e ".[dev]"
+          python -m pip install -e ".[test]"
+
+      - name: Verify required CLI tools
+        run: |
+          python -m ruff --version
+          python -m pytest --version
+          python -m mypy --version
+
+      - name: Validate workload manifest
+        run: python scripts/validate_workload_manifest.py --workload {{ task_modality }}
+
+      - name: Verify application import
+        run: python scripts/ci_quality.py --workload {{ task_modality }}
 
       - name: Run Ruff lint
         run: ruff check .
@@ -36,5 +51,143 @@ jobs:
       - name: Run mypy
         run: mypy src tests
 
+{% if enable_docker %}
       - name: Validate Docker Compose config
         run: docker compose config
+{% endif %}
+
+{% if enable_security_scans %}
+  security:
+    needs: quality
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install security dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[security]"
+
+      - name: Create security report directory
+        run: mkdir -p security-reports sbom
+
+      - name: Run Bandit
+        run: bandit -r src tests --format json --output security-reports/bandit-report.json
+
+      - name: Run pip-audit
+        run: pip-audit --format json --output security-reports/pip-audit-report.json
+
+      - name: Run Gitleaks
+        uses: gitleaks/gitleaks-action@v3
+        env:
+          GITHUB_TOKEN: ${{ '{{' }} secrets.GITHUB_TOKEN {{ '}}' }}
+          GITLEAKS_ENABLE_COMMENTS: "false"
+          GITLEAKS_ENABLE_UPLOAD_ARTIFACT: "true"
+
+      - name: Run Trivy filesystem scan
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          format: json
+          output: security-reports/trivy-fs-report.json
+          ignore-unfixed: true
+          exit-code: "1"
+
+{% if enable_docker %}
+      - name: Build image for vulnerability scan
+        run: docker build --tag generated-modelops-api:ci --file infra/docker/api.Dockerfile .
+
+      - name: Run Trivy image scan
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: generated-modelops-api:ci
+          format: json
+          output: security-reports/trivy-image-report.json
+          ignore-unfixed: true
+          exit-code: "1"
+{% endif %}
+
+      - name: Generate SBOM
+        uses: anchore/sbom-action@v0
+        with:
+          path: .
+          format: spdx-json
+          output-file: sbom/generated-project-sbom.spdx.json
+          artifact-name: generated-project-sbom
+
+      - name: Upload security reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: generated-security-reports-{{ task_modality }}
+          path: security-reports/
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Upload SBOM
+        uses: actions/upload-artifact@v4
+        with:
+          name: generated-sbom-{{ task_modality }}
+          path: sbom/
+          if-no-files-found: ignore
+          retention-days: 7
+{% endif %}
+
+{% if enable_docker %}
+  docker-build:
+    needs: quality
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Validate Dockerfile
+        run: test -f infra/docker/api.Dockerfile
+
+      - name: Build API image
+        run: docker build --tag generated-modelops-api:ci --file infra/docker/api.Dockerfile .
+
+      - name: Validate Docker Compose config
+        run: docker compose config
+{% endif %}
+
+  runtime-smoke:
+{% if enable_docker %}
+    needs: [quality, docker-build]
+{% else %}
+    needs: quality
+{% endif %}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install runtime dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[test]"
+
+      - name: Run workload runtime smoke
+        run: python scripts/ci_runtime_smoke.py --workload {{ task_modality }}
+
+      - name: Upload runtime logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: generated-runtime-logs-{{ task_modality }}
+          path: .runtime-server.log
+          if-no-files-found: ignore
+          retention-days: 3

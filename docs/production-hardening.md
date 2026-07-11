@@ -351,6 +351,8 @@ Current state:
   workloads.
 - CI runtime smoke tests generate, install, start, and serve predictions from
   both supported Template v2 projects in isolated Linux jobs.
+- Template v2 generated projects now render workload-aware quality, security,
+  Docker build, and runtime smoke jobs with short-lived artifacts.
 
 Production additions:
 

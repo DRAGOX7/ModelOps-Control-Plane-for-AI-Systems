@@ -32,10 +32,15 @@ unique package identity so editable-install metadata cannot leak between runs.
 Run either workload locally:
 
 ```powershell
-python scripts/validate-generated-runtime.py --workload tabular
-python scripts/validate-generated-runtime.py --workload image
+python scripts/validate_generated_runtime.py --workload tabular
+python scripts/validate_generated_runtime.py --workload image
 ```
 
 This is evidence that the two supported generated reference projects can start
 and serve real predictions in a clean Linux runner. It is not production
 deployment or capacity certification.
+
+Template v2 also renders a self-contained CI/CD workflow for each generated
+project. That workflow repeats the quality gates, adds workload-specific
+security and Docker checks, uploads short-lived evidence, and runs the same
+bounded runtime smoke path. See [generated-project-cicd.md](generated-project-cicd.md).

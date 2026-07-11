@@ -57,6 +57,8 @@ For a fast review, start here:
   generated contract wiring.
 - [Generated runtime CI](docs/generated-runtime-ci.md) - Linux CI smoke tests
   for both supported generated projects.
+- [Generated project CI/CD](docs/generated-project-cicd.md) - workload-aware
+  quality, security, build, and runtime workflows.
 - [Tabular adapter](docs/tabular-adapter.md) - current breast-cancer workload
   implementation of the adapter contract.
 - [ONNX image reference workload](docs/cv-reference-workload.md) - lightweight
@@ -191,7 +193,9 @@ validation details.
 
 GitHub Actions also starts both supported generated projects in isolated Linux
 runners and exercises their real serving paths. See
-[docs/generated-runtime-ci.md](docs/generated-runtime-ci.md).
+[docs/generated-runtime-ci.md](docs/generated-runtime-ci.md) and
+[docs/generated-project-cicd.md](docs/generated-project-cicd.md) for the
+runtime and workflow details.
 
 ## Production Hardening
 
@@ -754,7 +758,12 @@ Grafana provisions a dashboard titled `ModelOps Control Plane` with panels for:
 
 ## GitHub Actions CI
 
-The CI workflow runs three jobs:
+The concrete project CI workflow runs quality, Compose smoke, and security
+jobs. Template v2 generated projects receive a separate workload-aware CI/CD
+workflow with quality, security, Docker build, and runtime smoke jobs. See
+[docs/generated-project-cicd.md](docs/generated-project-cicd.md).
+
+The concrete workflow runs three jobs:
 
 1. `quality-gates`
    - Installs Python dependencies.

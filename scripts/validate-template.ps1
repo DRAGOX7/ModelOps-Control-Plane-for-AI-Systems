@@ -18,8 +18,23 @@ function Invoke-Step {
 
 function Invoke-GeneratedChecks {
     param(
-        [string]$ProjectPath
+        [string]$ProjectPath,
+        [ValidateSet("tabular", "image")][string]$Modality
     )
+
+    Invoke-Step "Validate generated CI workflow: $ProjectPath" {
+        Assert-GeneratedCIWorkflow $ProjectPath $Modality
+    }
+
+    Invoke-Step "Install generated project: $ProjectPath" {
+        Push-Location $ProjectPath
+        try {
+            & $python -m pip install --editable . --no-deps
+        }
+        finally {
+            Pop-Location
+        }
+    }
 
     Invoke-Step "Run ruff format: $ProjectPath" {
         Push-Location $ProjectPath
@@ -75,6 +90,16 @@ function Invoke-GeneratedChecks {
         Push-Location $ProjectPath
         try {
             docker compose config | Out-Null
+        }
+        finally {
+            Pop-Location
+        }
+    }
+
+    Invoke-Step "Run generated runtime smoke: $ProjectPath" {
+        Push-Location $ProjectPath
+        try {
+            & $python scripts\ci_runtime_smoke.py --workload $Modality
         }
         finally {
             Pop-Location
@@ -145,6 +170,66 @@ function Assert-FileDoesNotContain {
         if ($content -match [regex]::Escape($unexpected)) {
             throw "Generated file contains unsupported content '$unexpected': $Path"
         }
+    }
+}
+
+function Assert-GeneratedCIWorkflow {
+    param(
+        [string]$ProjectPath,
+        [ValidateSet("tabular", "image")][string]$Modality
+    )
+
+    $workflowPath = Join-Path $ProjectPath ".github\workflows\ci.yml"
+    Assert-PathExists $workflowPath
+    $workflow = Get-Content -LiteralPath $workflowPath -Raw
+    Assert-FileContains $workflowPath @(
+        "permissions:",
+        "contents: read",
+        "pull-requests: read",
+        "quality:",
+        "security:",
+        "docker-build:",
+        "runtime-smoke:",
+        "fetch-depth: 0",
+        "gitleaks/gitleaks-action@v3",
+        "GITHUB_TOKEN:",
+        "GITLEAKS_ENABLE_COMMENTS",
+        "GITLEAKS_ENABLE_UPLOAD_ARTIFACT",
+        "scripts/validate_workload_manifest.py",
+        "scripts/ci_quality.py",
+        "scripts/ci_runtime_smoke.py"
+    )
+    Assert-FileDoesNotContain $workflowPath @(
+        "with: args",
+        "GITLEAKS_LICENSE",
+        "ACTIONS_ALLOW_USE_UNSECURE_NODE_VERSION",
+        "continue-on-error"
+    )
+    Assert-PathExists (Join-Path $ProjectPath "scripts\validate_workload_manifest.py")
+    Assert-PathExists (Join-Path $ProjectPath "scripts\ci_quality.py")
+    Assert-PathExists (Join-Path $ProjectPath "scripts\ci_runtime_smoke.py")
+
+    if ($Modality -eq "tabular") {
+        Assert-FileContains (Join-Path $ProjectPath "scripts\ci_runtime_smoke.py") @(
+            "/predict/batch",
+            "/predict/batch/file"
+        )
+        Assert-FileDoesNotContain (Join-Path $ProjectPath "scripts\ci_runtime_smoke.py") @(
+            "/predict/image",
+            "red_dominant",
+            "blue_dominant"
+        )
+    }
+    else {
+        Assert-FileContains (Join-Path $ProjectPath "scripts\ci_runtime_smoke.py") @(
+            "/predict/image",
+            "red_dominant",
+            "blue_dominant"
+        )
+        Assert-FileDoesNotContain (Join-Path $ProjectPath "scripts\ci_runtime_smoke.py") @(
+            "/predict/batch",
+            "/predict/batch/file"
+        )
     }
 }
 
@@ -242,7 +327,7 @@ try {
         Assert-GeneratedWorkloadPruning $tabularOutput "sentiment_modelops" "tabular"
     }
 
-    Invoke-GeneratedChecks $tabularOutput
+    Invoke-GeneratedChecks $tabularOutput "tabular"
 
     Invoke-Step "Generate supported image ONNX project" {
         & $python -m copier copy $templatePath $imageOutput --defaults `
@@ -283,7 +368,7 @@ try {
         Assert-GeneratedWorkloadPruning $imageOutput "image_modelops" "image"
     }
 
-    Invoke-GeneratedChecks $imageOutput
+    Invoke-GeneratedChecks $imageOutput "image"
 
     Write-Host "Template validation passed: $output"
 }

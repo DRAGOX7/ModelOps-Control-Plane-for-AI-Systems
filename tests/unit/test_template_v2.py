@@ -7,6 +7,7 @@ import shutil
 import subprocess  # nosec B404
 import sys
 from pathlib import Path
+from typing import cast
 
 import pytest
 import tomllib
@@ -136,6 +137,9 @@ def test_template_v2_generates_supported_tabular_project(tmp_path: Path) -> None
         project_dir / "src" / "sentiment_modelops" / "tasks" / "image_classification"
     ).exists()
     dependencies = _project_dependencies(project_dir)
+    optional_dependencies = _project_optional_dependencies(project_dir)
+    assert {"httpx", "mypy", "pytest", "ruff"} <= set(optional_dependencies["test"])
+    assert {"bandit", "pip-audit"} <= set(optional_dependencies["security"])
     assert "pandas" in dependencies
     assert "scikit-learn" in dependencies
     assert "onnx" not in dependencies
@@ -183,6 +187,9 @@ def test_template_v2_generates_supported_image_onnx_project(tmp_path: Path) -> N
     assert (package_root / "tasks" / "image_classification" / "model_fixture.py").exists()
     assert not (package_root / "tasks" / "tabular_classification").exists()
     dependencies = _project_dependencies(project_dir)
+    optional_dependencies = _project_optional_dependencies(project_dir)
+    assert {"httpx", "mypy", "pytest", "ruff"} <= set(optional_dependencies["test"])
+    assert {"bandit", "pip-audit"} <= set(optional_dependencies["security"])
     assert "onnx" in dependencies
     assert "onnxruntime" in dependencies
     assert "pillow" in dependencies
@@ -249,7 +256,7 @@ def test_template_v2_generated_project_quality_gates(tmp_path: Path) -> None:
         for path in project_dir.rglob("*")
         if path.is_file()
         and path.suffix not in {".png", ".jpg", ".jpeg", ".gif"}
-        and ("{{" in path.read_text(encoding="utf-8") or "{%" in path.read_text(encoding="utf-8"))
+        and _has_unresolved_template_syntax(path)
     ]
     assert unresolved == []
 
@@ -291,7 +298,7 @@ def test_template_v2_generated_image_project_quality_gates(tmp_path: Path) -> No
         for path in project_dir.rglob("*")
         if path.is_file()
         and path.suffix not in {".png", ".jpg", ".jpeg", ".gif"}
-        and ("{{" in path.read_text(encoding="utf-8") or "{%" in path.read_text(encoding="utf-8"))
+        and _has_unresolved_template_syntax(path)
     ]
     assert unresolved == []
 
@@ -343,9 +350,116 @@ def test_generated_platform_packages_do_not_import_task_modules(tmp_path: Path) 
     assert violations == {}
 
 
+def test_template_v2_renders_tabular_cicd_workflow(tmp_path: Path) -> None:
+    project_dir = tmp_path / "tabular-cicd"
+    result = _copy_template(project_dir, **_supported_answers())
+    assert result.returncode == 0, result.stderr + result.stdout
+
+    workflow = (project_dir / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+    workflow_yaml = yaml.safe_load(workflow)
+    _assert_workflow_dependencies(workflow_yaml)
+    runtime_script = (project_dir / "scripts" / "ci_runtime_smoke.py").read_text(encoding="utf-8")
+    assert "quality:" in workflow
+    assert "security:" in workflow
+    assert "docker-build:" in workflow
+    assert "runtime-smoke:" in workflow
+    assert "uses: gitleaks/gitleaks-action@v3" in workflow
+    assert "fetch-depth: 0" in workflow
+    assert "GITHUB_TOKEN:" in workflow
+    assert "with: args" not in workflow
+    assert "GITLEAKS_LICENSE" not in workflow
+    assert "ACTIONS_ALLOW_USE_UNSECURE_NODE_VERSION" not in workflow
+    assert "continue-on-error" not in workflow
+    assert "python scripts/ci_runtime_smoke.py --workload tabular" in workflow
+    assert "predict/batch" in runtime_script
+    assert "predict/batch/file" in runtime_script
+    assert "onnx" not in workflow
+    assert "predict/image" not in workflow
+    assert "red_dominant" not in workflow
+    assert "blue_dominant" not in workflow
+
+
+def test_template_v2_renders_image_cicd_workflow(tmp_path: Path) -> None:
+    project_dir = tmp_path / "image-cicd"
+    result = _copy_template(project_dir, **_supported_image_answers())
+    assert result.returncode == 0, result.stderr + result.stdout
+
+    workflow = (project_dir / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+    workflow_yaml = yaml.safe_load(workflow)
+    _assert_workflow_dependencies(workflow_yaml)
+    runtime_script = (project_dir / "scripts" / "ci_runtime_smoke.py").read_text(encoding="utf-8")
+    assert "quality:" in workflow
+    assert "security:" in workflow
+    assert "docker-build:" in workflow
+    assert "runtime-smoke:" in workflow
+    assert "python scripts/ci_runtime_smoke.py --workload image" in workflow
+    assert "red_dominant" in runtime_script
+    assert "blue_dominant" in runtime_script
+    assert "predict/batch" not in workflow
+    assert "predict/batch/file" not in workflow
+
+
+def test_template_v2_renders_disabled_jobs_without_dangling_needs(tmp_path: Path) -> None:
+    project_dir = tmp_path / "disabled-capabilities"
+    result = _copy_template(
+        project_dir,
+        **{
+            **_supported_answers(),
+            "enable_security_scans": "false",
+            "enable_prometheus": "false",
+            "enable_grafana": "false",
+            "enable_backup_restore": "false",
+        },
+    )
+    assert result.returncode == 0, result.stderr + result.stdout
+
+    workflow = (project_dir / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+    _assert_workflow_dependencies(yaml.safe_load(workflow))
+    assert "security:" not in workflow
+    assert "docker-build:" in workflow
+    assert "runtime-smoke:" in workflow
+    assert "prometheus" not in workflow.lower()
+    assert "grafana" not in workflow.lower()
+    assert "backup" not in workflow.lower()
+
+
+def test_template_v2_omits_docker_jobs_when_docker_is_disabled(tmp_path: Path) -> None:
+    project_dir = tmp_path / "no-docker"
+    result = _copy_template(project_dir, **{**_supported_answers(), "enable_docker": "false"})
+    assert result.returncode == 0, result.stderr + result.stdout
+
+    workflow = (project_dir / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+    _assert_workflow_dependencies(yaml.safe_load(workflow))
+    assert "docker-build:" not in workflow
+    assert "docker build" not in workflow
+    assert "docker compose config" not in workflow
+    assert "trivy image" not in workflow
+
+
 def _project_dependencies(project_dir: Path) -> set[str]:
     pyproject = tomllib.loads((project_dir / "pyproject.toml").read_text(encoding="utf-8"))
     return set(pyproject["project"]["dependencies"])
+
+
+def _project_optional_dependencies(project_dir: Path) -> dict[str, list[str]]:
+    pyproject = tomllib.loads((project_dir / "pyproject.toml").read_text(encoding="utf-8"))
+    return cast(dict[str, list[str]], pyproject["project"]["optional-dependencies"])
+
+
+def _has_unresolved_template_syntax(path: Path) -> bool:
+    contents = path.read_text(encoding="utf-8").replace("${{", "")
+    return "{{" in contents or "{%" in contents
+
+
+def _assert_workflow_dependencies(workflow: dict[str, object]) -> None:
+    jobs = workflow["jobs"]
+    assert isinstance(jobs, dict)
+    for job_name, job in jobs.items():
+        assert isinstance(job, dict), job_name
+        needs = job.get("needs", [])
+        if isinstance(needs, str):
+            needs = [needs]
+        assert all(dependency in jobs for dependency in needs), job_name
 
 
 def _empty_source_files(package_root: Path) -> list[Path]:

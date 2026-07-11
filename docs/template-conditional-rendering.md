@@ -46,3 +46,8 @@ generated or supported.
 
 CI also runs both generated serving paths at runtime; see
 [generated-runtime-ci.md](generated-runtime-ci.md).
+
+The rendered CI workflow follows the same capability matrix. Security and
+Docker jobs are omitted when disabled, and unsupported batch or image commands
+are absent from generated runtime scripts. See
+[generated-project-cicd.md](generated-project-cicd.md).

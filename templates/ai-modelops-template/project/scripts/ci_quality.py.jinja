@@ -1,0 +1,25 @@
+from __future__ import annotations
+
+import argparse
+import importlib
+import sys
+
+from validate_workload_manifest import validate
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Run generated-project CI quality checks.")
+    parser.add_argument("--workload", required=True, choices=("tabular", "image"))
+    args = parser.parse_args()
+    try:
+        validate(args.workload)
+        importlib.import_module("{{ package_name }}.serving.app")
+    except (ImportError, OSError, ValueError) as exc:
+        print(f"generated quality: FAIL - {exc}", file=sys.stderr)
+        return 1
+    print(f"generated quality: PASS ({args.workload})")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

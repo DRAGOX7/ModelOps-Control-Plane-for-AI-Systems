@@ -153,6 +153,11 @@ enable_security_scans:
     file batch is currently supported only for tabular workloads.
     {% endif %}
 
+enable_docker:
+  type: bool
+  help: Include Docker build and Compose validation jobs.
+  default: true
+
 target_column:
   type: str
   help: Training target column.

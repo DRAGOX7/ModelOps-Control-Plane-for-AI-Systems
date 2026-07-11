@@ -1,0 +1,50 @@
+from __future__ import annotations
+
+import argparse
+import sys
+from pathlib import Path
+
+
+EXPECTED = {
+    "tabular": (
+        "name: tabular_classification",
+        "modality: tabular",
+        "framework: sklearn",
+        "single_prediction: true",
+    ),
+    "image": (
+        "name: image_classification",
+        "modality: image",
+        "framework: onnx",
+        "single_prediction: true",
+    ),
+}
+
+
+def validate(workload: str, manifest_path: Path = Path("configs/workload.yaml")) -> None:
+    expected = EXPECTED.get(workload)
+    if expected is None:
+        raise ValueError(f"Unsupported workload: {workload}.")
+    if not manifest_path.is_file():
+        raise FileNotFoundError(f"Missing workload manifest: {manifest_path}")
+    contents = manifest_path.read_text(encoding="utf-8")
+    missing = [entry for entry in expected if entry not in contents]
+    if missing:
+        raise ValueError(f"Manifest is missing: {', '.join(missing)}")
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Validate the generated workload manifest.")
+    parser.add_argument("--workload", required=True, choices=sorted(EXPECTED))
+    args = parser.parse_args()
+    try:
+        validate(args.workload)
+    except (OSError, ValueError) as exc:
+        print(f"workload manifest: FAIL - {exc}", file=sys.stderr)
+        return 1
+    print(f"workload manifest: PASS ({args.workload})")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

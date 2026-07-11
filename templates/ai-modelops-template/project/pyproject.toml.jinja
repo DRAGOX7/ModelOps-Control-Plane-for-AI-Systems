@@ -25,11 +25,17 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = [
+test = [
     "httpx",
     "mypy",
     "pytest",
     "ruff",
+]
+dev = [
+]
+security = [
+    "bandit",
+    "pip-audit",
 ]
 {% if task_modality == "image" %}
 cv = [

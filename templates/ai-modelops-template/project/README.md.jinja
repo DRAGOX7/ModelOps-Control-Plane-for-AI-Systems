@@ -13,6 +13,7 @@ ModelOps template.
 - Prometheus metrics
 - Grafana dashboard provisioning
 - GitHub Actions quality gates and Compose smoke test
+- Workload-aware GitHub Actions quality, security, Docker, and runtime smoke workflow
 - Explicit workload manifest at `configs/workload.yaml`
 - Selected model adapter, serving contract, and monitoring contract wiring
 
@@ -86,6 +87,11 @@ pytest
 mypy src tests
 docker compose config
 ```
+
+The generated `.github/workflows/ci.yml` renders checks for the selected
+workload. It validates the manifest, Python quality gates, security scans,
+the API image, and real prediction requests with bounded startup waits. It does
+not deploy or push images.
 
 ## Model Contract
 

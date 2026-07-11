@@ -149,6 +149,10 @@ includes single, JSON batch, and CSV batch requests. Image validation uses the
 deterministic local ONNX fixture with red and blue PNG uploads. See
 [generated-runtime-ci.md](generated-runtime-ci.md).
 
+Generated projects also receive their own workload-aware quality, security,
+Docker build, and runtime smoke workflow. See
+[generated-project-cicd.md](generated-project-cicd.md).
+
 ## What Still Requires Customization
 
 - Real feature schema and training data loading

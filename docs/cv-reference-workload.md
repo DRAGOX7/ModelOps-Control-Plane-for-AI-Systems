@@ -97,3 +97,8 @@ dataset-shift analysis.
 - No CUDA path is implemented.
 - No production DenseNet, YOLO, or transformer CV model is claimed.
 - The existing tabular breast-cancer API and OpenAPI surface remain unchanged.
+
+The generated image project receives a workload-aware CI workflow that builds
+its API image, runs baseline security checks, and verifies the fixture with
+red/blue, corrupt-image, and MIME rejection requests. This remains a CPU
+reference workload, not deployment automation.
