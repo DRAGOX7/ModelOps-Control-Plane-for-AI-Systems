@@ -150,14 +150,23 @@ enable_security_scans:
       and not enable_file_batch
       and enable_drift_monitoring
       and image_model_profile in ["fixture", "densenet121"]
+    ) or (
+      task_modality == "text"
+      and task_type == "classification"
+      and model_framework == "onnx"
+      and serving_mode == "synchronous"
+      and hardware_target == "cpu"
+      and enable_json_batch
+      and not enable_file_batch
+      and enable_drift_monitoring
     )) %}
-    Only tabular classification with sklearn/synchronous/cpu or image classification with onnx/synchronous/cpu is fully supported in Template v2.
+    Only tabular classification with sklearn/synchronous/cpu, image classification with onnx/synchronous/cpu, or text classification with onnx/synchronous/cpu is fully supported in Template v2.
     {% elif hardware_target == "cuda" and model_framework not in ["pytorch", "tensorflow", "onnx"] %}
     CUDA requires pytorch, tensorflow, or onnx.
     {% elif serving_mode == "streaming" and task_modality != "llm" %}
     streaming is reserved for future LLM workloads.
-    {% elif enable_drift_monitoring and task_modality not in ["tabular", "image"] %}
-    drift monitoring is currently supported only for tabular and image classification workloads.
+    {% elif enable_drift_monitoring and task_modality not in ["tabular", "image", "text"] %}
+    drift monitoring is currently supported only for tabular, image, and text classification workloads.
     {% elif enable_file_batch and task_modality != "tabular" %}
     file batch is currently supported only for tabular workloads.
     {% endif %}

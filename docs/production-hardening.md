@@ -7,6 +7,11 @@ production-ready. It does not currently implement cloud deployment,
 Kubernetes, production identity management, autoscaling, TLS termination,
 centralized secret management, or production alerting.
 
+The text reference workload is intentionally a deterministic fixture. Future
+NLP hardening should add representative language evaluation, tokenizer/model
+version pinning, privacy review, multilingual coverage, and semantic-quality
+monitoring before treating text predictions as production evidence.
+
 ## Current System Status
 
 Implemented today:

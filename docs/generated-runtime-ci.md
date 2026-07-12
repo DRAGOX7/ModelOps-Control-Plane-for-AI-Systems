@@ -1,10 +1,16 @@
 # Generated Project Runtime CI
 
-GitHub Actions validates both supported Template v2 projects in fresh Linux
+GitHub Actions validates all supported Template v2 projects in fresh Linux
 runners through the `generated-project-runtime` matrix job. Each matrix entry
 generates a unique local Copier project, installs it into the runner, imports
 the FastAPI app, starts Uvicorn on an isolated port, and removes temporary
 output after completion.
+
+## Text Validation
+
+The text/ONNX/synchronous/CPU starter runs offline positive and negative single
+predictions, an ordered JSON batch, and an empty-input rejection check. It does
+not expose file batch and uses port `8123` in the parent repository matrix.
 
 ## Tabular Validation
 

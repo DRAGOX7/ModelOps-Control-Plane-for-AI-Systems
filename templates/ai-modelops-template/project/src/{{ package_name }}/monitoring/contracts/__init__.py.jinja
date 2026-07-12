@@ -1,6 +1,8 @@
 from {{ package_name }}.monitoring.contracts.base import MonitoringContract
 {% if task_modality == "image" %}
 from {{ package_name }}.monitoring.contracts.image import ImageClassificationMonitoringContract
+{% elif task_modality == "text" %}
+from {{ package_name }}.monitoring.contracts.text import TextClassificationMonitoringContract
 {% else %}
 from {{ package_name }}.monitoring.contracts.tabular import TabularClassificationMonitoringContract
 {% endif %}
@@ -9,6 +11,8 @@ __all__ = [
     "MonitoringContract",
 {% if task_modality == "image" %}
     "ImageClassificationMonitoringContract",
+{% elif task_modality == "text" %}
+    "TextClassificationMonitoringContract",
 {% else %}
     "TabularClassificationMonitoringContract",
 {% endif %}

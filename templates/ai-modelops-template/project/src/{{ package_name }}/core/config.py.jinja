@@ -32,6 +32,10 @@ class Settings(BaseSettings):
     image_labels_path: str = "artifacts/models/imagenet_classes.json"
     image_metadata_path: str = "artifacts/models/densenet121.metadata.json"
     image_input_size: int = 224
+    text_model_path: str = "models/reference-text-classifier.onnx"
+    text_max_length: int = 32
+    text_max_characters: int = 5000
+    text_max_batch_size: int = 100
 
     model_config = SettingsConfigDict(
         env_file=".env",

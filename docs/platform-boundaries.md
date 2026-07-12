@@ -6,6 +6,10 @@ RandomForest classifier. This document separates reusable platform code from the
 application wiring and task-specific tabular code so future adapters can be added
 without turning the current app into a generic rewrite.
 
+The reference workload set now includes tabular breast-cancer, image
+classification, and text classification. The text workload remains a
+deterministic ONNX architecture fixture, not a production NLP model.
+
 ## Layers
 
 ### Reusable Platform
@@ -151,3 +155,8 @@ serving, CPU runtime, and image classification with ONNX, synchronous serving,
 CPU runtime. Each generated project contains only the selected workload's task
 implementation and dependencies. See [template-v2.md](template-v2.md) and
 [template-conditional-rendering.md](template-conditional-rendering.md).
+# Platform Boundaries
+
+The current reference workload set includes tabular breast-cancer, image
+classification, and text classification. The text workload remains a
+deterministic ONNX architecture fixture, not a production NLP model.

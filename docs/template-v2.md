@@ -19,6 +19,16 @@ The complete generated implementations currently support:
 
 and:
 
+| `task_modality` | `text` |
+| `task_type` | `classification` |
+| `model_framework` | `onnx` |
+| `serving_mode` | `synchronous` |
+| `hardware_target` | `cpu` |
+
+The text profile is an offline deterministic fixture with single and JSON batch
+serving. File batch and image/tabular modules are pruned from generated text
+projects.
+
 | Setting | Supported value |
 | --- | --- |
 | `task_modality` | `image` |

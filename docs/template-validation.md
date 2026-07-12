@@ -12,6 +12,9 @@ Validation date: 2026-07-06
   committed.
 - Template version: v2 workload-selection scaffold
 
+The validation matrix now includes the deterministic text ONNX profile in
+addition to the tabular and image profiles.
+
 ## Variables Used
 
 | Variable | Value |

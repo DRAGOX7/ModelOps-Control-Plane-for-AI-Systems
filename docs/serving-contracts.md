@@ -8,9 +8,11 @@ The current breast-cancer workload now has two separate task-level pieces:
 - `TabularBreastCancerServingContract`: owns public request conversion, JSON batch conversion, CSV upload conversion, response serialization, batch report serialization, and declared serving capabilities.
 
 The deployed product API still uses the tabular breast-cancer serving contract.
-The repository also includes a lightweight image-classification serving contract
+The repository also includes lightweight image-classification and
+text-classification serving contracts
 for the Template v2 ONNX reference workload. This does not add production CV,
-NLP, LLM, or multi-modal serving to the current API.
+NLP, LLM, or multi-modal serving to the current API. The text contract supports
+single and JSON batch requests but intentionally no file batch.
 
 ## Why This Layer Exists
 

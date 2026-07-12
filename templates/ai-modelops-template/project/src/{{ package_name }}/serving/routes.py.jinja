@@ -10,6 +10,9 @@ from {{ package_name }}.core.config import get_settings
 {% if task_modality == "image" %}
 from {{ package_name }}.serving.prediction import predict_image
 from {{ package_name }}.serving.schemas import ImagePredictionResponse
+{% elif task_modality == "text" %}
+from {{ package_name }}.serving.prediction import predict_text, predict_text_batch
+from {{ package_name }}.serving.schemas import TextBatchPredictionRequest, TextBatchPredictionResponse, TextPredictionRequest, TextPredictionResponse
 {% else %}
 from typing import Annotated
 
@@ -73,6 +76,15 @@ async def predict_image_upload(
         content_type=file.content_type or "",
         filename=file.filename,
     )
+{% elif task_modality == "text" %}
+@router.post("/v1/predictions/text", response_model=TextPredictionResponse)
+def predict_text_route(request: TextPredictionRequest) -> TextPredictionResponse:
+    return predict_text(request)
+
+
+@router.post("/v1/predictions/text/batch", response_model=TextBatchPredictionResponse)
+def predict_text_batch_route(request: TextBatchPredictionRequest) -> TextBatchPredictionResponse:
+    return predict_text_batch(request)
 {% else %}
 @router.post("/predict", response_model=PredictionResponse)
 def predict(request: PredictionRequest) -> PredictionResponse:

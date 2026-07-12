@@ -12,6 +12,14 @@ from {{ package_name }}.monitoring.contracts.image import (
 )
 from {{ package_name }}.serving.contracts.image import ImageClassificationServingContract
 from {{ package_name }}.tasks.image_classification.model_fixture import generate_fixture_model
+{% elif task_modality == "text" %}
+from pathlib import Path
+
+from {{ package_name }}.adapters.text import TextClassificationAdapter
+from {{ package_name }}.core.config import get_settings
+from {{ package_name }}.monitoring.contracts.text import TextClassificationMonitoringContract
+from {{ package_name }}.serving.contracts.text import TextClassificationServingContract
+from {{ package_name }}.tasks.text_classification.model_fixture import generate_fixture_model
 {% else %}
 from {{ package_name }}.adapters.tabular import TabularClassificationAdapter
 from {{ package_name }}.monitoring.contracts.tabular import (
@@ -27,6 +35,10 @@ class WorkloadComponents:
     adapter: ImageClassificationAdapter
     serving_contract: ImageClassificationServingContract
     monitoring_contract: ImageClassificationMonitoringContract
+{% elif task_modality == "text" %}
+    adapter: TextClassificationAdapter
+    serving_contract: TextClassificationServingContract
+    monitoring_contract: TextClassificationMonitoringContract
 {% else %}
     adapter: TabularClassificationAdapter
     serving_contract: TabularClassificationServingContract
@@ -56,6 +68,16 @@ def get_workload_components() -> WorkloadComponents:
         adapter=adapter,
         serving_contract=ImageClassificationServingContract(),
         monitoring_contract=ImageClassificationMonitoringContract(),
+    )
+{% elif task_modality == "text" %}
+    settings = get_settings()
+    model_path = Path(settings.text_model_path)
+    if not model_path.exists():
+        generate_fixture_model(model_path)
+    return WorkloadComponents(
+        adapter=TextClassificationAdapter(model_path=model_path),
+        serving_contract=TextClassificationServingContract(),
+        monitoring_contract=TextClassificationMonitoringContract(),
     )
 {% else %}
     return WorkloadComponents(

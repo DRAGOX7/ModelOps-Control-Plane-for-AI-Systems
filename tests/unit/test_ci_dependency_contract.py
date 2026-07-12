@@ -36,6 +36,7 @@ def test_generated_project_runtime_ci_uses_an_isolated_workload_matrix() -> None
     assert job["strategy"]["matrix"]["include"] == [
         {"workload": "tabular", "port": 8121},
         {"workload": "image", "port": 8122},
+        {"workload": "text", "port": 8123},
     ]
     assert 'pip install -e ".[test,dev]"' in run_commands
     assert "python -m copier --version" in run_commands

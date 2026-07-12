@@ -8,6 +8,33 @@ __all__ = [
     "ImagePredictionRequest",
     "ImagePredictionResponse",
 ]
+{% elif task_modality == "text" %}
+from pydantic import BaseModel, Field
+
+
+class TextPredictionRequest(BaseModel):
+    text: str = Field(min_length=1)
+
+
+class TextBatchPredictionRequest(BaseModel):
+    records: list[TextPredictionRequest] = Field(min_length=1)
+
+
+class TextPredictionResponse(BaseModel):
+    request_id: str
+    prediction: int
+    prediction_label: str
+    probabilities: dict[str, float]
+    model_name: str
+    model_alias: str
+    input_length: int
+    token_count: int
+    truncated: bool
+
+
+class TextBatchPredictionResponse(BaseModel):
+    predictions: list[TextPredictionResponse]
+    row_count: int
 {% else %}
 from {{ package_name }}.serving.contracts.tabular import (
     BatchPredictionRequest,

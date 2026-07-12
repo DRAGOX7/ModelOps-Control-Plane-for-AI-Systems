@@ -66,6 +66,8 @@ jobs:
             port: 8121
           - workload: image
             port: 8122
+          - workload: text
+            port: 8123
 
     steps:
       - name: Check out repository

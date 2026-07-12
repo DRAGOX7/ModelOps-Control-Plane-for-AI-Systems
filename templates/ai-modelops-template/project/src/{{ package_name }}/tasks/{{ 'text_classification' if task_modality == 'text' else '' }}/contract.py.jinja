@@ -1,0 +1,25 @@
+from __future__ import annotations
+
+"""Task vocabulary constants; PAD/UNK are not credentials."""
+
+from dataclasses import dataclass
+
+TEXT_ADAPTER_NAME = "text_classification"
+TEXT_LABELS = ("negative", "positive")
+PAD_TOKEN = "padding"  # nosec B105
+UNK_TOKEN = "unknown"  # nosec B105
+TOKENIZER_VERSION = "whitespace-v1"
+MAX_LENGTH = 32
+VOCAB = {PAD_TOKEN: 0, UNK_TOKEN: 1, "i": 2, "love": 3, "great": 4, "good": 5, "excellent": 6, "like": 7, "hate": 8, "bad": 9, "terrible": 10, "awful": 11}
+
+
+@dataclass(frozen=True)
+class TextInput:
+    text: str
+    input_ids: tuple[int, ...]
+    attention_mask: tuple[int, ...]
+    token_count: int
+    character_count: int
+    truncated: bool
+    unknown_token_count: int
+    tokenizer_version: str

@@ -87,6 +87,28 @@ def _supported_real_image_answers() -> dict[str, str]:
     }
 
 
+def _supported_text_answers() -> dict[str, str]:
+    return {
+        "project_name": "Text ModelOps Validation",
+        "project_slug": "text-modelops-validation",
+        "package_name": "text_modelops",
+        "app_name": "text-modelops-api",
+        "model_name": "text-classifier",
+        "model_alias": "champion",
+        "task_modality": "text",
+        "task_type": "classification",
+        "model_framework": "onnx",
+        "serving_mode": "synchronous",
+        "hardware_target": "cpu",
+        "target_column": "label",
+        "positive_class_label": "positive",
+        "negative_class_label": "negative",
+        "enable_json_batch": "true",
+        "enable_file_batch": "false",
+        "enable_drift_monitoring": "true",
+    }
+
+
 def test_template_v2_generates_supported_tabular_project(tmp_path: Path) -> None:
     project_dir = tmp_path / "generated"
 
@@ -211,6 +233,47 @@ def test_template_v2_generates_supported_image_onnx_project(tmp_path: Path) -> N
     assert _empty_source_files(package_root) == []
 
 
+def test_template_v2_generates_supported_text_onnx_project(tmp_path: Path) -> None:
+    project_dir = tmp_path / "generated-text"
+
+    result = _copy_template(project_dir, **_supported_text_answers())
+
+    assert result.returncode == 0, result.stderr + result.stdout
+    workload = yaml.safe_load((project_dir / "configs" / "workload.yaml").read_text())
+    assert workload["workload"] == {
+        "name": "text_classification",
+        "modality": "text",
+        "task_type": "classification",
+    }
+    assert workload["contracts"] == {
+        "model_adapter": "text_classification",
+        "serving_contract": "text_classification",
+        "monitoring_contract": "text_classification",
+    }
+    assert workload["capabilities"]["single_prediction"] is True
+    assert workload["capabilities"]["json_batch"] is True
+    assert workload["capabilities"]["file_batch"] is False
+    package_root = project_dir / "src" / "text_modelops"
+    assert (package_root / "adapters" / "text.py").exists()
+    assert (package_root / "tasks" / "text_classification" / "tokenizer.py").exists()
+    assert not (package_root / "adapters" / "tabular.py").exists()
+    assert not (package_root / "adapters" / "image.py").exists()
+    dependencies = _project_dependencies(project_dir)
+    assert "numpy" in dependencies
+    assert "onnxruntime" in dependencies
+    assert "onnx" not in dependencies
+    assert "pandas" not in dependencies
+    assert "scikit-learn" not in dependencies
+    assert "pillow" not in dependencies
+    assert "python-multipart" not in dependencies
+    assert "onnx" in _project_optional_dependencies(project_dir)["test"]
+    routes = (package_root / "serving" / "routes.py").read_text()
+    assert '"/v1/predictions/text"' in routes
+    assert '"/v1/predictions/text/batch"' in routes
+    assert '"/predict/batch/file"' not in routes
+    assert _empty_source_files(package_root) == []
+
+
 def test_template_v2_renders_real_image_profile_without_changing_ci_default(
     tmp_path: Path,
 ) -> None:
@@ -248,8 +311,9 @@ def test_template_v2_rejects_invalid_package_name(tmp_path: Path) -> None:
     [
         (
             {"task_modality": "image", "task_type": "classification"},
-            "Only tabular classification with sklearn/synchronous/cpu "
-            "or image classification with onnx/synchronous/cpu",
+            "Only tabular classification with sklearn/synchronous/cpu, image "
+            "classification with onnx/synchronous/cpu, or text classification "
+            "with onnx/synchronous/cpu",
         ),
         (
             {"task_type": "object_detection", "model_framework": "sklearn"},

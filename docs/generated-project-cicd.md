@@ -2,8 +2,8 @@
 
 Template v2 generated projects now include workload-aware CI workflows that
 validate code quality, security, container builds, and real runtime predictions.
-This applies to the two supported generated workloads only: tabular sklearn
-classification and image ONNX classification.
+This applies to the supported generated workloads: tabular sklearn
+classification, image ONNX classification, and text ONNX classification.
 
 ## Job Structure
 

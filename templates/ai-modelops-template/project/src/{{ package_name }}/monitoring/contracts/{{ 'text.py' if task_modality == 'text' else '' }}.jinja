@@ -1,0 +1,27 @@
+from __future__ import annotations
+
+from collections import Counter
+from typing import Any, cast
+
+from {{ package_name }}.monitoring.contracts.base import MonitoringContract
+
+
+class TextClassificationMonitoringContract(MonitoringContract):
+    @property
+    def monitoring_name(self) -> str:
+        return "text_classification"
+
+    def create_observation(self, *, features: Any, prediction_result: Any) -> dict[str, Any]:
+        return {"prediction_label": prediction_result.prediction_label, "confidence": max(prediction_result.probability_class_0 or 0.0, prediction_result.probability_class_1 or 0.0), "character_count": features.character_count, "token_count": features.token_count, "truncated": features.truncated, "unknown_token_count": features.unknown_token_count}
+
+    def validate_observation(self, observation: Any) -> dict[str, Any]:
+        return cast(dict[str, Any], observation)
+
+    def summarize_predictions(self, records: list[dict[str, Any]]) -> dict[str, Any]:
+        return {"total_predictions": len(records), "prediction_distribution": dict(Counter(str(r["prediction_label"]) for r in records))}
+
+    def build_drift_report(self, records: list[dict[str, Any]]) -> dict[str, Any]:
+        return {"method": "text_input_statistics", "record_count": len(records), "drift_detected": False}
+
+    def monitoring_metadata(self) -> dict[str, Any]:
+        return {"monitoring_name": self.monitoring_name, "drift_method": "text_input_statistics"}

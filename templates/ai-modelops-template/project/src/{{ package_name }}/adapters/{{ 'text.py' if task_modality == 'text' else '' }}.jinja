@@ -1,0 +1,59 @@
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+import onnxruntime as ort
+
+from {{ package_name }}.adapters.base import ModelAdapter, PredictionResult
+from {{ package_name }}.tasks.text_classification.contract import TEXT_ADAPTER_NAME, TEXT_LABELS, TextInput
+from {{ package_name }}.tasks.text_classification.tokenizer import tokenize
+
+
+class TextClassificationAdapter(ModelAdapter):
+    def __init__(self, model_path: Path) -> None:
+        self.model_path = model_path
+        self._session: ort.InferenceSession | None = None
+
+    @property
+    def adapter_name(self) -> str:
+        return TEXT_ADAPTER_NAME
+
+    def load_model(self) -> ort.InferenceSession:
+        if self._session is None:
+            self._session = ort.InferenceSession(str(self.model_path), providers=["CPUExecutionProvider"])
+        return self._session
+
+    def validate_input(self, records: list[dict[str, Any]]) -> list[TextInput]:
+        if not records:
+            raise ValueError("At least one text input is required.")
+        result: list[TextInput] = []
+        for record in records:
+            text = record.get("text")
+            if not isinstance(text, str) or not text.strip():
+                raise ValueError("Text input must not be empty or whitespace-only.")
+            result.append(tokenize(text))
+        return result
+
+    def preprocess(self, records: list[TextInput]) -> dict[str, np.ndarray[Any, Any]]:
+        return {"input_ids": np.asarray([r.input_ids for r in records], dtype=np.int64), "attention_mask": np.asarray([r.attention_mask for r in records], dtype=np.int64)}
+
+    def predict(self, features: dict[str, np.ndarray[Any, Any]]) -> np.ndarray[Any, Any]:
+        return np.asarray(self.load_model().run(None, features)[0])
+
+    def postprocess(self, predictions: np.ndarray[Any, Any]) -> list[PredictionResult]:
+        results: list[PredictionResult] = []
+        for logits in np.asarray(predictions, dtype=np.float32):
+            shifted = logits - np.max(logits)
+            probabilities = np.exp(shifted) / np.sum(np.exp(shifted))
+            index = int(np.argmax(probabilities))
+            results.append(PredictionResult(index, TEXT_LABELS[index], float(probabilities[0]), float(probabilities[1])))
+        return results
+
+    def readiness_details(self) -> dict[str, object]:
+        try:
+            self.load_model()
+        except Exception as exc:
+            return {"adapter_name": self.adapter_name, "model_loaded": False, "reason": str(exc)}
+        return {"adapter_name": self.adapter_name, "model_loaded": True, "model_path": str(self.model_path), "labels": list(TEXT_LABELS)}

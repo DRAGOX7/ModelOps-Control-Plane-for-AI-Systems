@@ -22,6 +22,13 @@ GitHub Actions CI validation.
 The project is intentionally local-first. It uses demo credentials and local Docker
 services so the complete workflow can be inspected and run without cloud accounts.
 
+## Reference Workloads
+
+The platform now includes runnable tabular, image-classification, and
+text-classification reference workloads. The text classifier is a small
+deterministic ONNX fixture used to validate architecture and CI, not a
+production NLP model. See [the text-classification reference workload](docs/nlp-text-classification-reference.md).
+
 ## Problem Solved
 
 Most ML demos stop at a notebook or a single prediction endpoint. This project shows

@@ -1,6 +1,8 @@
 from {{ package_name }}.serving.contracts.base import BatchSerialization, ServingContract
 {% if task_modality == "image" %}
 from {{ package_name }}.serving.contracts.image import ImageClassificationServingContract
+{% elif task_modality == "text" %}
+from {{ package_name }}.serving.contracts.text import TextClassificationServingContract
 {% else %}
 from {{ package_name }}.serving.contracts.tabular import TabularClassificationServingContract
 {% endif %}
@@ -10,6 +12,8 @@ __all__ = [
     "ServingContract",
 {% if task_modality == "image" %}
     "ImageClassificationServingContract",
+{% elif task_modality == "text" %}
+    "TextClassificationServingContract",
 {% else %}
     "TabularClassificationServingContract",
 {% endif %}

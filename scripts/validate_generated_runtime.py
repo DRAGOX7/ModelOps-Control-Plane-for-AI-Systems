@@ -19,7 +19,7 @@ from uuid import uuid4
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 TEMPLATE_ROOT = REPO_ROOT / "templates" / "ai-modelops-template"
-SUPPORTED_WORKLOADS = frozenset({"tabular", "image"})
+SUPPORTED_WORKLOADS = frozenset({"tabular", "image", "text"})
 SERVER_SHUTDOWN_TIMEOUT_SECONDS = 15
 
 
@@ -65,6 +65,26 @@ def workload_answers(workload: str) -> dict[str, str]:
             "enable_file_batch": "false",
             "enable_drift_monitoring": "true",
         }
+    if workload == "text":
+        return {
+            "project_name": "Generated Text Runtime Validation",
+            "project_slug": "generated-text-runtime-validation",
+            "package_name": "generated_text_runtime",
+            "app_name": "generated-text-runtime-api",
+            "model_name": "generated-text-classifier",
+            "model_alias": "champion",
+            "task_modality": "text",
+            "task_type": "classification",
+            "model_framework": "onnx",
+            "serving_mode": "synchronous",
+            "hardware_target": "cpu",
+            "target_column": "label",
+            "positive_class_label": "positive",
+            "negative_class_label": "negative",
+            "enable_json_batch": "true",
+            "enable_file_batch": "false",
+            "enable_drift_monitoring": "true",
+        }
     supported = ", ".join(sorted(SUPPORTED_WORKLOADS))
     raise ValueError(f"Unsupported workload: {workload}. Expected one of: {supported}.")
 
@@ -91,6 +111,17 @@ def validate_manifest(project_dir: Path, workload: str) -> None:
             "hardware_target: cpu",
             "single_prediction: true",
             "json_batch: false",
+            "file_batch: false",
+        ),
+        "text": (
+            "name: text_classification",
+            "modality: text",
+            "task_type: classification",
+            "framework: onnx",
+            "serving_mode: synchronous",
+            "hardware_target: cpu",
+            "single_prediction: true",
+            "json_batch: true",
             "file_batch: false",
         ),
     }[workload]
@@ -388,6 +419,43 @@ def run_image_checks(base_url: str) -> None:
         raise RuntimeValidationError("Unsupported image MIME input did not fail safely.")
 
 
+def run_text_checks(base_url: str) -> None:
+    for text, expected in (
+        ("I love this product", "positive"),
+        ("I hate this product", "negative"),
+    ):
+        status, response = request(
+            "POST",
+            f"{base_url}/v1/predictions/text",
+            body=json.dumps({"text": text}).encode(),
+            headers={"Content-Type": "application/json"},
+        )
+        if status != 200 or parse_json_response(response).get("prediction_label") != expected:
+            raise RuntimeValidationError(f"Text prediction did not produce {expected}.")
+    status, response = request(
+        "POST",
+        f"{base_url}/v1/predictions/text/batch",
+        body=json.dumps(
+            {"records": [{"text": "I love this product"}, {"text": "I hate this product"}]}
+        ).encode(),
+        headers={"Content-Type": "application/json"},
+    )
+    labels = [
+        item.get("prediction_label")
+        for item in parse_json_response(response).get("predictions", [])
+    ]
+    if status != 200 or labels != ["positive", "negative"]:
+        raise RuntimeValidationError("Text JSON batch response was invalid.")
+    invalid_status, _ = request(
+        "POST",
+        f"{base_url}/v1/predictions/text",
+        body=json.dumps({"text": "   "}).encode(),
+        headers={"Content-Type": "application/json"},
+    )
+    if invalid_status < 400:
+        raise RuntimeValidationError("Empty text input did not fail safely.")
+
+
 def run_runtime_validation(
     workload: str,
     *,
@@ -426,8 +494,10 @@ def run_runtime_validation(
         stage = "run workload requests"
         if workload == "tabular":
             run_tabular_checks(base_url)
-        else:
+        elif workload == "image":
             run_image_checks(base_url)
+        else:
+            run_text_checks(base_url)
     except Exception as exc:
         logs = stop_server(process)
         process = None

@@ -21,7 +21,7 @@ flowchart LR
     adapters --> serving
     contracts --> serving
     monitoring_contract --> serving
-    task_contract["Tabular breast-cancer task contract\nfeatures and labels"] --> serving
+    task_contract["Selected task contract\ntabular, image, or text reference"] --> serving
     serving --> model_loader["Champion model loader"]
     model_loader --> mlflow_registry["MLflow registry\nbaseline-classifier aliases"]
     mlflow_registry --> postgres["PostgreSQL\nMLflow backend store"]
@@ -37,7 +37,7 @@ flowchart LR
     data --> drift["Statistical drift report\nPSI, KS, mean diff"]
 
     serving --> predictions["Prediction responses"]
-    serving --> batch["JSON and CSV batch inference"]
+    serving --> batch["JSON batch and workload-specific file inference"]
     serving --> prediction_logs["Prediction logs"]
     prediction_logs --> summary["Prediction summary"]
     prediction_logs --> drift

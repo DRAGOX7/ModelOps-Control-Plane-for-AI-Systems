@@ -19,7 +19,7 @@ function Invoke-Step {
 function Invoke-GeneratedChecks {
     param(
         [string]$ProjectPath,
-        [ValidateSet("tabular", "image")][string]$Modality
+        [ValidateSet("tabular", "image", "text")][string]$Modality
     )
 
     Invoke-Step "Validate generated CI workflow: $ProjectPath" {
@@ -176,7 +176,7 @@ function Assert-FileDoesNotContain {
 function Assert-GeneratedCIWorkflow {
     param(
         [string]$ProjectPath,
-        [ValidateSet("tabular", "image")][string]$Modality
+        [ValidateSet("tabular", "image", "text")][string]$Modality
     )
 
     $workflowPath = Join-Path $ProjectPath ".github\workflows\ci.yml"
@@ -220,7 +220,7 @@ function Assert-GeneratedCIWorkflow {
             "blue_dominant"
         )
     }
-    else {
+    elseif ($Modality -eq "image") {
         Assert-FileContains (Join-Path $ProjectPath "scripts\ci_runtime_smoke.py") @(
             "/predict/image",
             "red_dominant",
@@ -231,13 +231,24 @@ function Assert-GeneratedCIWorkflow {
             "/predict/batch/file"
         )
     }
+    else {
+        Assert-FileContains (Join-Path $ProjectPath "scripts\ci_runtime_smoke.py") @(
+            "/v1/predictions/text",
+            "I love this product",
+            "I hate this product"
+        )
+        Assert-FileDoesNotContain (Join-Path $ProjectPath "scripts\ci_runtime_smoke.py") @(
+            "/predict/image",
+            "/predict/batch/file"
+        )
+    }
 }
 
 function Assert-GeneratedWorkloadPruning {
     param(
         [string]$ProjectPath,
         [string]$PackageName,
-        [ValidateSet("tabular", "image")][string]$Modality
+        [ValidateSet("tabular", "image", "text")][string]$Modality
     )
 
     $packageRoot = Join-Path $ProjectPath "src\$PackageName"
@@ -258,6 +269,20 @@ function Assert-GeneratedWorkloadPruning {
         Assert-FileContains $pyprojectPath @('"python-multipart"')
         Assert-FileContains $routesPath @('"/predict/batch"')
         Assert-FileDoesNotContain $routesPath @('"/predict/image"')
+        return
+    }
+
+    if ($Modality -eq "text") {
+        Assert-PathExists (Join-Path $packageRoot "adapters\text.py")
+        Assert-PathExists (Join-Path $packageRoot "serving\contracts\text.py")
+        Assert-PathExists (Join-Path $packageRoot "monitoring\contracts\text.py")
+        Assert-PathExists (Join-Path $packageRoot "tasks\text_classification\tokenizer.py")
+        Assert-PathAbsent (Join-Path $packageRoot "adapters\tabular.py")
+        Assert-PathAbsent (Join-Path $packageRoot "adapters\image.py")
+        Assert-FileContains $routesPath @('"/v1/predictions/text"', '"/v1/predictions/text/batch"')
+        Assert-FileDoesNotContain $routesPath @('"/predict/batch/file"', '"/predict/image"')
+        Assert-FileContains $pyprojectPath @('"numpy"', '"onnxruntime"')
+        Assert-FileDoesNotContain $pyprojectPath @('"pandas"', '"scikit-learn"', '"pillow"', '"python-multipart"')
         return
     }
 
@@ -293,6 +318,7 @@ if (Test-Path $output) {
 try {
     $tabularOutput = Join-Path $output "tabular"
     $imageOutput = Join-Path $output "image"
+    $textOutput = Join-Path $output "text"
 
     Invoke-Step "Generate supported tabular project" {
         & $python -m copier copy $templatePath $tabularOutput --defaults `
@@ -369,6 +395,46 @@ try {
     }
 
     Invoke-GeneratedChecks $imageOutput "image"
+
+    Invoke-Step "Generate supported text ONNX project" {
+        & $python -m copier copy $templatePath $textOutput --defaults `
+            --data project_name="Text ModelOps Validation" `
+            --data project_slug="text-modelops-validation" `
+            --data package_name="text_modelops" `
+            --data app_name="text-modelops-api" `
+            --data model_name="text-classifier" `
+            --data model_alias="champion" `
+            --data task_modality="text" `
+            --data task_type="classification" `
+            --data model_framework="onnx" `
+            --data serving_mode="synchronous" `
+            --data hardware_target="cpu" `
+            --data target_column="label" `
+            --data positive_class_label="positive" `
+            --data negative_class_label="negative" `
+            --data enable_json_batch=true `
+            --data enable_file_batch=false `
+            --data enable_drift_monitoring=true
+    }
+
+    Invoke-Step "Validate text workload manifest" {
+        Assert-ManifestContains $textOutput @(
+            "name: text_classification",
+            "modality: text",
+            "model_adapter: text_classification",
+            "serving_contract: text_classification",
+            "monitoring_contract: text_classification",
+            "framework: onnx",
+            "json_batch: true",
+            "file_batch: false"
+        )
+    }
+
+    Invoke-Step "Validate text workload pruning" {
+        Assert-GeneratedWorkloadPruning $textOutput "text_modelops" "text"
+    }
+
+    Invoke-GeneratedChecks $textOutput "text"
 
     Write-Host "Template validation passed: $output"
 }

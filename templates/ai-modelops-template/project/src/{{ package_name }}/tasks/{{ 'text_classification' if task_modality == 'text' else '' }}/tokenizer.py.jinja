@@ -1,0 +1,15 @@
+from __future__ import annotations
+
+import re
+
+from {{ package_name }}.tasks.text_classification.contract import MAX_LENGTH, PAD_TOKEN, TOKENIZER_VERSION, UNK_TOKEN, VOCAB, TextInput
+
+
+def tokenize(text: str, *, max_length: int = MAX_LENGTH) -> TextInput:
+    tokens = re.findall(r"[a-z0-9']+", text.lower())
+    selected = tokens[:max_length]
+    ids = [VOCAB.get(token, VOCAB[UNK_TOKEN]) for token in selected]
+    mask = [1] * len(ids)
+    ids.extend([VOCAB[PAD_TOKEN]] * (max_length - len(ids)))
+    mask.extend([0] * (max_length - len(mask)))
+    return TextInput(text, tuple(ids), tuple(mask), len(selected), len(text), len(tokens) > max_length, sum(token not in VOCAB for token in selected), TOKENIZER_VERSION)

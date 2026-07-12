@@ -38,12 +38,15 @@ def test_metadata_includes_selected_contracts() -> None:
     assert payload["adapter"] == "image_classification"
     assert payload["serving_contract"] == "image_classification"
     assert payload["monitoring_contract"] == "image_classification"
+{% elif task_modality == "text" %}
+    assert payload["adapter"] == "text_classification"
+    assert payload["serving_contract"] == "text_classification"
+    assert payload["monitoring_contract"] == "text_classification"
 {% else %}
     assert payload["adapter"] == "tabular_classification"
     assert payload["serving_contract"] == "tabular_classification"
     assert payload["monitoring_contract"] == "tabular_classification"
 {% endif %}
-
 
 {% if task_modality == "image" %}
 def test_image_prediction_uses_generated_onnx_contract() -> None:
@@ -88,6 +91,34 @@ def _png_bytes(color: tuple[int, int, int]) -> bytes:
     buffer = BytesIO()
     image.save(buffer, format="PNG")
     return buffer.getvalue()
+{% elif task_modality == "text" %}
+def test_text_prediction_uses_generated_onnx_contract() -> None:
+    client = TestClient(app)
+    response = client.post("/v1/predictions/text", json={"text": "I love this product"})
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["prediction_label"] == "positive"
+    assert set(payload["probabilities"]) == {"negative", "positive"}
+
+
+def test_text_batch_prediction_preserves_order() -> None:
+    client = TestClient(app)
+    response = client.post(
+        "/v1/predictions/text/batch",
+        json={"records": [{"text": "I love this product"}, {"text": "I hate this product"}]},
+    )
+
+    assert response.status_code == 200
+    assert [item["prediction_label"] for item in response.json()["predictions"]] == ["positive", "negative"]
+
+
+def test_workload_components_are_paired() -> None:
+    components = get_workload_components()
+
+    assert components.adapter.adapter_name == "text_classification"
+    assert components.serving_contract.contract_name == "text_classification"
+    assert components.monitoring_contract.monitoring_name == "text_classification"
 {% else %}
 def test_prediction_uses_generated_tabular_contract() -> None:
     client = TestClient(app)

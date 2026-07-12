@@ -1,12 +1,12 @@
 workload:
-  name: {% if task_modality == "image" %}image_classification{% else %}tabular_classification{% endif %}
+  name: {% if task_modality == "image" %}image_classification{% elif task_modality == "text" %}text_classification{% else %}tabular_classification{% endif %}
   modality: {{ task_modality }}
   task_type: {{ task_type }}
 
 contracts:
-  model_adapter: {% if task_modality == "image" %}image_classification{% else %}tabular_classification{% endif %}
-  serving_contract: {% if task_modality == "image" %}image_classification{% else %}tabular_classification{% endif %}
-  monitoring_contract: {% if task_modality == "image" %}image_classification{% else %}tabular_classification{% endif %}
+  model_adapter: {% if task_modality == "image" %}image_classification{% elif task_modality == "text" %}text_classification{% else %}tabular_classification{% endif %}
+  serving_contract: {% if task_modality == "image" %}image_classification{% elif task_modality == "text" %}text_classification{% else %}tabular_classification{% endif %}
+  monitoring_contract: {% if task_modality == "image" %}image_classification{% elif task_modality == "text" %}text_classification{% else %}tabular_classification{% endif %}
 
 runtime:
   framework: {{ model_framework }}

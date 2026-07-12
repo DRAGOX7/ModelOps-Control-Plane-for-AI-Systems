@@ -29,15 +29,36 @@ This generated project was created with:
 | `serving_mode` | `{{ serving_mode }}` |
 | `hardware_target` | `{{ hardware_target }}` |
 
+{% if task_modality == "text" %}
+The generated text reference workload uses:
+
+- Model adapter: `text_classification`
+- Serving contract: `text_classification`
+- Monitoring contract: `text_classification`
+- Deterministic offline ONNX fixture for positive/negative examples
+{% elif task_modality == "image" %}
+The generated image reference workload uses:
+
+- Model adapter: `image_classification`
+- Serving contract: `image_classification`
+- Monitoring contract: `image_classification`
+{% else %}
 The generated tabular reference workload uses:
 
 - Model adapter: `tabular_classification`
 - Serving contract: `tabular_classification`
 - Monitoring contract: `tabular_classification`
+{% endif %}
 
 ## Customize First
 
+{% if task_modality == "text" %}
+- Replace the deterministic tokenizer and fixture in `src/{{ package_name }}/tasks/text_classification/` with a project-specific text pipeline.
+{% elif task_modality == "image" %}
+- Replace the image preprocessing and fixture in `src/{{ package_name }}/tasks/image_classification/` with a project-specific image pipeline.
+{% else %}
 - Define the feature schema in `src/{{ package_name }}/tasks/tabular_classification/contract.py`.
+{% endif %}
 - Implement training in `src/{{ package_name }}/training/train.py`.
 - Implement evaluation metrics in `src/{{ package_name }}/evaluation/metrics.py`.
 - Implement registry promotion in `src/{{ package_name }}/registry/model_registry.py`.

@@ -9,9 +9,11 @@ The current tabular breast-cancer workload now uses three pluggable boundaries:
 - `TabularBreastCancerMonitoringContract` for prediction observations, prediction summaries, numeric feature distributions, PSI/KS drift analysis, severity classification, and tabular drift report metadata.
 
 The deployed product API still uses the tabular monitoring contract. The
-repository also includes a lightweight image-classification monitoring contract
-for the Template v2 ONNX reference workload. This does not add production CV,
-NLP, LLM, or multi-modal monitoring to the current API.
+repository also includes lightweight image-classification and
+text-classification monitoring contracts for the Template v2 ONNX reference
+workloads. This does not add production CV, NLP, LLM, or multi-modal monitoring
+to the current API. Text monitoring tracks input statistics only and does not
+claim semantic drift detection.
 
 ## Operational Telemetry
 

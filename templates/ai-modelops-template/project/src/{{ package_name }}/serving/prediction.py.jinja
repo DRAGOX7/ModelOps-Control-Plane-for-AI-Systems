@@ -32,6 +32,29 @@ def predict_image(
         model_alias=settings.model_alias,
         prediction_result=prediction_result,
     )
+{% elif task_modality == "text" %}
+import uuid
+from typing import cast
+
+from {{ package_name }}.composition import get_workload_components
+from {{ package_name }}.serving.schemas import TextBatchPredictionRequest, TextBatchPredictionResponse, TextPredictionRequest, TextPredictionResponse
+
+
+def predict_text(request: TextPredictionRequest) -> TextPredictionResponse:
+    components = get_workload_components()
+    inputs = components.adapter.validate_input(components.serving_contract.single_request_to_adapter_input(request))
+    result = components.adapter.postprocess(components.adapter.predict(components.adapter.preprocess(inputs)))
+    item = inputs[0]
+    prediction = result[0]
+    return TextPredictionResponse(request_id=str(uuid.uuid4()), prediction=cast(int, prediction.prediction), prediction_label=prediction.prediction_label, probabilities={"negative": prediction.probability_class_0 or 0.0, "positive": prediction.probability_class_1 or 0.0}, model_name="{{ model_name }}", model_alias="{{ model_alias }}", input_length=item.character_count, token_count=item.token_count, truncated=item.truncated)
+
+
+def predict_text_batch(request: TextBatchPredictionRequest) -> TextBatchPredictionResponse:
+    components = get_workload_components()
+    inputs = components.adapter.validate_input(components.serving_contract.batch_request_to_adapter_input(request))
+    results = components.adapter.postprocess(components.adapter.predict(components.adapter.preprocess(inputs)))
+    responses = [TextPredictionResponse(request_id=str(uuid.uuid4()), prediction=cast(int, result.prediction), prediction_label=result.prediction_label, probabilities={"negative": result.probability_class_0 or 0.0, "positive": result.probability_class_1 or 0.0}, model_name="{{ model_name }}", model_alias="{{ model_alias }}", input_length=item.character_count, token_count=item.token_count, truncated=item.truncated) for item, result in zip(inputs, results, strict=True)]
+    return TextBatchPredictionResponse(predictions=responses, row_count=len(responses))
 {% else %}
 import csv
 from io import StringIO

@@ -8,7 +8,9 @@ Important current-state note: the deployed breast-cancer API still uses the
 tabular workload and preserves its existing routes, schemas, prediction outputs,
 model aliases, and Docker behavior. The repository also includes a lightweight
 ONNX image-classification reference workload for Template v2. This is not a
-claim of production CV, NLP, LLM, or multi-modal serving support.
+claim of production CV, NLP, LLM, or multi-modal serving support. The Template
+v2 reference set now also includes a deterministic text-classification ONNX
+workload; only the tabular workload is wired into the deployed product API.
 
 ## Why This Layer Exists
 
