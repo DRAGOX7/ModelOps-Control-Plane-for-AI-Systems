@@ -29,6 +29,11 @@ text-classification reference workloads. The text classifier is a small
 deterministic ONNX fixture used to validate architecture and CI, not a
 production NLP model. See [the text-classification reference workload](docs/nlp-text-classification-reference.md).
 
+The platform also defines task-agnostic LLM and RAG contracts for future work.
+They are architecture-only contracts: no real provider, local LLM, vector
+database, production retrieval pipeline, or generation API is included. See
+[the LLM/RAG contract design](docs/llm-rag-contract-design.md).
+
 ## Problem Solved
 
 Most ML demos stop at a notebook or a single prediction endpoint. This project shows

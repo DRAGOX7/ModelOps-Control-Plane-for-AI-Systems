@@ -35,6 +35,11 @@ text-classification reference workloads. The text classifier is a small
 deterministic ONNX fixture used to validate architecture and CI, not a
 production NLP model.
 
+Phase 73 adds task-agnostic LLM and RAG contracts for future generation work.
+They define generation, prompts, retrieval, RAG orchestration, streaming
+events, and privacy-safe monitoring without shipping a provider or vector
+database.
+
 ## Serving Contract Boundary
 
 The selected workload now has a serving contract beside its model adapter. The adapter handles model loading, preprocessing, inference, postprocessing, and readiness. The serving contract handles external API request conversion, CSV upload conversion, response serialization, batch report serialization, and capability declarations.

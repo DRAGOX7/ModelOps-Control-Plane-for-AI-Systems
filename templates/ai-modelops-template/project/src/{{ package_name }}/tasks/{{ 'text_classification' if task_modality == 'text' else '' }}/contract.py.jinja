@@ -1,6 +1,6 @@
-from __future__ import annotations
-
 """Task vocabulary constants; PAD/UNK are not credentials."""
+
+from __future__ import annotations
 
 from dataclasses import dataclass
 

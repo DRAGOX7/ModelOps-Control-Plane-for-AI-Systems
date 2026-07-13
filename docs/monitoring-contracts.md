@@ -130,3 +130,12 @@ Image observations may also carry model-independent profile metadata such as
 architecture, class count, input size, preprocessing version, checksum, and
 prediction entropy. These fields describe the serving artifact; they do not
 claim semantic or embedding drift.
+
+## Future Generation and RAG Monitoring
+
+`modelops.generation.monitoring.GenerationMonitoringRecord` provides a separate
+privacy-safe shape for prompt version, token usage, time-to-first-token,
+latency, stop reason, streaming, retrieval counts, citations, safety outcome,
+provider, model, and optional cost fields. Raw prompts and generated text are
+omitted by default. This is a contract only; it is not connected to the current
+prediction store or API.

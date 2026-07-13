@@ -2,6 +2,9 @@
 
 Use this checklist before tagging a public release.
 
+- Review [LLM/RAG contract design](llm-rag-contract-design.md); confirm no
+  provider or runtime generation is claimed.
+
 ## v0.3.0 Checklist
 
 - Confirm `pyproject.toml`, FastAPI metadata, and OpenAPI metadata are set to

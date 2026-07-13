@@ -68,6 +68,11 @@ flowchart LR
     sbom --> release_artifacts
 ```
 
+Future generation/RAG composition follows a separate path: a versioned prompt
+contract and retriever feed a generation adapter through a transport-neutral
+RAG pipeline. It is contract-only today and is not connected to the deployed
+tabular API.
+
 ## Main Boundaries
 
 - **Platform boundary:** auth, rate limits, audit, errors, metrics, registry lifecycle, backup helpers, timeouts, and the generic adapter contract do not import the task package.

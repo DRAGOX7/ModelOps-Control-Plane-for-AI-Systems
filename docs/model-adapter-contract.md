@@ -176,3 +176,12 @@ The concrete image reference uses this same lifecycle for both the deterministic
 fixture and the opt-in DenseNet121 profile. Profile-specific preprocessing,
 labels, checksums, and readiness details stay inside the image adapter; the
 adapter contract itself remains task-agnostic.
+
+## Generation Is a Separate Boundary
+
+Classification adapters return bounded prediction outputs. Future LLM/RAG
+workloads use the separate task-agnostic contracts under
+`src/modelops/generation/` and `src/modelops/retrieval/` for messages, token
+usage, streaming, cancellation, retrieval results, and citations. Those
+contracts are not a `ModelAdapter` implementation and are not wired into the
+current API. See [LLM/RAG contract design](llm-rag-contract-design.md).

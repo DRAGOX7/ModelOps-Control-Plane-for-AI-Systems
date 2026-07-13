@@ -7,6 +7,12 @@ production-ready. It does not currently implement cloud deployment,
 Kubernetes, production identity management, autoscaling, TLS termination,
 centralized secret management, or production alerting.
 
+The repository includes architecture-only LLM/RAG contracts, but no production
+provider, vector database, streaming API, or semantic evaluation. Any future
+deployment would need provider governance, prompt/version review, context and
+token budgets, cancellation behavior, privacy controls, retrieval evaluation,
+citation validation, cost monitoring, and safety/abuse testing.
+
 The text reference workload is intentionally a deterministic fixture. Future
 NLP hardening should add representative language evaluation, tokenizer/model
 version pinning, privacy review, multilingual coverage, and semantic-quality

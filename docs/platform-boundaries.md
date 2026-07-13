@@ -10,6 +10,10 @@ The reference workload set now includes tabular breast-cancer, image
 classification, and text classification. The text workload remains a
 deterministic ONNX architecture fixture, not a production NLP model.
 
+The platform also defines task-agnostic generation and retrieval contracts for
+future LLM/RAG work. No provider or vector database is included, and these
+contracts are not part of the current deployed API.
+
 ## Layers
 
 ### Reusable Platform
@@ -24,6 +28,9 @@ specific dataset, feature schema, model type, or training task:
   capability enum, and typed serving-contract errors.
 - `src/modelops/monitoring/contracts/` - task-agnostic `TaskMonitoringContract`
   base, capability enum, and typed monitoring-contract errors.
+- `src/modelops/generation/` and `src/modelops/retrieval/` - task-agnostic
+  generation, prompt, retrieval, RAG, serving-event, monitoring, and explicit
+  registry contracts.
 - `src/modelops/audit/` - audit event writing, rotation, retention, and reading.
 - `src/modelops/backup/` - backup manifest, checksum, restore-drill validation
   helpers, and isolation safeguards.
