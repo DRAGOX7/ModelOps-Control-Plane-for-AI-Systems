@@ -6,6 +6,10 @@ generates a unique local Copier project, installs it into the runner, imports
 the FastAPI app, starts Uvicorn on an isolated port, and removes temporary
 output after completion.
 
+The matrix covers tabular (`8121`), image (`8122`), text (`8123`), and
+deterministic RAG (`8124`). RAG smoke checks validate grounded retrieval,
+citations, insufficient context, invalid questions, and bounded `top_k`.
+
 ## Text Validation
 
 The text/ONNX/synchronous/CPU starter runs offline positive and negative single

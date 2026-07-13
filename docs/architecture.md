@@ -40,6 +40,11 @@ They define generation, prompts, retrieval, RAG orchestration, streaming
 events, and privacy-safe monitoring without shipping a provider or vector
 database.
 
+Phase 74 adds a deterministic offline RAG reference workload for the template
+and generated-runtime CI. It uses a fixed in-memory keyword corpus and a
+deterministic grounded generator; it is not connected to the deployed tabular
+API and does not claim semantic retrieval or real generative AI capability.
+
 ## Serving Contract Boundary
 
 The selected workload now has a serving contract beside its model adapter. The adapter handles model loading, preprocessing, inference, postprocessing, and readiness. The serving contract handles external API request conversion, CSV upload conversion, response serialization, batch report serialization, and capability declarations.
@@ -54,8 +59,9 @@ Operational telemetry remains generic: HTTP request counts, latency, failures, t
 The reusable Copier template now exposes workload selection and generates a
 `configs/workload.yaml` manifest. Supported generated paths are tabular
  classification with sklearn, synchronous serving, CPU runtime, image
- classification with ONNX, synchronous serving, CPU runtime, and text
- classification with ONNX, synchronous serving, CPU runtime. See
+ classification with ONNX, synchronous serving, CPU runtime, text
+ classification with ONNX, synchronous serving, CPU runtime, and deterministic
+ RAG generation with synchronous CPU runtime. See
 [template-v2.md](template-v2.md) for the generated adapter, serving-contract,
 monitoring-contract, task, and composition layout. Conditional rendering prunes
 the incompatible workload's implementation, dependencies, and routes from each

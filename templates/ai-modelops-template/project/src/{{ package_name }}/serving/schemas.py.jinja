@@ -35,6 +35,10 @@ class TextPredictionResponse(BaseModel):
 class TextBatchPredictionResponse(BaseModel):
     predictions: list[TextPredictionResponse]
     row_count: int
+{% elif task_modality == "llm" %}
+from {{ package_name }}.serving.contracts.rag import RAGPredictionRequest, RAGPredictionResponse
+
+__all__ = ["RAGPredictionRequest", "RAGPredictionResponse"]
 {% else %}
 from {{ package_name }}.serving.contracts.tabular import (
     BatchPredictionRequest,

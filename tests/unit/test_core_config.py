@@ -18,6 +18,7 @@ def test_default_settings_are_valid() -> None:
     assert settings.modelops_rate_limit_requests == 60
     assert settings.modelops_request_timeout_seconds == 30
     assert settings.modelops_drift_psi_threshold_high > settings.modelops_drift_psi_threshold_low
+    assert settings.modelops_rag_default_top_k <= settings.modelops_rag_max_top_k
 
 
 @pytest.mark.parametrize(
@@ -33,6 +34,18 @@ def test_default_settings_are_valid() -> None:
         ("modelops_drift_min_records", 0, "MODELOPS_DRIFT_MIN_RECORDS"),
         ("modelops_request_timeout_seconds", 0, "MODELOPS_REQUEST_TIMEOUT_SECONDS"),
         ("modelops_request_timeout_seconds", -1, "MODELOPS_REQUEST_TIMEOUT_SECONDS"),
+        (
+            "modelops_rag_max_question_characters",
+            0,
+            "MODELOPS_RAG_MAX_QUESTION_CHARACTERS",
+        ),
+        ("modelops_rag_default_top_k", 0, "MODELOPS_RAG_DEFAULT_TOP_K"),
+        ("modelops_rag_max_top_k", 0, "MODELOPS_RAG_MAX_TOP_K"),
+        (
+            "modelops_rag_max_context_characters",
+            0,
+            "MODELOPS_RAG_MAX_CONTEXT_CHARACTERS",
+        ),
     ],
 )
 def test_positive_integer_limits_must_be_greater_than_zero(
@@ -89,6 +102,16 @@ def test_audit_log_backup_count_must_be_at_least_one() -> None:
         match=r"MODELOPS_AUDIT_LOG_BACKUP_COUNT.*received 0.*must be >= 1",
     ):
         build_settings(modelops_audit_log_backup_count=0)
+
+
+def test_rag_default_top_k_must_not_exceed_maximum() -> None:
+    with pytest.raises(ValueError, match="MODELOPS_RAG_DEFAULT_TOP_K is invalid"):
+        build_settings(modelops_rag_default_top_k=6, modelops_rag_max_top_k=5)
+
+
+def test_rag_prompt_version_must_not_be_empty() -> None:
+    with pytest.raises(ValueError, match="MODELOPS_RAG_PROMPT_VERSION.*must not be empty"):
+        build_settings(modelops_rag_prompt_version=" ")
 
 
 @pytest.mark.parametrize(

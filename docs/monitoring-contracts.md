@@ -2,6 +2,10 @@
 
 Monitoring contracts separate generic operational telemetry from task-specific model monitoring.
 
+The deterministic RAG monitoring contract records privacy-safe operational
+metadata such as latency, token estimates, retrieved-document counts, citation
+counts, and insufficient-context state. It does not evaluate semantic quality.
+
 The current tabular breast-cancer workload now uses three pluggable boundaries:
 
 - `TabularBreastCancerAdapter` for model loading, preprocessing, inference, postprocessing, and readiness.

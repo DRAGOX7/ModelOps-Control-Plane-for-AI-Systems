@@ -19,7 +19,7 @@ from uuid import uuid4
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 TEMPLATE_ROOT = REPO_ROOT / "templates" / "ai-modelops-template"
-SUPPORTED_WORKLOADS = frozenset({"tabular", "image", "text"})
+SUPPORTED_WORKLOADS = frozenset({"tabular", "image", "text", "rag"})
 SERVER_SHUTDOWN_TIMEOUT_SECONDS = 15
 
 
@@ -85,6 +85,26 @@ def workload_answers(workload: str) -> dict[str, str]:
             "enable_file_batch": "false",
             "enable_drift_monitoring": "true",
         }
+    if workload == "rag":
+        return {
+            "project_name": "Generated RAG Runtime Validation",
+            "project_slug": "generated-rag-runtime-validation",
+            "package_name": "generated_rag_runtime",
+            "app_name": "generated-rag-runtime-api",
+            "model_name": "generated-rag",
+            "model_alias": "reference",
+            "task_modality": "llm",
+            "task_type": "generation",
+            "model_framework": "deterministic",
+            "serving_mode": "synchronous",
+            "hardware_target": "cpu",
+            "target_column": "label",
+            "positive_class_label": "positive",
+            "negative_class_label": "negative",
+            "enable_json_batch": "false",
+            "enable_file_batch": "false",
+            "enable_drift_monitoring": "true",
+        }
     supported = ", ".join(sorted(SUPPORTED_WORKLOADS))
     raise ValueError(f"Unsupported workload: {workload}. Expected one of: {supported}.")
 
@@ -123,6 +143,19 @@ def validate_manifest(project_dir: Path, workload: str) -> None:
             "single_prediction: true",
             "json_batch: true",
             "file_batch: false",
+        ),
+        "rag": (
+            "name: deterministic_rag",
+            "modality: llm",
+            "task_type: generation",
+            "framework: deterministic",
+            "serving_mode: synchronous",
+            "hardware_target: cpu",
+            "single_generation: true",
+            "json_batch: false",
+            "file_batch: false",
+            "retrieval: true",
+            "citations: true",
         ),
     }[workload]
     manifest_path = project_dir / "configs" / "workload.yaml"
@@ -456,6 +489,36 @@ def run_text_checks(base_url: str) -> None:
         raise RuntimeValidationError("Empty text input did not fail safely.")
 
 
+def run_rag_checks(base_url: str) -> None:
+    status, response = request(
+        "POST",
+        f"{base_url}/v1/generation/rag",
+        body=json.dumps({"question": "What does ModelOps manage?", "top_k": 2}).encode(),
+        headers={"Content-Type": "application/json"},
+    )
+    payload = parse_json_response(response)
+    if status != 200 or not payload.get("answer"):
+        raise RuntimeValidationError(f"RAG generation returned {status} without an answer.")
+    if payload.get("citations") != ["doc-modelops"]:
+        raise RuntimeValidationError("RAG citations did not reference the grounded document.")
+    if payload.get("retrieved_documents") != ["doc-modelops"]:
+        raise RuntimeValidationError("RAG retrieval ordering was not deterministic.")
+
+    for body, label in (
+        ({"question": "What is unrelated?"}, "unknown question"),
+        ({"question": "   "}, "empty question"),
+        ({"question": "What does ModelOps manage?", "top_k": 6}, "invalid top_k"),
+    ):
+        invalid_status, _ = request(
+            "POST",
+            f"{base_url}/v1/generation/rag",
+            body=json.dumps(body).encode(),
+            headers={"Content-Type": "application/json"},
+        )
+        if invalid_status < 400:
+            raise RuntimeValidationError(f"RAG {label} did not fail safely.")
+
+
 def run_runtime_validation(
     workload: str,
     *,
@@ -496,8 +559,10 @@ def run_runtime_validation(
             run_tabular_checks(base_url)
         elif workload == "image":
             run_image_checks(base_url)
-        else:
+        elif workload == "text":
             run_text_checks(base_url)
+        else:
+            run_rag_checks(base_url)
     except Exception as exc:
         logs = stop_server(process)
         process = None

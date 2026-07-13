@@ -55,6 +55,36 @@ def predict_text_batch(request: TextBatchPredictionRequest) -> TextBatchPredicti
     results = components.adapter.postprocess(components.adapter.predict(components.adapter.preprocess(inputs)))
     responses = [TextPredictionResponse(request_id=str(uuid.uuid4()), prediction=cast(int, result.prediction), prediction_label=result.prediction_label, probabilities={"negative": result.probability_class_0 or 0.0, "positive": result.probability_class_1 or 0.0}, model_name="{{ model_name }}", model_alias="{{ model_alias }}", input_length=item.character_count, token_count=item.token_count, truncated=item.truncated) for item, result in zip(inputs, results, strict=True)]
     return TextBatchPredictionResponse(predictions=responses, row_count=len(responses))
+{% elif task_modality == "llm" %}
+import uuid
+
+from {{ package_name }}.composition import get_workload_components
+from {{ package_name }}.serving.schemas import RAGPredictionRequest, RAGPredictionResponse
+
+
+def predict_rag(request: RAGPredictionRequest) -> RAGPredictionResponse:
+    components = get_workload_components()
+    top_k = request.top_k or 2
+    result = components.pipeline.generate(request.question, top_k)
+    components.monitoring_contract.create_observation(
+        request_id=str(uuid.uuid4()), question=request.question, result=result
+    )
+    return RAGPredictionResponse(
+        request_id=str(uuid.uuid4()),
+        answer=result.answer,
+        citations=result.citations,
+        retrieved_documents=result.retrieved_documents,
+        model_name="{{ model_name }}",
+        model_alias="{{ model_alias }}",
+        model_uri="deterministic://rag",
+        prompt_id=result.prompt_id,
+        prompt_version=result.prompt_version,
+        retrieval_latency_ms=result.retrieval_latency_ms,
+        generation_latency_ms=result.generation_latency_ms,
+        total_latency_ms=result.total_latency_ms,
+        usage={"input_tokens": result.input_tokens, "output_tokens": result.output_tokens, "total_tokens": result.input_tokens + result.output_tokens},
+        stop_reason=result.stop_reason,
+    )
 {% else %}
 import csv
 from io import StringIO

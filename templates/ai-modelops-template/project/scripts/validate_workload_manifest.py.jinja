@@ -24,6 +24,19 @@ EXPECTED = {
         "framework: onnx",
         "single_prediction: true",
     ),
+    "rag": (
+        "name: deterministic_rag",
+        "modality: llm",
+        "task_type: generation",
+        "framework: deterministic",
+        "serving_mode: synchronous",
+        "hardware_target: cpu",
+        "single_prediction: true",
+        "json_batch: false",
+        "file_batch: false",
+        "retrieval: true",
+        "citations: true",
+    ),
 }
 
 

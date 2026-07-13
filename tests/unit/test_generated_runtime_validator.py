@@ -83,7 +83,13 @@ class FakeProcess:
 
 def test_workload_answers_reject_unsupported_workload() -> None:
     with pytest.raises(ValueError, match="Unsupported workload"):
-        runtime.workload_answers("llm")
+        runtime.workload_answers("unsupported")
+
+
+def test_workload_answers_include_deterministic_rag() -> None:
+    answers = runtime.workload_answers("rag")
+    assert answers["task_modality"] == "llm"
+    assert answers["model_framework"] == "deterministic"
 
 
 def test_manifest_mismatch_fails(tmp_path: Path) -> None:

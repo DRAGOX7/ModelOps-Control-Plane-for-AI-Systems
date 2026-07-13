@@ -3,6 +3,8 @@ from {{ package_name }}.adapters.base import ModelAdapter, PredictionResult
 from {{ package_name }}.adapters.image import ImageClassificationAdapter
 {% elif task_modality == "text" %}
 from {{ package_name }}.adapters.text import TextClassificationAdapter
+{% elif task_modality == "llm" %}
+from {{ package_name }}.adapters.rag import DeterministicGroundedGenerationAdapter
 {% else %}
 from {{ package_name }}.adapters.tabular import TabularClassificationAdapter
 {% endif %}
@@ -14,6 +16,8 @@ __all__ = [
     "ImageClassificationAdapter",
 {% elif task_modality == "text" %}
     "TextClassificationAdapter",
+{% elif task_modality == "llm" %}
+    "DeterministicGroundedGenerationAdapter",
 {% else %}
     "TabularClassificationAdapter",
 {% endif %}

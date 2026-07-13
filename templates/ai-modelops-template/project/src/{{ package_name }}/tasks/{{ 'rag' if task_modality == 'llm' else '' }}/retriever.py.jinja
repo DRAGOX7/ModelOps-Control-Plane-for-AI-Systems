@@ -1,0 +1,31 @@
+from __future__ import annotations
+
+import re
+
+from .fixture_corpus import FIXTURE_CORPUS, FixtureDocument
+
+
+class InMemoryKeywordRetriever:
+    retriever_name = "in_memory_keyword"
+
+    def __init__(self) -> None:
+        self.documents = FIXTURE_CORPUS
+
+    def retrieve(self, question: str, top_k: int) -> list[tuple[FixtureDocument, float]]:
+        terms = _terms(question)
+        ranked: list[tuple[float, int, FixtureDocument]] = []
+        for index, document in enumerate(self.documents):
+            overlap = len(terms & _terms(document.text))
+            if overlap:
+                ranked.append((overlap / max(len(terms), 1), index, document))
+        ranked.sort(key=lambda item: (-item[0], item[1]))
+        return [(document, score) for score, _, document in ranked[:top_k]]
+
+    def readiness_details(self) -> dict[str, object]:
+        return {"ready": True, "retriever": self.retriever_name, "document_count": len(self.documents)}
+
+
+def _terms(value: str) -> set[str]:
+    terms = set(re.findall(r"[a-z0-9]+", value.lower()))
+    terms.update(term[:-1] for term in tuple(terms) if term.endswith("s") and len(term) > 3)
+    return terms

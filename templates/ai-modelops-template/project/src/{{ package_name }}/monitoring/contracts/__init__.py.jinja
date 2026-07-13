@@ -3,6 +3,8 @@ from {{ package_name }}.monitoring.contracts.base import MonitoringContract
 from {{ package_name }}.monitoring.contracts.image import ImageClassificationMonitoringContract
 {% elif task_modality == "text" %}
 from {{ package_name }}.monitoring.contracts.text import TextClassificationMonitoringContract
+{% elif task_modality == "llm" %}
+from {{ package_name }}.monitoring.contracts.rag import DeterministicRAGMonitoringContract
 {% else %}
 from {{ package_name }}.monitoring.contracts.tabular import TabularClassificationMonitoringContract
 {% endif %}
@@ -13,6 +15,8 @@ __all__ = [
     "ImageClassificationMonitoringContract",
 {% elif task_modality == "text" %}
     "TextClassificationMonitoringContract",
+{% elif task_modality == "llm" %}
+    "DeterministicRAGMonitoringContract",
 {% else %}
     "TabularClassificationMonitoringContract",
 {% endif %}

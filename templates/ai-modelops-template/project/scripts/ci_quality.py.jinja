@@ -9,7 +9,7 @@ from validate_workload_manifest import validate
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Run generated-project CI quality checks.")
-    parser.add_argument("--workload", required=True, choices=("tabular", "image", "text"))
+    parser.add_argument("--workload", required=True, choices=("tabular", "image", "text", "rag"))
     args = parser.parse_args()
     try:
         validate(args.workload)

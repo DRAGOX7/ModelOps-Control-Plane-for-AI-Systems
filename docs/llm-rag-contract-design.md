@@ -3,6 +3,11 @@
 The platform now defines task-agnostic LLM and RAG contracts, but no real LLM
 provider, local model, vector database, or production RAG workload is included.
 
+The repository now also includes a runnable deterministic offline RAG reference
+workload. It validates these contracts without claiming to be a production LLM,
+semantic retriever, vector database, or provider integration. See
+[Deterministic RAG Reference](deterministic-rag-reference.md).
+
 ## Why Classification Contracts Are Not Enough
 
 The existing classification path is request/response oriented: validate a

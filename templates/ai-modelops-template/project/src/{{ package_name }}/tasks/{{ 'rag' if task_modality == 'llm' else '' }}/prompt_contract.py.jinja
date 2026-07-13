@@ -1,0 +1,33 @@
+from __future__ import annotations
+
+from collections.abc import Sequence
+
+from .contract import (
+    RAG_MAX_CONTEXT_CHARACTERS,
+    RAG_MAX_QUESTION_CHARACTERS,
+    RAG_PROMPT_ID,
+    RAG_PROMPT_VERSION,
+)
+from .fixture_corpus import FixtureDocument
+
+
+class DeterministicRAGPromptContract:
+    prompt_id = RAG_PROMPT_ID
+    prompt_version = RAG_PROMPT_VERSION
+
+    def __init__(self) -> None:
+        self.max_question_characters = RAG_MAX_QUESTION_CHARACTERS
+        self.max_context_characters = RAG_MAX_CONTEXT_CHARACTERS
+
+    def validate(self, question: str) -> None:
+        if not question.strip():
+            raise ValueError("question must not be empty or whitespace-only.")
+        if len(question) > self.max_question_characters:
+            raise ValueError("question exceeds the maximum character count.")
+
+    def build(self, question: str, documents: Sequence[tuple[FixtureDocument, float]]) -> str:
+        self.validate(question)
+        context = "\n".join(f"[{document.document_id}] {document.text}" for document, _ in documents)
+        if len(context) > self.max_context_characters:
+            raise ValueError("retrieved context exceeds the maximum character budget.")
+        return f"Question: {question}\nContext:\n{context}"

@@ -6,6 +6,10 @@ RandomForest classifier. This document separates reusable platform code from the
 application wiring and task-specific tabular code so future adapters can be added
 without turning the current app into a generic rewrite.
 
+The reference workload set now also includes a deterministic offline RAG path.
+Its fixture corpus, keyword retriever, prompt contract, and grounded generator
+remain workload-specific and are not imported by reusable platform modules.
+
 The reference workload set now includes tabular breast-cancer, image
 classification, and text classification. The text workload remains a
 deterministic ONNX architecture fixture, not a production NLP model.

@@ -19,7 +19,7 @@ function Invoke-Step {
 function Invoke-GeneratedChecks {
     param(
         [string]$ProjectPath,
-        [ValidateSet("tabular", "image", "text")][string]$Modality
+        [ValidateSet("tabular", "image", "text", "rag")][string]$Modality
     )
 
     Invoke-Step "Validate generated CI workflow: $ProjectPath" {
@@ -176,7 +176,7 @@ function Assert-FileDoesNotContain {
 function Assert-GeneratedCIWorkflow {
     param(
         [string]$ProjectPath,
-        [ValidateSet("tabular", "image", "text")][string]$Modality
+        [ValidateSet("tabular", "image", "text", "rag")][string]$Modality
     )
 
     $workflowPath = Join-Path $ProjectPath ".github\workflows\ci.yml"
@@ -231,6 +231,17 @@ function Assert-GeneratedCIWorkflow {
             "/predict/batch/file"
         )
     }
+    elseif ($Modality -eq "rag") {
+        Assert-FileContains (Join-Path $ProjectPath "scripts\ci_runtime_smoke.py") @(
+            "/v1/generation/rag",
+            "What does ModelOps manage?"
+        )
+        Assert-FileDoesNotContain (Join-Path $ProjectPath "scripts\ci_runtime_smoke.py") @(
+            "/predict/image",
+            "/predict/batch/file",
+            "/v1/predictions/text"
+        )
+    }
     else {
         Assert-FileContains (Join-Path $ProjectPath "scripts\ci_runtime_smoke.py") @(
             "/v1/predictions/text",
@@ -248,7 +259,7 @@ function Assert-GeneratedWorkloadPruning {
     param(
         [string]$ProjectPath,
         [string]$PackageName,
-        [ValidateSet("tabular", "image", "text")][string]$Modality
+        [ValidateSet("tabular", "image", "text", "rag")][string]$Modality
     )
 
     $packageRoot = Join-Path $ProjectPath "src\$PackageName"
@@ -286,6 +297,28 @@ function Assert-GeneratedWorkloadPruning {
         return
     }
 
+    if ($Modality -eq "rag") {
+        Assert-PathExists (Join-Path $packageRoot "adapters\rag.py")
+        Assert-PathExists (Join-Path $packageRoot "serving\contracts\rag.py")
+        Assert-PathExists (Join-Path $packageRoot "monitoring\contracts\rag.py")
+        Assert-PathExists (Join-Path $packageRoot "tasks\rag\pipeline.py")
+        Assert-PathAbsent (Join-Path $packageRoot "adapters\tabular.py")
+        Assert-PathAbsent (Join-Path $packageRoot "adapters\image.py")
+        Assert-PathAbsent (Join-Path $packageRoot "adapters\text.py")
+        Assert-PathAbsent (Join-Path $packageRoot "serving\contracts\tabular.py")
+        Assert-PathAbsent (Join-Path $packageRoot "serving\contracts\image.py")
+        Assert-PathAbsent (Join-Path $packageRoot "serving\contracts\text.py")
+        Assert-PathAbsent (Join-Path $packageRoot "monitoring\contracts\tabular.py")
+        Assert-PathAbsent (Join-Path $packageRoot "monitoring\contracts\image.py")
+        Assert-PathAbsent (Join-Path $packageRoot "monitoring\contracts\text.py")
+        Assert-FileDoesNotContain $pyprojectPath @(
+            '"pandas"', '"scikit-learn"', '"onnx"', '"onnxruntime"', '"pillow"', '"python-multipart"'
+        )
+        Assert-FileContains $routesPath @('"/v1/generation/rag"')
+        Assert-FileDoesNotContain $routesPath @('"/predict/image"', '"/predict/batch"', '"/v1/predictions/text"')
+        return
+    }
+
     Assert-PathExists (Join-Path $packageRoot "adapters\image.py")
     Assert-PathExists (Join-Path $packageRoot "serving\contracts\image.py")
     Assert-PathExists (Join-Path $packageRoot "monitoring\contracts\image.py")
@@ -319,6 +352,7 @@ try {
     $tabularOutput = Join-Path $output "tabular"
     $imageOutput = Join-Path $output "image"
     $textOutput = Join-Path $output "text"
+    $ragOutput = Join-Path $output "rag"
 
     Invoke-Step "Generate supported tabular project" {
         & $python -m copier copy $templatePath $tabularOutput --defaults `
@@ -435,6 +469,51 @@ try {
     }
 
     Invoke-GeneratedChecks $textOutput "text"
+
+    Invoke-Step "Generate supported deterministic RAG project" {
+        & $python -m copier copy $templatePath $ragOutput --defaults `
+            --data project_name="Deterministic RAG Validation" `
+            --data project_slug="deterministic-rag-validation" `
+            --data package_name="rag_modelops" `
+            --data app_name="rag-modelops-api" `
+            --data model_name="deterministic-rag" `
+            --data model_alias="champion" `
+            --data task_modality="llm" `
+            --data task_type="generation" `
+            --data model_framework="deterministic" `
+            --data serving_mode="synchronous" `
+            --data hardware_target="cpu" `
+            --data target_column="label" `
+            --data positive_class_label="positive" `
+            --data negative_class_label="negative" `
+            --data enable_json_batch=false `
+            --data enable_file_batch=false `
+            --data enable_drift_monitoring=true
+    }
+
+    Invoke-Step "Validate RAG workload manifest" {
+        Assert-ManifestContains $ragOutput @(
+            "name: deterministic_rag",
+            "modality: llm",
+            "task_type: generation",
+            "framework: deterministic",
+            "model_adapter: deterministic_grounded_generation",
+            "generation_adapter: deterministic_grounded_generation",
+            "prompt_contract: deterministic_rag_prompt",
+            "retriever: in_memory_keyword",
+            "rag_pipeline: deterministic_rag",
+            "monitoring_contract: deterministic_rag",
+            "retrieval: true",
+            "citations: true",
+            "streaming: false"
+        )
+    }
+
+    Invoke-Step "Validate RAG workload pruning" {
+        Assert-GeneratedWorkloadPruning $ragOutput "rag_modelops" "rag"
+    }
+
+    Invoke-GeneratedChecks $ragOutput "rag"
 
     Write-Host "Template validation passed: $output"
 }

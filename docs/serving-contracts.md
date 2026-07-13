@@ -2,6 +2,10 @@
 
 Serving contracts separate the external API product contract from model-specific inference mechanics.
 
+Template-generated deterministic RAG projects expose `POST /v1/generation/rag`
+through a serving contract. The contract is synchronous and intentionally has no
+batch or streaming route.
+
 The current breast-cancer workload now has two separate task-level pieces:
 
 - `TabularBreastCancerAdapter`: loads the champion model, validates domain input, preprocesses tabular rows, runs prediction, postprocesses model output, and reports readiness.
@@ -130,3 +134,12 @@ Serving contracts serialize API responses and batch reports. Monitoring contract
 The image serving response remains compatible for the fixture profile. The real
 DenseNet121 profile may add a bounded optional `top_k` field without exposing a
 1000-element probability vector by default.
+
+## Future Generation Transport
+
+Generation transport values live outside the current FastAPI routes in
+`modelops.generation.serving`. They cover non-streaming responses, ordered
+chunks, terminal usage, cancellation requests, structured errors, and an
+SSE-compatible event shape. A future HTTP adapter may map `GenerationChunk` to
+SSE events, but Phase 73 does not add a generation route or alter the deployed
+API.

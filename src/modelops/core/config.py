@@ -40,6 +40,11 @@ class Settings(BaseSettings):
     modelops_drift_psi_threshold_high: float = 0.25
     modelops_drift_ks_p_value_threshold: float = 0.05
     modelops_drift_min_records: int = 20
+    modelops_rag_max_question_characters: int = 4000
+    modelops_rag_default_top_k: int = 2
+    modelops_rag_max_top_k: int = 5
+    modelops_rag_max_context_characters: int = 8000
+    modelops_rag_prompt_version: str = "1.0.0"
 
     model_config = SettingsConfigDict(
         env_file=".env",
@@ -59,6 +64,10 @@ class Settings(BaseSettings):
             "MODELOPS_REQUEST_TIMEOUT_SECONDS": self.modelops_request_timeout_seconds,
             "MODELOPS_AUDIT_LOG_MAX_BYTES": self.modelops_audit_log_max_bytes,
             "MODELOPS_DRIFT_MIN_RECORDS": self.modelops_drift_min_records,
+            "MODELOPS_RAG_MAX_QUESTION_CHARACTERS": self.modelops_rag_max_question_characters,
+            "MODELOPS_RAG_DEFAULT_TOP_K": self.modelops_rag_default_top_k,
+            "MODELOPS_RAG_MAX_TOP_K": self.modelops_rag_max_top_k,
+            "MODELOPS_RAG_MAX_CONTEXT_CHARACTERS": self.modelops_rag_max_context_characters,
         }
         for variable_name, limit_value in positive_integer_limits.items():
             if limit_value <= 0:
@@ -92,6 +101,16 @@ class Settings(BaseSettings):
                 "MODELOPS_AUDIT_LOG_PATH is invalid: must not be empty when "
                 "MODELOPS_AUDIT_LOG_ENABLED is true."
             )
+
+        if self.modelops_rag_default_top_k > self.modelops_rag_max_top_k:
+            raise ValueError(
+                "MODELOPS_RAG_DEFAULT_TOP_K is invalid: received "
+                f"{self.modelops_rag_default_top_k}; expected value to be <= "
+                f"MODELOPS_RAG_MAX_TOP_K ({self.modelops_rag_max_top_k})."
+            )
+
+        if not self.modelops_rag_prompt_version.strip():
+            raise ValueError("MODELOPS_RAG_PROMPT_VERSION is invalid: must not be empty.")
 
         if self.modelops_audit_log_backup_count < 1:
             raise ValueError(

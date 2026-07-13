@@ -24,15 +24,16 @@ services so the complete workflow can be inspected and run without cloud account
 
 ## Reference Workloads
 
-The platform now includes runnable tabular, image-classification, and
-text-classification reference workloads. The text classifier is a small
+The platform now includes runnable tabular, image-classification,
+text-classification, and deterministic offline RAG reference workloads. The text classifier is a small
 deterministic ONNX fixture used to validate architecture and CI, not a
 production NLP model. See [the text-classification reference workload](docs/nlp-text-classification-reference.md).
 
-The platform also defines task-agnostic LLM and RAG contracts for future work.
-They are architecture-only contracts: no real provider, local LLM, vector
-database, production retrieval pipeline, or generation API is included. See
-[the LLM/RAG contract design](docs/llm-rag-contract-design.md).
+The deterministic RAG workload uses a fixed in-memory keyword corpus and a
+grounded deterministic generator. It proves the LLM/RAG contracts and CI path,
+but is not a production LLM, semantic retriever, vector database, or real
+generative AI system. See [the deterministic RAG reference](docs/deterministic-rag-reference.md)
+and [the LLM/RAG contract design](docs/llm-rag-contract-design.md).
 
 ## Problem Solved
 
@@ -67,6 +68,8 @@ For a fast review, start here:
   summary, and drift-analysis boundary for selected workloads.
 - [Template v2](docs/template-v2.md) - Copier workload selection, manifest, and
   generated contract wiring.
+- [Deterministic RAG reference](docs/deterministic-rag-reference.md) - offline
+  fixture corpus, keyword retrieval, grounded generation, and limitations.
 - [Generated runtime CI](docs/generated-runtime-ci.md) - Linux CI smoke tests
   for both supported generated projects.
 - [Generated project CI/CD](docs/generated-project-cicd.md) - workload-aware
@@ -184,16 +187,20 @@ pip install copier
 copier copy templates/ai-modelops-template ../my-new-modelops-project
 ```
 
-Template v2 generates two fully runnable CPU reference projects:
+Template v2 generates four workload-aware CPU reference paths:
 
 - `tabular` + `classification` + `sklearn` + `synchronous` + `cpu`
 - `image` + `classification` + `onnx` + `synchronous` + `cpu`
+- `text` + `classification` + `onnx` + `synchronous` + `cpu`
+- `llm` + `generation` + `deterministic` + `synchronous` + `cpu`
 
 The image workload is a deterministic ONNX fixture for red/blue dominant image
 classification. It is not a production CV model, and it does not add object
 detection, segmentation, video, NLP, LLM, CUDA, or cloud deployment support.
 
-The image reference also supports an explicit DenseNet121 ONNX profile. The
+The deterministic RAG path exposes `POST /v1/generation/rag` in generated
+projects and has no batch or streaming route. The image reference also supports
+an explicit DenseNet121 ONNX profile. The
 fixture remains the default for offline CI; DenseNet artifacts must be exported
 or supplied separately. See
 [docs/densenet121-onnx-reference.md](docs/densenet121-onnx-reference.md).
@@ -210,7 +217,7 @@ See [docs/template-v2.md](docs/template-v2.md) for supported combinations and
 [docs/template-validation.md](docs/template-validation.md) for generated-project
 validation details.
 
-GitHub Actions also starts both supported generated projects in isolated Linux
+GitHub Actions also starts all four supported generated projects in isolated Linux
 runners and exercises their real serving paths. See
 [docs/generated-runtime-ci.md](docs/generated-runtime-ci.md) and
 [docs/generated-project-cicd.md](docs/generated-project-cicd.md) for the

@@ -5,6 +5,11 @@ classification and a lightweight ONNX image-classification fixture. It still
 rejects unsupported workload combinations instead of producing misleading
 runtime code.
 
+It also supports the deterministic offline RAG combination
+`llm + generation + deterministic + synchronous + cpu`, including a generated
+`POST /v1/generation/rag` reference path without provider or vector-database
+dependencies.
+
 ## Supported Combinations
 
 The complete generated implementations currently support:

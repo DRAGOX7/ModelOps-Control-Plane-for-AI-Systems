@@ -2,8 +2,9 @@
 
 Use this checklist before tagging a public release.
 
-- Review [LLM/RAG contract design](llm-rag-contract-design.md); confirm no
-  provider or runtime generation is claimed.
+- Review [LLM/RAG contract design](llm-rag-contract-design.md) and the
+  [deterministic RAG reference](deterministic-rag-reference.md); confirm the
+  fixture is described as offline and deterministic, not as a production LLM.
 
 ## v0.3.0 Checklist
 
@@ -37,11 +38,13 @@ dvc dag
 docker compose config
 ```
 
-- Validate both supported generated Template v2 serving paths:
+- Validate all supported generated Template v2 serving paths:
 
 ```powershell
 python scripts/validate_generated_runtime.py --workload tabular
 python scripts/validate_generated_runtime.py --workload image
+python scripts/validate_generated_runtime.py --workload text
+python scripts/validate_generated_runtime.py --workload rag
 ```
 
 - Confirm the `generated-project-runtime` GitHub Actions matrix is green and

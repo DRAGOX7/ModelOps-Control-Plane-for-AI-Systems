@@ -42,6 +42,10 @@ def test_metadata_includes_selected_contracts() -> None:
     assert payload["adapter"] == "text_classification"
     assert payload["serving_contract"] == "text_classification"
     assert payload["monitoring_contract"] == "text_classification"
+{% elif task_modality == "llm" %}
+    assert payload["adapter"] == "deterministic_grounded_generation"
+    assert payload["serving_contract"] == "deterministic_rag"
+    assert payload["monitoring_contract"] == "deterministic_rag"
 {% else %}
     assert payload["adapter"] == "tabular_classification"
     assert payload["serving_contract"] == "tabular_classification"
@@ -119,6 +123,32 @@ def test_workload_components_are_paired() -> None:
     assert components.adapter.adapter_name == "text_classification"
     assert components.serving_contract.contract_name == "text_classification"
     assert components.monitoring_contract.monitoring_name == "text_classification"
+{% elif task_modality == "llm" %}
+def test_rag_generation_is_deterministic_and_cited() -> None:
+    client = TestClient(app)
+    response = client.post("/v1/generation/rag", json={"question": "What does ModelOps manage?", "top_k": 2})
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["answer"].startswith("ModelOps manages model lifecycle")
+    assert payload["citations"] == ["doc-modelops"]
+    assert payload["retrieved_documents"] == ["doc-modelops"]
+    assert payload["prompt_version"] == "1.0.0"
+
+
+def test_rag_invalid_and_unknown_questions_fail_safely() -> None:
+    client = TestClient(app)
+    assert client.post("/v1/generation/rag", json={"question": "   "}).status_code >= 400
+    assert client.post("/v1/generation/rag", json={"question": "What is unrelated?"}).status_code >= 400
+    assert client.post("/v1/generation/rag", json={"question": "What?", "top_k": 6}).status_code >= 400
+
+
+def test_workload_components_are_paired() -> None:
+    components = get_workload_components()
+
+    assert components.adapter.adapter_name == "deterministic_grounded_generation"
+    assert components.serving_contract.contract_name == "deterministic_rag"
+    assert components.monitoring_contract.monitoring_name == "deterministic_rag"
 {% else %}
 def test_prediction_uses_generated_tabular_contract() -> None:
     client = TestClient(app)

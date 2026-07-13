@@ -95,6 +95,27 @@ def run_workload(base_url: str) -> None:
     status, _ = request("POST", f"{base_url}/v1/predictions/text", invalid, "application/json")
     if status < 400:
         raise SmokeFailure("empty text input was accepted")
+{% elif task_modality == "llm" %}
+def run_workload(base_url: str) -> None:
+    valid = json.dumps({"question": "What does ModelOps manage?", "top_k": 2}).encode()
+    status, response = request("POST", f"{base_url}/v1/generation/rag", valid, "application/json")
+    payload = json.loads(response)
+    if status != 200 or payload.get("answer", "") == "" or payload.get("citations") != ["doc-modelops"]:
+        raise SmokeFailure("deterministic RAG response or citations were invalid")
+    if payload.get("retrieved_documents") != ["doc-modelops"]:
+        raise SmokeFailure("deterministic RAG retrieval order was invalid")
+    unknown = json.dumps({"question": "What is unrelated?"}).encode()
+    status, _ = request("POST", f"{base_url}/v1/generation/rag", unknown, "application/json")
+    if status < 400:
+        raise SmokeFailure("unknown RAG question was accepted without context")
+    empty = json.dumps({"question": "   "}).encode()
+    status, _ = request("POST", f"{base_url}/v1/generation/rag", empty, "application/json")
+    if status < 400:
+        raise SmokeFailure("empty RAG question was accepted")
+    invalid_top_k = json.dumps({"question": "What does ModelOps manage?", "top_k": 6}).encode()
+    status, _ = request("POST", f"{base_url}/v1/generation/rag", invalid_top_k, "application/json")
+    if status < 400:
+        raise SmokeFailure("invalid RAG top_k was accepted")
 {% else %}
 def run_workload(base_url: str) -> None:
     body = json.dumps({"example_feature": 1.0}).encode()
@@ -118,7 +139,7 @@ def run_workload(base_url: str) -> None:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Run generated workload runtime smoke checks.")
-    parser.add_argument("--workload", required=True, choices=("tabular", "image", "text"))
+    parser.add_argument("--workload", required=True, choices=("tabular", "image", "text", "rag"))
     parser.add_argument("--port", type=int, default={{ api_port }})
     parser.add_argument("--timeout", type=float, default=30.0)
     args = parser.parse_args()

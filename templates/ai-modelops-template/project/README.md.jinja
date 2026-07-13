@@ -42,6 +42,14 @@ The generated image reference workload uses:
 - Model adapter: `image_classification`
 - Serving contract: `image_classification`
 - Monitoring contract: `image_classification`
+{% elif task_modality == "llm" %}
+The generated deterministic RAG reference workload uses:
+
+- Generation adapter: `deterministic_grounded_generation`
+- Prompt contract: `deterministic_rag_prompt`
+- Retriever: `in_memory_keyword`
+- Serving endpoint: `POST /v1/generation/rag`
+- Fixed local corpus and no external provider or vector database
 {% else %}
 The generated tabular reference workload uses:
 
@@ -56,6 +64,8 @@ The generated tabular reference workload uses:
 - Replace the deterministic tokenizer and fixture in `src/{{ package_name }}/tasks/text_classification/` with a project-specific text pipeline.
 {% elif task_modality == "image" %}
 - Replace the image preprocessing and fixture in `src/{{ package_name }}/tasks/image_classification/` with a project-specific image pipeline.
+{% elif task_modality == "llm" %}
+- Replace the fixture corpus, keyword retriever, prompt contract, and deterministic generator in `src/{{ package_name }}/tasks/rag/` with project-specific RAG components.
 {% else %}
 - Define the feature schema in `src/{{ package_name }}/tasks/tabular_classification/contract.py`.
 {% endif %}

@@ -1,0 +1,38 @@
+from dataclasses import dataclass
+
+
+@dataclass(frozen=True)
+class FixtureDocument:
+    document_id: str
+    chunk_id: str
+    text: str
+    source_uri: str
+    topic: str
+
+
+FIXTURE_CORPUS = (
+    FixtureDocument(
+        "doc-modelops",
+        "doc-modelops-1",
+        (
+            "ModelOps manages model lifecycle, promotion, rollback, serving, "
+            "monitoring, and governance."
+        ),
+        "fixture://modelops/overview",
+        "modelops",
+    ),
+    FixtureDocument(
+        "doc-mlflow",
+        "doc-mlflow-1",
+        "MLflow supports experiment tracking, model registry, artifacts, and lifecycle management.",
+        "fixture://modelops/mlflow",
+        "mlflow",
+    ),
+    FixtureDocument(
+        "doc-dvc",
+        "doc-dvc-1",
+        "DVC versions data and reproducible pipeline stages.",
+        "fixture://modelops/dvc",
+        "dvc",
+    ),
+)

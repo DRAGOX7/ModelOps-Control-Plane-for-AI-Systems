@@ -1,0 +1,40 @@
+from collections import Counter
+from typing import Any
+
+
+class DeterministicRAGMonitoringContract:
+    monitoring_name = "deterministic_rag"
+
+    def create_observation(self, *, request_id: str, question: str, result: Any) -> dict[str, object]:
+        return {
+            "request_id": request_id,
+            "question_character_count": len(question),
+            "prompt_id": result.prompt_id,
+            "prompt_version": result.prompt_version,
+            "input_tokens": result.input_tokens,
+            "output_tokens": result.output_tokens,
+            "total_tokens": result.input_tokens + result.output_tokens,
+            "retrieval_latency_ms": result.retrieval_latency_ms,
+            "generation_latency_ms": result.generation_latency_ms,
+            "total_latency_ms": result.total_latency_ms,
+            "retrieved_document_count": len(result.retrieved_documents),
+            "citation_count": len(result.citations),
+            "stop_reason": result.stop_reason,
+            "source_ids": result.citations,
+        }
+
+    def summarize_predictions(self, records: list[dict[str, Any]]) -> dict[str, Any]:
+        return {
+            "total_requests": len(records),
+            "citation_rate": sum(int(record.get("citation_count", 0)) > 0 for record in records) / len(records) if records else None,
+            "stop_reason_distribution": dict(Counter(str(record.get("stop_reason")) for record in records)),
+        }
+
+    def build_drift_report(self, records: list[dict[str, Any]]) -> dict[str, Any]:
+        return {
+            "method": "rag_operational_statistics",
+            "record_count": len(records),
+            "monitored_fields": ["question_character_count", "input_tokens", "output_tokens", "retrieved_document_count", "citation_count", "total_latency_ms"],
+            "drift_detected": False,
+            "note": "Reference monitoring is operational only; it is not semantic drift.",
+        }

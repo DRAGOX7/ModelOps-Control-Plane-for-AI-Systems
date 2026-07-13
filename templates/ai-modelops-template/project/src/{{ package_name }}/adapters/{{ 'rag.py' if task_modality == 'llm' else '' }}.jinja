@@ -1,0 +1,11 @@
+from {{ package_name }}.tasks.rag.pipeline import DeterministicRAGPipeline
+
+
+class DeterministicGroundedGenerationAdapter:
+    adapter_name = "deterministic_grounded_generation"
+
+    def __init__(self, pipeline: DeterministicRAGPipeline) -> None:
+        self.pipeline = pipeline
+
+    def readiness_details(self) -> dict[str, object]:
+        return {"model_loaded": True, **self.pipeline.readiness_details()}

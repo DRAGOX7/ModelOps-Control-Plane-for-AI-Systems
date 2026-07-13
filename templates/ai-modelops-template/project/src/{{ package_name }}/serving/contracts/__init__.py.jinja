@@ -3,6 +3,8 @@ from {{ package_name }}.serving.contracts.base import BatchSerialization, Servin
 from {{ package_name }}.serving.contracts.image import ImageClassificationServingContract
 {% elif task_modality == "text" %}
 from {{ package_name }}.serving.contracts.text import TextClassificationServingContract
+{% elif task_modality == "llm" %}
+from {{ package_name }}.serving.contracts.rag import RAGPredictionRequest, RAGPredictionResponse
 {% else %}
 from {{ package_name }}.serving.contracts.tabular import TabularClassificationServingContract
 {% endif %}
@@ -14,6 +16,9 @@ __all__ = [
     "ImageClassificationServingContract",
 {% elif task_modality == "text" %}
     "TextClassificationServingContract",
+{% elif task_modality == "llm" %}
+    "RAGPredictionRequest",
+    "RAGPredictionResponse",
 {% else %}
     "TabularClassificationServingContract",
 {% endif %}

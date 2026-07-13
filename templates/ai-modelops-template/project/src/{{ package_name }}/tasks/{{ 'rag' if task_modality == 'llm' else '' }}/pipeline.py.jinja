@@ -1,0 +1,57 @@
+from __future__ import annotations
+
+from dataclasses import dataclass
+from time import perf_counter
+
+from .generation_adapter import DeterministicGroundedGenerationAdapter
+from .prompt_contract import DeterministicRAGPromptContract
+from .retriever import InMemoryKeywordRetriever
+
+
+@dataclass(frozen=True)
+class RAGResult:
+    answer: str
+    citations: list[str]
+    retrieved_documents: list[str]
+    prompt_id: str
+    prompt_version: str
+    retrieval_latency_ms: float
+    generation_latency_ms: float
+    total_latency_ms: float
+    input_tokens: int
+    output_tokens: int
+    stop_reason: str
+
+
+class DeterministicRAGPipeline:
+    def __init__(self) -> None:
+        self.retriever = InMemoryKeywordRetriever()
+        self.prompt = DeterministicRAGPromptContract()
+        self.adapter = DeterministicGroundedGenerationAdapter()
+
+    def generate(self, question: str, top_k: int) -> RAGResult:
+        self.prompt.validate(question)
+        started = perf_counter()
+        retrieval_started = perf_counter()
+        documents = self.retriever.retrieve(question, top_k)
+        retrieval_latency = (perf_counter() - retrieval_started) * 1000
+        if not documents:
+            raise ValueError("insufficient retrieval context for the question.")
+        grounded_prompt = self.prompt.build(question, documents)
+        answer, citations, input_tokens, generation_latency = self.adapter.generate(grounded_prompt)
+        return RAGResult(
+            answer=answer,
+            citations=citations,
+            retrieved_documents=[document.document_id for document, _ in documents],
+            prompt_id=self.prompt.prompt_id,
+            prompt_version=self.prompt.prompt_version,
+            retrieval_latency_ms=retrieval_latency,
+            generation_latency_ms=generation_latency,
+            total_latency_ms=(perf_counter() - started) * 1000,
+            input_tokens=input_tokens,
+            output_tokens=len(answer.split()),
+            stop_reason="stop",
+        )
+
+    def readiness_details(self) -> dict[str, object]:
+        return {"ready": True, **self.retriever.readiness_details(), **self.adapter.readiness_details()}

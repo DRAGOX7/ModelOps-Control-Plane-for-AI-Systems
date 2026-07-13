@@ -109,6 +109,28 @@ def _supported_text_answers() -> dict[str, str]:
     }
 
 
+def _supported_rag_answers() -> dict[str, str]:
+    return {
+        "project_name": "Deterministic RAG Validation",
+        "project_slug": "deterministic-rag-validation",
+        "package_name": "rag_modelops",
+        "app_name": "rag-modelops-api",
+        "model_name": "deterministic-rag",
+        "model_alias": "champion",
+        "task_modality": "llm",
+        "task_type": "generation",
+        "model_framework": "deterministic",
+        "serving_mode": "synchronous",
+        "hardware_target": "cpu",
+        "target_column": "label",
+        "positive_class_label": "positive",
+        "negative_class_label": "negative",
+        "enable_json_batch": "false",
+        "enable_file_batch": "false",
+        "enable_drift_monitoring": "true",
+    }
+
+
 def test_template_v2_generates_supported_tabular_project(tmp_path: Path) -> None:
     project_dir = tmp_path / "generated"
 
@@ -138,6 +160,8 @@ def test_template_v2_generates_supported_tabular_project(tmp_path: Path) -> None
             "json_batch": True,
             "file_batch": True,
             "drift_monitoring": True,
+            "retrieval": False,
+            "citations": False,
             "streaming": False,
             "prometheus": True,
             "grafana": True,
@@ -274,6 +298,73 @@ def test_template_v2_generates_supported_text_onnx_project(tmp_path: Path) -> No
     assert _empty_source_files(package_root) == []
 
 
+def test_template_v2_generates_supported_deterministic_rag_project(tmp_path: Path) -> None:
+    project_dir = tmp_path / "generated-rag"
+    result = _copy_template(project_dir, **_supported_rag_answers())
+
+    assert result.returncode == 0, result.stderr + result.stdout
+    workload = yaml.safe_load((project_dir / "configs" / "workload.yaml").read_text())
+    assert workload["workload"] == {
+        "name": "deterministic_rag",
+        "modality": "llm",
+        "task_type": "generation",
+    }
+    assert workload["runtime"]["framework"] == "deterministic"
+    assert workload["contracts"] == {
+        "model_adapter": "deterministic_grounded_generation",
+        "generation_adapter": "deterministic_grounded_generation",
+        "prompt_contract": "deterministic_rag_prompt",
+        "retriever": "in_memory_keyword",
+        "rag_pipeline": "deterministic_rag",
+        "serving_contract": "deterministic_rag",
+        "monitoring_contract": "deterministic_rag",
+    }
+    assert workload["capabilities"] == {
+        "single_generation": True,
+        "retrieval": True,
+        "citations": True,
+        "streaming": False,
+        "tool_calling": False,
+        "structured_output": False,
+        "json_batch": False,
+        "file_batch": False,
+        "drift_monitoring": True,
+        "prometheus": True,
+        "grafana": True,
+        "backup_restore": True,
+        "security_scans": True,
+    }
+    package_root = project_dir / "src" / "rag_modelops"
+    for path in (
+        package_root / "adapters" / "rag.py",
+        package_root / "serving" / "contracts" / "rag.py",
+        package_root / "monitoring" / "contracts" / "rag.py",
+        package_root / "tasks" / "rag" / "pipeline.py",
+    ):
+        assert path.exists()
+    for path in (
+        package_root / "adapters" / "tabular.py",
+        package_root / "adapters" / "image.py",
+        package_root / "adapters" / "text.py",
+        package_root / "tasks" / "tabular_classification",
+        package_root / "tasks" / "image_classification",
+    ):
+        assert not path.exists()
+    dependencies = _project_dependencies(project_dir)
+    assert not dependencies & {
+        "pandas",
+        "scikit-learn",
+        "onnx",
+        "onnxruntime",
+        "pillow",
+        "python-multipart",
+    }
+    routes = (package_root / "serving" / "routes.py").read_text()
+    assert '"/v1/generation/rag"' in routes
+    assert '"/predict/batch"' not in routes
+    assert _empty_source_files(package_root) == []
+
+
 def test_template_v2_renders_real_image_profile_without_changing_ci_default(
     tmp_path: Path,
 ) -> None:
@@ -311,16 +402,17 @@ def test_template_v2_rejects_invalid_package_name(tmp_path: Path) -> None:
     [
         (
             {"task_modality": "image", "task_type": "classification"},
-            "Only tabular classification with sklearn/synchronous/cpu, image "
-            "classification with onnx/synchronous/cpu, or text classification "
-            "with onnx/synchronous/cpu",
+            "deterministic RAG generation with synchronous/cpu is fully supported",
         ),
         (
             {"task_type": "object_detection", "model_framework": "sklearn"},
             "object_detection cannot use sklearn",
         ),
         (
-            {"task_modality": "llm", "task_type": "generation", "enable_file_batch": "true"},
+            {
+                **_supported_rag_answers(),
+                "enable_file_batch": "true",
+            },
             "LLM generation cannot enable file batch",
         ),
     ],

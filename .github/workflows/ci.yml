@@ -68,6 +68,8 @@ jobs:
             port: 8122
           - workload: text
             port: 8123
+          - workload: rag
+            port: 8124
 
     steps:
       - name: Check out repository

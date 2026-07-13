@@ -1,0 +1,22 @@
+from __future__ import annotations
+
+import re
+from time import perf_counter
+
+from .contract import RAG_ADAPTER_NAME
+
+
+class DeterministicGroundedGenerationAdapter:
+    adapter_name = RAG_ADAPTER_NAME
+
+    def generate(self, grounded_prompt: str) -> tuple[str, list[str], int, float]:
+        started = perf_counter()
+        matches = re.findall(r"\[([a-z0-9-]+)\] ([^\n]+)", grounded_prompt)
+        if not matches:
+            raise ValueError("retrieved context is required.")
+        answer = matches[0][1]
+        input_tokens = len(grounded_prompt.split())
+        return answer, [document_id for document_id, _ in matches], input_tokens, (perf_counter() - started) * 1000
+
+    def readiness_details(self) -> dict[str, object]:
+        return {"ready": True, "adapter_name": self.adapter_name, "provider": "deterministic"}

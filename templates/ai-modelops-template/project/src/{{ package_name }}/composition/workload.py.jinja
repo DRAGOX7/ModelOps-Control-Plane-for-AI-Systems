@@ -20,6 +20,11 @@ from {{ package_name }}.core.config import get_settings
 from {{ package_name }}.monitoring.contracts.text import TextClassificationMonitoringContract
 from {{ package_name }}.serving.contracts.text import TextClassificationServingContract
 from {{ package_name }}.tasks.text_classification.model_fixture import generate_fixture_model
+{% elif task_modality == "llm" %}
+from {{ package_name }}.adapters.rag import DeterministicGroundedGenerationAdapter
+from {{ package_name }}.monitoring.contracts.rag import DeterministicRAGMonitoringContract
+from {{ package_name }}.serving.contracts.rag import DeterministicRAGServingContract
+from {{ package_name }}.tasks.rag.pipeline import DeterministicRAGPipeline
 {% else %}
 from {{ package_name }}.adapters.tabular import TabularClassificationAdapter
 from {{ package_name }}.monitoring.contracts.tabular import (
@@ -39,6 +44,11 @@ class WorkloadComponents:
     adapter: TextClassificationAdapter
     serving_contract: TextClassificationServingContract
     monitoring_contract: TextClassificationMonitoringContract
+{% elif task_modality == "llm" %}
+    adapter: DeterministicGroundedGenerationAdapter
+    pipeline: DeterministicRAGPipeline
+    serving_contract: DeterministicRAGServingContract
+    monitoring_contract: DeterministicRAGMonitoringContract
 {% else %}
     adapter: TabularClassificationAdapter
     serving_contract: TabularClassificationServingContract
@@ -78,6 +88,14 @@ def get_workload_components() -> WorkloadComponents:
         adapter=TextClassificationAdapter(model_path=model_path),
         serving_contract=TextClassificationServingContract(),
         monitoring_contract=TextClassificationMonitoringContract(),
+    )
+{% elif task_modality == "llm" %}
+    pipeline = DeterministicRAGPipeline()
+    return WorkloadComponents(
+        adapter=DeterministicGroundedGenerationAdapter(pipeline),
+        pipeline=pipeline,
+        serving_contract=DeterministicRAGServingContract(),
+        monitoring_contract=DeterministicRAGMonitoringContract(),
     )
 {% else %}
     return WorkloadComponents(

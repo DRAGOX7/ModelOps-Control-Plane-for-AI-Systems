@@ -4,6 +4,10 @@ The `modelops.adapters` package defines a task-agnostic adapter contract for
 future model-serving implementations. The contract exists to separate reusable
 platform infrastructure from task-specific prediction mechanics.
 
+The deterministic RAG reference workload exercises the generation and retrieval
+contracts separately; it is not a second `ModelAdapter` implementation and does
+not change the tabular model adapter registry.
+
 Important current-state note: the deployed breast-cancer API still uses the
 tabular workload and preserves its existing routes, schemas, prediction outputs,
 model aliases, and Docker behavior. The repository also includes a lightweight

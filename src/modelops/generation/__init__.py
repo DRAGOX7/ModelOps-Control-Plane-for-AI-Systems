@@ -1,5 +1,6 @@
 """Task-agnostic contracts for future text generation and RAG workloads."""
 
+from modelops.generation.contracts.rag import RAGPipeline, RAGRequest
 from modelops.generation.registry import (
     ContractAlreadyRegisteredError,
     ContractNotFoundError,
@@ -14,4 +15,6 @@ __all__ = [
     "GenerationAdapterRegistry",
     "PromptContractRegistry",
     "RetrieverRegistry",
+    "RAGPipeline",
+    "RAGRequest",
 ]
