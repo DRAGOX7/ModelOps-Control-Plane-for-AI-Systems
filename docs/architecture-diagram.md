@@ -1,5 +1,9 @@
 # Architecture Diagram
 
+The application composition also wires a process-wide SQLite-backed job service
+with bounded local workers. It is a single-node extension for long-running
+operations, not a distributed queue.
+
 This diagram is source documentation for the production-style local ModelOps
 Control Plane. It describes implemented local components plus CI/release
 evidence flows. It does not claim cloud production deployment.

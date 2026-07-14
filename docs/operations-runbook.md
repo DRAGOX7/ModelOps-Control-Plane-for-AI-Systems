@@ -3,6 +3,21 @@
 This runbook is for local or simple staging operation of ModelOps Control Plane.
 It assumes Docker Compose and PowerShell or a compatible shell are available.
 
+## Background Jobs
+
+Submit and inspect the deterministic reference job with the regular API key:
+
+```powershell
+$headers = @{ "X-API-Key" = "change-me-api-key" }
+$body = @{ job_type = "deterministic_batch_inference"; payload = @{ records = @(@{ x = 1.0 }) } } | ConvertTo-Json
+Invoke-RestMethod http://localhost:8000/v1/jobs -Method Post -Headers $headers -Body $body -ContentType "application/json"
+Invoke-RestMethod http://localhost:8000/v1/jobs -Headers $headers
+```
+
+Poll the returned job ID, fetch `/result`, or request `/cancel`. Running jobs
+interrupted by restart are marked `WORKER_RESTART_INTERRUPTED`; queued jobs
+whose payload is not retained are marked `WORKER_RESTART_PAYLOAD_UNAVAILABLE`.
+
 ## Start Stack
 
 ```powershell

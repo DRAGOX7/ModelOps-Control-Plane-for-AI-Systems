@@ -26,6 +26,11 @@ class ApiErrorCode:
     PAYLOAD_TOO_LARGE = "PAYLOAD_TOO_LARGE"
     BATCH_SIZE_EXCEEDED = "BATCH_SIZE_EXCEEDED"
     REQUEST_TIMEOUT = "REQUEST_TIMEOUT"
+    JOB_NOT_FOUND = "JOB_NOT_FOUND"
+    JOB_QUEUE_FULL = "JOB_QUEUE_FULL"
+    JOB_CANCELLATION_FAILED = "JOB_CANCELLATION_FAILED"
+    JOB_EXECUTION_FAILED = "JOB_EXECUTION_FAILED"
+    JOB_STORE_UNAVAILABLE = "JOB_STORE_UNAVAILABLE"
 
 
 def _json_safe_error_context(value: Any) -> Any:
@@ -237,4 +242,45 @@ def model_promotion_failed_error(message: str) -> HTTPException:
         status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
         error_code=ApiErrorCode.MODEL_PROMOTION_FAILED,
         message=message,
+    )
+
+
+def job_not_found_error(job_id: str) -> HTTPException:
+    return api_error(
+        status_code=status.HTTP_404_NOT_FOUND,
+        error_code=ApiErrorCode.JOB_NOT_FOUND,
+        message="Background job was not found.",
+        details={"job_id": job_id},
+    )
+
+
+def job_queue_full_error() -> HTTPException:
+    return api_error(
+        status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+        error_code=ApiErrorCode.JOB_QUEUE_FULL,
+        message="Background job queue is full. Try again later.",
+    )
+
+
+def job_cancellation_failed_error(message: str) -> HTTPException:
+    return api_error(
+        status_code=status.HTTP_409_CONFLICT,
+        error_code=ApiErrorCode.JOB_CANCELLATION_FAILED,
+        message=message,
+    )
+
+
+def job_execution_failed_error(message: str) -> HTTPException:
+    return api_error(
+        status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+        error_code=ApiErrorCode.JOB_EXECUTION_FAILED,
+        message=message,
+    )
+
+
+def job_store_unavailable_error() -> HTTPException:
+    return api_error(
+        status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+        error_code=ApiErrorCode.JOB_STORE_UNAVAILABLE,
+        message="Background job store is unavailable.",
     )

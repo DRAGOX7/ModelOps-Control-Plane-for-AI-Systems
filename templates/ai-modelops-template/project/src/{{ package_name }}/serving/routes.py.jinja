@@ -91,7 +91,10 @@ def predict_text_batch_route(request: TextBatchPredictionRequest) -> TextBatchPr
 {% elif task_modality == "llm" %}
 @router.post("/v1/generation/rag", response_model=RAGPredictionResponse)
 def predict_rag_route(request: RAGPredictionRequest) -> RAGPredictionResponse:
-    return predict_rag(request)
+    try:
+        return predict_rag(request)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
 {% else %}
 @router.post("/predict", response_model=PredictionResponse)
 def predict(request: PredictionRequest) -> PredictionResponse:

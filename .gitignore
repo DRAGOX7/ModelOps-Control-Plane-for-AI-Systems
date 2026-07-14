@@ -83,6 +83,9 @@ reports/batch_predictions/*
 reports/audit/*.jsonl
 reports/audit/*.jsonl.*
 
+# Background-job database and generated artifacts
+reports/jobs/
+
 # Generated release/security artifacts
 sbom/
 security-reports/

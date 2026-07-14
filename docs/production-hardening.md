@@ -587,3 +587,12 @@ The current `/v1` product API now routes prediction request conversion and respo
 ### Monitoring Contract Hardening
 
 The current task-monitoring boundary supports only the tabular breast-cancer workload. Future hardening should add CI matrix tests for each workload monitoring contract, scheduled drift jobs, reviewed task-specific quality metrics, alert routing for drift and data-quality regressions, and contract-version migration guidance before additional workloads are added.
+
+### Background Job Hardening
+
+The repository includes a single-node SQLite-backed job framework with bounded
+workers and cooperative cancellation. Production deployment would require a
+distributed queue/worker backend, durable allowlisted payload storage,
+idempotency keys, retry and dead-letter policy, multi-replica coordination,
+queue SLOs, and stronger artifact retention controls. The local implementation
+does not provide those guarantees.

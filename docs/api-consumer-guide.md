@@ -4,6 +4,13 @@ This guide covers the stable `/v1` API surface for local consumers of the
 ModelOps Control Plane. The unversioned routes remain available for backward
 compatibility, but new integrations should use `/v1`.
 
+## Background Jobs
+
+Long-running local reference work can be submitted through authenticated
+`/v1/jobs` endpoints. Submit `deterministic_batch_inference`, poll its status,
+then fetch the result. Jobs are single-node and bounded, not a distributed
+queue. See [background jobs](background-jobs.md) for lifecycle and recovery.
+
 ## Base URL
 
 Local Docker Compose default:

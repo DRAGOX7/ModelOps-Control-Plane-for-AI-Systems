@@ -40,6 +40,11 @@ They define generation, prompts, retrieval, RAG orchestration, streaming
 events, and privacy-safe monitoring without shipping a provider or vector
 database.
 
+Phase 75 adds a generic local job boundary: SQLite persistence, a bounded worker
+executor, explicit handler registry, cooperative cancellation, and application
+composition wiring. The initial deterministic batch handler is a reference
+workload and does not alter synchronous prediction behavior.
+
 Phase 74 adds a deterministic offline RAG reference workload for the template
 and generated-runtime CI. It uses a fixed in-memory keyword corpus and a
 deterministic grounded generator; it is not connected to the deployed tabular

@@ -156,6 +156,11 @@ contracts. The image reference workload uses the same boundary pattern with
 lightweight ONNX, serving, and monitoring contracts. NLP, LLM, object-detection,
 segmentation, video, CUDA, and multi-modal serving are not supported.
 
+Background-job contracts, persistence, executor lifecycle, and transition rules
+are reusable platform infrastructure. Concrete handlers are registered by
+application composition; the generic `modelops.jobs` package does not import
+task workloads.
+
 ## Template v2 Status
 
 Template v2 mirrors these boundaries in generated projects. It creates separate

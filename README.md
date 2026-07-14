@@ -95,6 +95,8 @@ For a fast review, start here:
   commands.
 - [Operational smoke check](docs/operational-smoke-check.md) - one-command
   service, readiness, registry, prediction, monitoring, and audit check.
+- [Background jobs](docs/background-jobs.md) - persistent bounded local workers,
+  job lifecycle, cancellation, recovery, and API usage.
 - [Backup and restore](docs/backup-and-restore.md) - local backup,
   verification, and restore automation.
 - [Isolated restore drill](docs/restore-drill.md) - temporary Docker restore

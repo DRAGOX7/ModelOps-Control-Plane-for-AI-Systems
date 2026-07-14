@@ -34,6 +34,14 @@ def test_default_settings_are_valid() -> None:
         ("modelops_drift_min_records", 0, "MODELOPS_DRIFT_MIN_RECORDS"),
         ("modelops_request_timeout_seconds", 0, "MODELOPS_REQUEST_TIMEOUT_SECONDS"),
         ("modelops_request_timeout_seconds", -1, "MODELOPS_REQUEST_TIMEOUT_SECONDS"),
+        ("modelops_job_max_workers", 0, "MODELOPS_JOB_MAX_WORKERS"),
+        ("modelops_job_queue_capacity", 0, "MODELOPS_JOB_QUEUE_CAPACITY"),
+        ("modelops_job_retention_days", 0, "MODELOPS_JOB_RETENTION_DAYS"),
+        (
+            "modelops_job_shutdown_grace_seconds",
+            0,
+            "MODELOPS_JOB_SHUTDOWN_GRACE_SECONDS",
+        ),
         (
             "modelops_rag_max_question_characters",
             0,
@@ -129,3 +137,8 @@ def test_api_keys_must_not_be_empty_when_configured(field_name: str) -> None:
     assert "configured-key" not in error_message
     assert "input_value" not in error_message
     assert "input_type" not in error_message
+
+
+def test_job_store_path_must_not_be_empty() -> None:
+    with pytest.raises(ValueError, match="MODELOPS_JOB_STORE_PATH.*must not be empty"):
+        build_settings(modelops_job_store_path=" ")

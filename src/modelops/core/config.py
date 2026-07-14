@@ -45,6 +45,11 @@ class Settings(BaseSettings):
     modelops_rag_max_top_k: int = 5
     modelops_rag_max_context_characters: int = 8000
     modelops_rag_prompt_version: str = "1.0.0"
+    modelops_job_store_path: str = "reports/jobs/jobs.sqlite3"
+    modelops_job_max_workers: int = 2
+    modelops_job_queue_capacity: int = 100
+    modelops_job_retention_days: int = 30
+    modelops_job_shutdown_grace_seconds: int = 30
 
     model_config = SettingsConfigDict(
         env_file=".env",
@@ -68,6 +73,10 @@ class Settings(BaseSettings):
             "MODELOPS_RAG_DEFAULT_TOP_K": self.modelops_rag_default_top_k,
             "MODELOPS_RAG_MAX_TOP_K": self.modelops_rag_max_top_k,
             "MODELOPS_RAG_MAX_CONTEXT_CHARACTERS": self.modelops_rag_max_context_characters,
+            "MODELOPS_JOB_MAX_WORKERS": self.modelops_job_max_workers,
+            "MODELOPS_JOB_QUEUE_CAPACITY": self.modelops_job_queue_capacity,
+            "MODELOPS_JOB_RETENTION_DAYS": self.modelops_job_retention_days,
+            "MODELOPS_JOB_SHUTDOWN_GRACE_SECONDS": self.modelops_job_shutdown_grace_seconds,
         }
         for variable_name, limit_value in positive_integer_limits.items():
             if limit_value <= 0:
@@ -111,6 +120,9 @@ class Settings(BaseSettings):
 
         if not self.modelops_rag_prompt_version.strip():
             raise ValueError("MODELOPS_RAG_PROMPT_VERSION is invalid: must not be empty.")
+
+        if not self.modelops_job_store_path.strip():
+            raise ValueError("MODELOPS_JOB_STORE_PATH is invalid: must not be empty.")
 
         if self.modelops_audit_log_backup_count < 1:
             raise ValueError(

@@ -2,6 +2,16 @@
 
 The API returns standardized JSON errors with this shape:
 
+## Background Job Errors
+
+| Code | HTTP | Meaning |
+| --- | ---: | --- |
+| `JOB_NOT_FOUND` | 404 | The requested job ID does not exist. |
+| `JOB_QUEUE_FULL` | 429 | The bounded local queue cannot accept more work. |
+| `JOB_CANCELLATION_FAILED` | 409 | The job is terminal or cannot transition. |
+| `JOB_EXECUTION_FAILED` | 500 | A background handler failed. |
+| `JOB_STORE_UNAVAILABLE` | 503 | The local SQLite job store could not be used. |
+
 ```json
 {
   "detail": {

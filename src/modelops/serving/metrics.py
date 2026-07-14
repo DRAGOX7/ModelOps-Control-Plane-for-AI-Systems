@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from prometheus_client import Counter, Histogram
+from prometheus_client import Counter, Gauge, Histogram
 
 PREDICTIONS_TOTAL = Counter(
     "modelops_predictions_total",
@@ -42,6 +42,30 @@ API_ERRORS_TOTAL = Counter(
     "modelops_api_errors_total",
     "Total number of handled API errors.",
     ["error_code", "endpoint"],
+)
+
+JOBS_SUBMITTED_TOTAL = Counter(
+    "modelops_jobs_submitted_total",
+    "Total number of submitted background jobs.",
+    ["job_type"],
+)
+JOBS_STATE_TOTAL = Counter(
+    "modelops_jobs_state_total",
+    "Total number of background jobs entering a terminal or running state.",
+    ["status"],
+)
+JOBS_RUNNING = Gauge(
+    "modelops_jobs_running",
+    "Current number of running background jobs.",
+)
+JOBS_QUEUE_DEPTH = Gauge(
+    "modelops_jobs_queue_depth",
+    "Current local background-job queue depth.",
+)
+JOB_EXECUTION_SECONDS = Histogram(
+    "modelops_job_execution_seconds",
+    "Background-job execution duration in seconds.",
+    ["job_type"],
 )
 
 
@@ -107,3 +131,23 @@ def record_api_error_metrics(
         error_code=error_code,
         endpoint=endpoint,
     ).inc()
+
+
+def record_job_submitted(job_type: str) -> None:
+    JOBS_SUBMITTED_TOTAL.labels(job_type=job_type).inc()
+
+
+def record_job_state(status: str) -> None:
+    JOBS_STATE_TOTAL.labels(status=status).inc()
+    if status == "running":
+        JOBS_RUNNING.inc()
+    elif status in {"succeeded", "failed", "cancelled"}:
+        JOBS_RUNNING.dec()
+
+
+def record_job_execution(job_type: str, duration_seconds: float) -> None:
+    JOB_EXECUTION_SECONDS.labels(job_type=job_type).observe(duration_seconds)
+
+
+def record_job_queue_depth(depth: int) -> None:
+    JOBS_QUEUE_DEPTH.set(depth)

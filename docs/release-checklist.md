@@ -8,6 +8,9 @@ Use this checklist before tagging a public release.
 
 ## v0.3.0 Checklist
 
+- Verify [background jobs](background-jobs.md) remain documented as bounded
+  single-node workers, not a distributed queue.
+
 - Confirm `pyproject.toml`, FastAPI metadata, and OpenAPI metadata are set to
   `0.3.0`.
 - Review [docs/releases/v0.3.0.md](releases/v0.3.0.md) for accurate release
