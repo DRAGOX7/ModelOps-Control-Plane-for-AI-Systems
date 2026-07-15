@@ -61,6 +61,7 @@ from modelops.serving.schemas import (
     PredictionResponse,
     PredictionSummaryResponse,
 )
+from modelops.serving.state_composition import get_state_components
 
 router = APIRouter(prefix="/v1")
 
@@ -83,6 +84,10 @@ def health_live() -> HealthResponse:
 def health_ready() -> HealthResponse:
     try:
         get_prediction_adapter().readiness_details()
+        state = get_state_components()
+        details = state.readiness_details()
+        if not all(value for key, value in details.items() if key.endswith("_ready")):
+            raise RuntimeError("Shared operational state is not ready.")
     except Exception as exc:
         raise model_not_ready_error(str(exc)) from exc
 

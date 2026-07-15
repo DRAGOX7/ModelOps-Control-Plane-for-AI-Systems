@@ -11,6 +11,15 @@ from typing import Any
 from modelops.jobs.models import JobResult
 
 
+@dataclass(frozen=True)
+class JobCapabilities:
+    """Recovery semantics declared by each job handler."""
+
+    idempotent: bool = False
+    retry_on_worker_loss: bool = False
+    max_attempts: int = 1
+
+
 @dataclass
 class JobExecutionContext:
     job_id: str
@@ -39,6 +48,7 @@ class JobHandler(ABC):
     """Explicit contract implemented by one concrete background job type."""
 
     job_type: str
+    capabilities = JobCapabilities()
 
     @abstractmethod
     def validate_payload(self, payload: Mapping[str, Any]) -> Mapping[str, Any]:

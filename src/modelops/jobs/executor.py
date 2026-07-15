@@ -17,7 +17,7 @@ from modelops.jobs.contracts import JobExecutionContext
 from modelops.jobs.errors import JobCancellationError, JobQueueFullError
 from modelops.jobs.models import JobStatus
 from modelops.jobs.registry import JobRegistry
-from modelops.jobs.store import SQLiteJobStore
+from modelops.persistence.contracts import JobRepository
 from modelops.serving.metrics import (
     record_job_execution,
     record_job_queue_depth,
@@ -31,7 +31,7 @@ class BoundedJobExecutor:
     def __init__(
         self,
         *,
-        store: SQLiteJobStore,
+        store: JobRepository,
         registry: JobRegistry,
         artifact_root: Path,
         max_workers: int,

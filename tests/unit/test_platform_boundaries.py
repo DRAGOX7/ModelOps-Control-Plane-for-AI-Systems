@@ -29,6 +29,11 @@ PLATFORM_MODULE_FILES = [
     SRC_ROOT / "modelops" / "serving" / "model_loader.py",
     SRC_ROOT / "modelops" / "serving" / "rate_limit.py",
     SRC_ROOT / "modelops" / "serving" / "timeout.py",
+    SRC_ROOT / "modelops" / "persistence" / "contracts.py",
+    SRC_ROOT / "modelops" / "persistence" / "errors.py",
+    SRC_ROOT / "modelops" / "persistence" / "artifacts.py",
+    SRC_ROOT / "modelops" / "persistence" / "sqlite.py",
+    SRC_ROOT / "modelops" / "persistence" / "postgres.py",
 ]
 
 DISALLOWED_PLATFORM_IMPORT_PREFIXES = (

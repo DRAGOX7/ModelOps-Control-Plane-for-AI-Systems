@@ -107,6 +107,10 @@ For a fast review, start here:
   verification, and restore automation.
 - [Isolated restore drill](docs/restore-drill.md) - temporary Docker restore
   validation without touching normal volumes.
+- [Distributed state and multi-replica coordination](docs/distributed-state-and-multi-replica.md)
+  - PostgreSQL leases, scoped locks, shared MinIO artifacts, and local limits.
+- [Disaster recovery notes](docs/disaster-recovery.md) - PostgreSQL/MinIO
+  recovery rehearsal and migration boundaries.
 - [Screenshot checklist](docs/screenshot-checklist.md) - existing evidence and
   recommended additions.
 
@@ -178,6 +182,7 @@ src/modelops/monitoring/     Drift, prediction logging, summaries
 src/modelops/registry/       MLflow registration and alias promotion
 src/modelops/promotion/      Generic policy contracts, evidence, decisions,
                              and guarded execution
+src/modelops/persistence/    SQLite/PostgreSQL repositories and shared artifacts
 src/modelops/serving/        FastAPI app, schemas, prediction, metrics
 src/modelops/training/       Training config, PyFunc wrapper, train entrypoint
 tests/                       Unit, integration, and e2e test structure
@@ -271,6 +276,24 @@ The isolated restore drill is documented in
 [docs/restore-drill.md](docs/restore-drill.md).
 The unified operational smoke check is documented in
 [docs/operational-smoke-check.md](docs/operational-smoke-check.md).
+
+## Distributed State Mode
+
+The default local workflow remains SQLite-backed and single-instance. For a
+small multi-replica deployment rehearsal, set `MODELOPS_STATE_BACKEND=postgres`,
+give each replica a stable unique `MODELOPS_INSTANCE_ID`, and use the shared
+PostgreSQL and MinIO services. The isolated validation command is:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/validate-multi-replica.ps1
+```
+
+This is coordination evidence for a production-style local control plane, not
+an HA, exactly-once, cloud, or production-capacity claim. See
+[distributed state and multi-replica coordination](docs/distributed-state-and-multi-replica.md)
+and [disaster recovery notes](docs/disaster-recovery.md). The rehearsal seeds
+its isolated registry with the reference model and removes its temporary
+containers, network, and volumes when it completes.
 
 ## End-to-End Workflow
 

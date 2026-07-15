@@ -72,9 +72,10 @@ contain job type, counts, statuses, and checksums, not raw payloads.
 
 ## Limitations And Migration
 
-This implementation is intended for a single local API process. It has no
-distributed locking, multi-replica coordination, durable external queue,
+SQLite mode is intended for a single local API process. PostgreSQL mode adds
+database-backed claiming, leases, heartbeats, shared MinIO payload/artifact
+storage, and multi-replica coordination for a small number of replicas. It has
+no general-purpose distributed queue,
 priority scheduling, hard cancellation, or scheduler. A production migration
-would replace the store/executor boundary with Redis/Celery or another
-distributed worker backend, add idempotency keys, durable payload storage,
-retry policy, and operational dead-letter handling.
+would still require stronger idempotency keys, dead-letter handling, centralized
+operations, and capacity testing. It does not provide exactly-once execution.

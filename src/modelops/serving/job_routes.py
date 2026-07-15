@@ -48,6 +48,10 @@ class JobResponse(BaseModel):
     error_code: str | None
     error_message: str | None
     result_metadata: dict[str, Any]
+    worker_instance_id: str | None = None
+    attempt: int | None = None
+    lease_expires_at: str | None = None
+    state_revision: int | None = None
     links: dict[str, str]
 
 
@@ -80,6 +84,10 @@ def _response(job: Job) -> JobResponse:
         error_code=job.error_code,
         error_message=job.error_message,
         result_metadata=job.result_metadata,
+        worker_instance_id=job.worker_instance_id,
+        attempt=job.attempt_count,
+        lease_expires_at=job.lease_expires_at,
+        state_revision=job.state_revision,
         links={
             "status": f"/v1/jobs/{job.job_id}",
             "result": f"/v1/jobs/{job.job_id}/result",
@@ -153,14 +161,11 @@ def job_result(job_id: str = Path(min_length=1, max_length=100)) -> JobResultRes
     result: dict[str, Any] | None = None
     artifact_available = False
     if job.artifact_path:
-        path = get_job_service().artifact_root / job.job_id / "result.json"
-        if path.is_file():
-            artifact_available = True
-            try:
-                loaded = json.loads(path.read_text(encoding="utf-8"))
-                result = loaded if isinstance(loaded, dict) else None
-            except (OSError, UnicodeError, json.JSONDecodeError):
-                result = None
+        try:
+            result = get_job_service().read_result(job.job_id)
+            artifact_available = result is not None
+        except (OSError, UnicodeError, json.JSONDecodeError):
+            result = None
     return JobResultResponse(
         job_id=job.job_id,
         job_type=job.job_type,

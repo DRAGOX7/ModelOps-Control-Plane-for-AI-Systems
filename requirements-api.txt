@@ -11,6 +11,7 @@ scikit-learn
 mlflow
 boto3
 psycopg2-binary
+psycopg[binary]>=3.2,<4
 
 pandera
 pyarrow

@@ -68,9 +68,9 @@ promotion and rollback routes remain available for backward compatibility.
 
 ## Limitations
 
-This is a local, single-instance implementation. SQLite decision persistence,
-in-process workers, local JSONL audit logs, and MLflow alias mutation do not
-provide distributed locking, multi-party governance, or transactional guarantees
-across external systems. Production hardening should add an approval service,
-centralized evidence, stronger identity, signed artifacts, and distributed
-coordination.
+SQLite remains the local single-instance default. PostgreSQL mode adds shared
+decision persistence and row-based promotion locks scoped by model and alias.
+This provides at-most-one active lock holder, not transactional guarantees
+across PostgreSQL, MLflow, MinIO, and the serving cache. Production hardening
+should still add an approval service, centralized evidence, stronger identity,
+signed artifacts, and operational rollback validation.

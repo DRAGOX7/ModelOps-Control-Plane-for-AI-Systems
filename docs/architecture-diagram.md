@@ -31,6 +31,13 @@ flowchart LR
     mlflow_registry --> postgres["PostgreSQL\nMLflow backend store"]
     mlflow_registry --> minio["MinIO\nmodel artifact store"]
 
+    subgraph shared_state["Optional shared operational state"]
+        state_contracts["Repository contracts"] --> state_db["PostgreSQL\njobs, leases, revisions, locks"]
+        state_contracts --> job_artifacts["MinIO\njob payloads and results"]
+        state_db --> replicas["API replica A / API replica B"]
+        job_artifacts --> replicas
+    end
+
     task_contract --> training["Training and evaluation"]
     trainer["Dockerized trainer service"] --> training
     training --> mlflow_registry
@@ -111,6 +118,11 @@ reference workload exists for Template v2, but it is not wired into the
   reports are separate from prediction execution.
 - **Release boundary:** CI quality gates, security scans, SBOMs, and smoke tests
   provide reviewable evidence for releases.
+
+- **Distributed-state boundary:** the application selects SQLite/local artifacts
+  for the default single-node workflow or PostgreSQL/MinIO repositories for a
+  small coordinated replica rehearsal. Job leases, state revisions, and
+  promotion locks are shared; process-local metrics still require aggregation.
 
 - **Monitoring-contract boundary:** operational telemetry stays generic; tabular observations, summaries, PSI/KS drift, and drift report formatting live behind the selected monitoring contract.
 - **Template v2 boundary:** generated projects receive a workload manifest plus

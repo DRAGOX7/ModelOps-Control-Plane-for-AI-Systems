@@ -50,6 +50,19 @@ class Settings(BaseSettings):
     modelops_job_queue_capacity: int = 100
     modelops_job_retention_days: int = 30
     modelops_job_shutdown_grace_seconds: int = 30
+    modelops_state_backend: str = "sqlite"
+    modelops_state_database_url: str | None = None
+    modelops_instance_id: str = "modelops-local"
+    modelops_job_lease_seconds: int = 60
+    modelops_job_heartbeat_seconds: int = 15
+    modelops_job_poll_interval_seconds: float = 1.0
+    modelops_coordination_lock_timeout_seconds: int = 10
+    modelops_promotion_lock_seconds: int = 60
+    modelops_state_pool_min_size: int = 1
+    modelops_state_pool_max_size: int = 5
+    modelops_state_pool_acquire_timeout_seconds: float = 5.0
+    modelops_artifact_bucket: str = "mlflow-artifacts"
+    modelops_artifact_max_bytes: int = 1_048_576
     modelops_promotion_policy_id: str = "tabular-classifier-v1"
     modelops_promotion_min_accuracy: float = 0.90
     modelops_promotion_min_precision: float = 0.90
@@ -135,6 +148,50 @@ class Settings(BaseSettings):
 
         if not self.modelops_job_store_path.strip():
             raise ValueError("MODELOPS_JOB_STORE_PATH is invalid: must not be empty.")
+
+        if self.modelops_state_backend not in {"sqlite", "postgres"}:
+            raise ValueError(
+                "MODELOPS_STATE_BACKEND is invalid: expected one of sqlite or postgres."
+            )
+        if self.modelops_state_backend == "postgres" and not (
+            self.modelops_state_database_url and self.modelops_state_database_url.strip()
+        ):
+            raise ValueError(
+                "MODELOPS_STATE_DATABASE_URL is required when MODELOPS_STATE_BACKEND is postgres."
+            )
+        if not self.modelops_instance_id.strip():
+            raise ValueError("MODELOPS_INSTANCE_ID is invalid: must not be empty.")
+        if self.modelops_job_lease_seconds <= self.modelops_job_heartbeat_seconds:
+            raise ValueError(
+                "MODELOPS_JOB_LEASE_SECONDS is invalid: expected to be greater than "
+                "MODELOPS_JOB_HEARTBEAT_SECONDS."
+            )
+        for variable_name, value in {
+            "MODELOPS_JOB_LEASE_SECONDS": self.modelops_job_lease_seconds,
+            "MODELOPS_JOB_HEARTBEAT_SECONDS": self.modelops_job_heartbeat_seconds,
+            "MODELOPS_COORDINATION_LOCK_TIMEOUT_SECONDS": (
+                self.modelops_coordination_lock_timeout_seconds
+            ),
+            "MODELOPS_PROMOTION_LOCK_SECONDS": self.modelops_promotion_lock_seconds,
+            "MODELOPS_STATE_POOL_MIN_SIZE": self.modelops_state_pool_min_size,
+            "MODELOPS_STATE_POOL_MAX_SIZE": self.modelops_state_pool_max_size,
+            "MODELOPS_ARTIFACT_MAX_BYTES": self.modelops_artifact_max_bytes,
+        }.items():
+            if value <= 0:
+                raise ValueError(f"{variable_name} is invalid: expected value must be > 0.")
+        if self.modelops_state_pool_max_size < self.modelops_state_pool_min_size:
+            raise ValueError(
+                "MODELOPS_STATE_POOL_MAX_SIZE is invalid: expected to be >= "
+                "MODELOPS_STATE_POOL_MIN_SIZE."
+            )
+        if self.modelops_job_poll_interval_seconds <= 0:
+            raise ValueError("MODELOPS_JOB_POLL_INTERVAL_SECONDS is invalid: expected > 0.")
+        if self.modelops_state_pool_acquire_timeout_seconds <= 0:
+            raise ValueError(
+                "MODELOPS_STATE_POOL_ACQUIRE_TIMEOUT_SECONDS is invalid: expected > 0."
+            )
+        if not self.modelops_artifact_bucket.strip():
+            raise ValueError("MODELOPS_ARTIFACT_BUCKET is invalid: must not be empty.")
 
         promotion_thresholds = {
             "MODELOPS_PROMOTION_MIN_ACCURACY": self.modelops_promotion_min_accuracy,

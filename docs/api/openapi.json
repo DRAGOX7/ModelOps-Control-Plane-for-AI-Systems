@@ -855,6 +855,17 @@
       },
       "JobResponse": {
         "properties": {
+          "attempt": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Attempt"
+          },
           "attempt_count": {
             "title": "Attempt Count",
             "type": "integer"
@@ -904,6 +915,17 @@
             "title": "Job Type",
             "type": "string"
           },
+          "lease_expires_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lease Expires At"
+          },
           "links": {
             "additionalProperties": {
               "type": "string"
@@ -936,8 +958,30 @@
             ],
             "title": "Started At"
           },
+          "state_revision": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "State Revision"
+          },
           "status": {
             "$ref": "#/components/schemas/JobStatus"
+          },
+          "worker_instance_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Worker Instance Id"
           }
         },
         "required": [

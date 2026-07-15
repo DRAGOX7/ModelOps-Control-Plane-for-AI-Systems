@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from typing import Any
 
-from modelops.jobs.contracts import JobExecutionContext, JobHandler
+from modelops.jobs.contracts import JobCapabilities, JobExecutionContext, JobHandler
 from modelops.jobs.executor import write_json_artifact
 from modelops.jobs.models import JobResult
 
@@ -13,6 +13,11 @@ from modelops.jobs.models import JobResult
 class DeterministicBatchInferenceHandler(JobHandler):
     job_type = "deterministic_batch_inference"
     max_records = 1000
+    capabilities = JobCapabilities(
+        idempotent=True,
+        retry_on_worker_loss=True,
+        max_attempts=3,
+    )
 
     def validate_payload(self, payload: Mapping[str, Any]) -> Mapping[str, Any]:
         records = payload.get("records")

@@ -598,8 +598,37 @@ The current task-monitoring boundary supports only the tabular breast-cancer wor
 ### Background Job Hardening
 
 The repository includes a single-node SQLite-backed job framework with bounded
-workers and cooperative cancellation. Production deployment would require a
-distributed queue/worker backend, durable allowlisted payload storage,
-idempotency keys, retry and dead-letter policy, multi-replica coordination,
-queue SLOs, and stronger artifact retention controls. The local implementation
-does not provide those guarantees.
+workers and cooperative cancellation. Phase 77 adds a PostgreSQL/MinIO mode for
+a small number of replicas: atomic claims, leases, heartbeats, revision checks,
+scoped promotion locks, shared bounded artifacts, and explicit recovery rules.
+This is not a distributed queue, exactly-once guarantee, or high-availability
+deployment. Production deployment would still require a managed state service,
+durable queue semantics or an approved worker platform, idempotency keys,
+dead-letter policy, queue SLOs, centralized metrics, and a tested operational
+capacity model.
+
+### Distributed State Hardening
+
+Current state:
+
+- SQLite remains the documented default for local single-instance operation.
+- PostgreSQL schema creation is idempotent and versioned, with no automatic
+  destructive migrations.
+- Job claims use deterministic ordering and PostgreSQL row locks; leases and
+  heartbeats prevent indefinite `running` records after worker loss.
+- Only explicitly idempotent handlers may be retried after lease expiry.
+- Promotion locks are scoped by model and alias rather than global.
+- Shared job artifacts use MinIO object keys and checksums in PostgreSQL mode.
+- A Compose override and validator exercise two local API replicas without
+  mutating the real champion alias.
+
+Remaining requirements:
+
+- Use managed PostgreSQL and object storage with encryption, backups, point-in-
+  time recovery, connection policy, and operational ownership.
+- Add migration compatibility tests, schema rollback procedures, and a formal
+  state/data retention policy.
+- Aggregate metrics across replicas and alert on lease expiry, ownership loss,
+  queue depth, stale workers, and promotion lock contention.
+- Prove capacity, failover, and recovery under controlled staging load before
+  claiming any availability target.

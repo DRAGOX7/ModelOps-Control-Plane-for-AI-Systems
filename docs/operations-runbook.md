@@ -278,6 +278,20 @@ with the command printed by the script.
 
 ## Incident Checklist
 
+### Distributed State Rehearsal
+
+For the optional PostgreSQL/MinIO multi-replica mode, verify that each replica
+has a stable unique `MODELOPS_INSTANCE_ID`, that the state schema is initialized,
+and that both replicas use the same `MODELOPS_STATE_DATABASE_URL` and artifact
+bucket. Run the isolated validator without mutating model aliases:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/validate-multi-replica.ps1
+```
+
+Inspect lease recovery, ownership conflicts, and coordination errors in
+`/metrics/`. Keep the default SQLite mode for the normal one-process local demo.
+
 ## Policy Promotion Workflow
 
 1. Evaluate a safe candidate with the regular API key.

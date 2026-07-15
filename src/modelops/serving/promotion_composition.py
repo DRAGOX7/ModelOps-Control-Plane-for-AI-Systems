@@ -10,8 +10,8 @@ from modelops.promotion.evidence import PromotionEvidenceCollector
 from modelops.promotion.policies.tabular_classifier import TabularClassifierPromotionPolicy
 from modelops.promotion.registry import MlflowPromotionRegistry
 from modelops.promotion.service import PromotionService
-from modelops.promotion.store import PromotionDecisionStore
 from modelops.serving.model_loader import reload_champion_model
+from modelops.serving.state_composition import get_state_components
 
 _service: PromotionService | None = None
 _lock = Lock()
@@ -22,6 +22,7 @@ def get_promotion_service() -> PromotionService:
     with _lock:
         if _service is None:
             settings = get_settings()
+            state = get_state_components()
             registry = MlflowPromotionRegistry()
             policies = PromotionPolicyRegistry(
                 [
@@ -45,8 +46,17 @@ def get_promotion_service() -> PromotionService:
                 policies=policies,
                 registry=registry,
                 evidence=PromotionEvidenceCollector(registry),
-                store=PromotionDecisionStore(settings.modelops_promotion_store_path),
+                store=state.promotion_repository,
                 reload_callback=reload_champion_model,
                 separation_of_duties=settings.modelops_promotion_separation_of_duties,
+                coordination=state.coordination,
+                instance_id=settings.modelops_instance_id,
+                promotion_lock_seconds=settings.modelops_promotion_lock_seconds,
             )
         return _service
+
+
+def reset_promotion_service() -> None:
+    global _service
+    with _lock:
+        _service = None

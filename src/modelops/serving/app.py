@@ -13,8 +13,10 @@ from modelops.core.logging import configure_logging
 from modelops.serving.errors import ApiErrorCode, build_error_detail, validation_exception_handler
 from modelops.serving.job_composition import get_job_service, shutdown_job_service
 from modelops.serving.job_routes import router as job_router
+from modelops.serving.promotion_composition import reset_promotion_service
 from modelops.serving.promotion_routes import router as promotion_router
 from modelops.serving.routes import router
+from modelops.serving.state_composition import reset_state_components
 from modelops.serving.timeout import install_request_timeout_middleware
 from modelops.serving.v1_routes import router as v1_router
 
@@ -31,6 +33,8 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     finally:
         logger.info("application shutdown started")
         shutdown_job_service()
+        reset_promotion_service()
+        reset_state_components()
         logger.info("application shutdown complete")
 
 

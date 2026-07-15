@@ -5,6 +5,12 @@ metrics use bounded labels such as policy ID, target alias, decision status, and
 execution status; they do not include model versions, decision IDs, API keys, or
 error text.
 
+PostgreSQL mode also exposes bounded coordination signals including job claims,
+lease renewals and recoveries, ownership/revision conflicts, active leased jobs,
+coordination errors, and promotion lock acquisitions. These metrics are emitted
+per process, so a multi-replica deployment must aggregate them at the Prometheus
+query layer. They are not a distributed queue or an exactly-once execution proof.
+
 The statistical drift report remains an input to champion policy evaluation.
 High drift blocks champion promotion by default and insufficient monitoring
 data can require manual review. See [statistical drift monitoring](statistical-drift-monitoring.md)

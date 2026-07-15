@@ -1,0 +1,43 @@
+services:
+  trainer:
+    extends:
+      file: docker-compose.yml
+      service: trainer
+    volumes: !override
+      - ./tmp/multi-replica-reports:/app/reports
+      - ./data:/app/data
+      - ./configs:/app/configs
+
+  api-a:
+    extends:
+      file: docker-compose.yml
+      service: api
+    image: ${MODELOPS_API_IMAGE:-modelops-api:latest}
+    container_name: modelops-api-a
+    ports: !override
+      - "8000:8000"
+    volumes: !override
+      - ./tmp/multi-replica-reports:/app/reports
+      - ./data:/app/data
+      - ./configs:/app/configs
+    environment:
+      MODELOPS_STATE_BACKEND: postgres
+      MODELOPS_STATE_DATABASE_URL: ${MODELOPS_STATE_DATABASE_URL:-postgresql://modelops:modelops@postgres:5432/mlflow}
+      MODELOPS_INSTANCE_ID: api-a
+
+  api-b:
+    extends:
+      file: docker-compose.yml
+      service: api
+    image: ${MODELOPS_API_IMAGE:-modelops-api:latest}
+    container_name: modelops-api-b
+    ports: !override
+      - "8001:8000"
+    volumes: !override
+      - ./tmp/multi-replica-reports:/app/reports
+      - ./data:/app/data
+      - ./configs:/app/configs
+    environment:
+      MODELOPS_STATE_BACKEND: postgres
+      MODELOPS_STATE_DATABASE_URL: ${MODELOPS_STATE_DATABASE_URL:-postgresql://modelops:modelops@postgres:5432/mlflow}
+      MODELOPS_INSTANCE_ID: api-b

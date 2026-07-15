@@ -63,3 +63,7 @@ class Job:
     result_metadata: dict[str, Any] = field(default_factory=dict)
     artifact_path: str | None = None
     cancellation_requested: bool = False
+    worker_instance_id: str | None = None
+    lease_expires_at: str | None = None
+    heartbeat_at: str | None = None
+    state_revision: int = 0

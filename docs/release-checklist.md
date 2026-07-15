@@ -16,6 +16,11 @@ Use this checklist before tagging a public release.
 
 - Verify [background jobs](background-jobs.md) remain documented as bounded
   single-node workers, not a distributed queue.
+- If validating multi-replica mode, run the PostgreSQL/MinIO coordination
+  rehearsal with `scripts/validate-multi-replica.ps1` and record the unique
+  instance IDs and cleanup result.
+- Confirm SQLite remains the default local backend and PostgreSQL state schema
+  initialization is idempotent before documenting a multi-replica rehearsal.
 
 - Confirm `pyproject.toml`, FastAPI metadata, and OpenAPI metadata are set to
   `0.3.0`.

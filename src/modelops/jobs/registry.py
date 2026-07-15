@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 
-from modelops.jobs.contracts import JobHandler
+from modelops.jobs.contracts import JobCapabilities, JobHandler
 from modelops.jobs.errors import JobError, UnknownJobTypeError
 
 
@@ -27,3 +27,6 @@ class JobRegistry:
 
     def list_types(self) -> tuple[str, ...]:
         return tuple(sorted(self._handlers))
+
+    def capabilities(self) -> dict[str, JobCapabilities]:
+        return {job_type: handler.capabilities for job_type, handler in self._handlers.items()}

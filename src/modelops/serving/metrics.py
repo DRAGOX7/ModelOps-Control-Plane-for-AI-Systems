@@ -87,6 +87,46 @@ PROMOTION_EXECUTION_SECONDS = Histogram(
     "Promotion execution duration in seconds.",
     ["policy_id", "target_alias"],
 )
+JOB_CLAIMS_TOTAL = Counter(
+    "modelops_job_claims_total",
+    "Total database-backed job claims.",
+    ["backend", "job_type", "result"],
+)
+JOB_LEASE_RENEWALS_TOTAL = Counter(
+    "modelops_job_lease_renewals_total",
+    "Total job lease renewal attempts.",
+    ["backend", "result"],
+)
+JOB_LEASE_RECOVERIES_TOTAL = Counter(
+    "modelops_job_lease_recoveries_total",
+    "Total expired job lease recoveries.",
+    ["backend", "result"],
+)
+JOB_OWNERSHIP_CONFLICTS_TOTAL = Counter(
+    "modelops_job_ownership_conflicts_total",
+    "Total rejected job ownership updates.",
+    ["backend", "operation"],
+)
+STATE_REVISION_CONFLICTS_TOTAL = Counter(
+    "modelops_state_revision_conflicts_total",
+    "Total optimistic concurrency conflicts.",
+    ["backend", "operation"],
+)
+ACTIVE_LEASED_JOBS = Gauge(
+    "modelops_active_leased_jobs",
+    "Current number of database-backed active job leases.",
+    ["backend"],
+)
+COORDINATION_ERRORS_TOTAL = Counter(
+    "modelops_coordination_errors_total",
+    "Total coordination loop errors.",
+    ["backend", "operation"],
+)
+PROMOTION_LOCKS_TOTAL = Counter(
+    "modelops_promotion_lock_acquisitions_total",
+    "Total distributed promotion lock attempts.",
+    ["backend", "result"],
+)
 
 
 def record_prediction_metrics(
@@ -207,3 +247,35 @@ def record_promotion_execution(
             policy_id=policy_id,
             target_alias=target_alias,
         ).observe(duration_seconds)
+
+
+def record_job_claim(backend: str, job_type: str, result: str) -> None:
+    JOB_CLAIMS_TOTAL.labels(backend=backend, job_type=job_type, result=result).inc()
+
+
+def record_job_lease_renewal(backend: str, result: str) -> None:
+    JOB_LEASE_RENEWALS_TOTAL.labels(backend=backend, result=result).inc()
+
+
+def record_job_lease_recovery(backend: str, result: str) -> None:
+    JOB_LEASE_RECOVERIES_TOTAL.labels(backend=backend, result=result).inc()
+
+
+def record_ownership_conflict(backend: str, operation: str) -> None:
+    JOB_OWNERSHIP_CONFLICTS_TOTAL.labels(backend=backend, operation=operation).inc()
+
+
+def record_revision_conflict(backend: str, operation: str) -> None:
+    STATE_REVISION_CONFLICTS_TOTAL.labels(backend=backend, operation=operation).inc()
+
+
+def record_active_leases(backend: str, count: int) -> None:
+    ACTIVE_LEASED_JOBS.labels(backend=backend).set(count)
+
+
+def record_coordination_error(backend: str, operation: str) -> None:
+    COORDINATION_ERRORS_TOTAL.labels(backend=backend, operation=operation).inc()
+
+
+def record_promotion_lock(backend: str, result: str) -> None:
+    PROMOTION_LOCKS_TOTAL.labels(backend=backend, result=result).inc()

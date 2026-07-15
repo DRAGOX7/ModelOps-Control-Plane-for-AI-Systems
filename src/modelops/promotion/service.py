@@ -12,6 +12,7 @@ from uuid import uuid4
 from modelops.audit.logger import write_audit_event
 from modelops.jobs.models import Job, JobRequest
 from modelops.jobs.service import JobService
+from modelops.persistence.contracts import CoordinationRepository, PromotionDecisionRepository
 from modelops.promotion.contracts import PromotionPolicyRegistry
 from modelops.promotion.errors import (
     PromotionDecisionStaleError,
@@ -29,8 +30,11 @@ from modelops.promotion.models import (
     PromotionRequest,
 )
 from modelops.promotion.registry import PromotionRegistry
-from modelops.promotion.store import PromotionDecisionStore
-from modelops.serving.metrics import record_promotion_evaluation, record_promotion_execution
+from modelops.serving.metrics import (
+    record_promotion_evaluation,
+    record_promotion_execution,
+    record_promotion_lock,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -42,9 +46,12 @@ class PromotionService:
         policies: PromotionPolicyRegistry,
         registry: PromotionRegistry,
         evidence: PromotionEvidenceCollector,
-        store: PromotionDecisionStore,
+        store: PromotionDecisionRepository,
         reload_callback: Callable[[], Any] | None = None,
         separation_of_duties: bool = True,
+        coordination: CoordinationRepository | None = None,
+        instance_id: str = "modelops-local",
+        promotion_lock_seconds: int = 60,
     ) -> None:
         self.policies = policies
         self.registry = registry
@@ -52,6 +59,9 @@ class PromotionService:
         self.store = store
         self.reload_callback = reload_callback
         self.separation_of_duties = separation_of_duties
+        self.coordination = coordination
+        self.instance_id = instance_id
+        self.promotion_lock_seconds = promotion_lock_seconds
 
     def evaluate(self, request: PromotionRequest, *, requester_identity: str) -> PromotionDecision:
         started = perf_counter()
@@ -154,6 +164,31 @@ class PromotionService:
             self._require_approval(decision, manual_approval)
         self._check_stale(decision)
         previous_version = self.registry.alias_version(request.model_name, request.target_alias)
+        lock_key = f"promotion:{request.model_name}:{request.target_alias}"
+        lock_acquired = False
+        if self.coordination is not None:
+            lock_acquired = self.coordination.acquire(
+                lock_key=lock_key,
+                owner_id=self.instance_id,
+                lease_seconds=self.promotion_lock_seconds,
+            )
+            record_promotion_lock("configured", "acquired" if lock_acquired else "conflict")
+            if not lock_acquired:
+                write_audit_event(
+                    event_type="PROMOTION_LOCK_CONFLICT",
+                    actor_key_label=decision.requester_identity,
+                    status="rejected",
+                    metadata={"target_alias": request.target_alias},
+                )
+                raise PromotionExecutionError(
+                    "Another promotion currently owns the target alias lock."
+                )
+            write_audit_event(
+                event_type="PROMOTION_LOCK_ACQUIRED",
+                actor_key_label=self.instance_id,
+                status="acquired",
+                metadata={"target_alias": request.target_alias},
+            )
         write_audit_event(
             event_type="PROMOTION_EXECUTION_STARTED",
             actor_key_label=decision.requester_identity,
@@ -186,6 +221,15 @@ class PromotionService:
             )
         except Exception as exc:
             result = self._recover_after_failure(decision, previous_version, mutated, exc)
+        finally:
+            if lock_acquired and self.coordination is not None:
+                self.coordination.release(lock_key=lock_key, owner_id=self.instance_id)
+                write_audit_event(
+                    event_type="PROMOTION_LOCK_RELEASED",
+                    actor_key_label=self.instance_id,
+                    status="released",
+                    metadata={"target_alias": request.target_alias},
+                )
         self.store.record_execution(
             decision_id,
             execution_status=result.outcome,

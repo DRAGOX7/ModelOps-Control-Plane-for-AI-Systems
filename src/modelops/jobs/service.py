@@ -6,35 +6,66 @@ import logging
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from threading import Lock
-from typing import Any
+from typing import Any, cast
 from uuid import uuid4
 
 from modelops.audit.logger import write_audit_event
 from modelops.core.config import Settings
 from modelops.jobs.contracts import JobHandler
+from modelops.jobs.distributed_executor import DistributedJobExecutor
 from modelops.jobs.errors import JobQueueFullError
 from modelops.jobs.executor import BoundedJobExecutor
 from modelops.jobs.models import Job, JobRequest, JobStatus
 from modelops.jobs.registry import JobRegistry
 from modelops.jobs.store import SQLiteJobStore
+from modelops.persistence.artifacts import LocalJobArtifactStore
+from modelops.persistence.contracts import (
+    DistributedJobRepository,
+    JobArtifactStore,
+    JobRepository,
+)
 from modelops.serving.metrics import record_job_submitted
 
 logger = logging.getLogger(__name__)
 
 
 class JobService:
-    def __init__(self, settings: Settings, handlers: list[JobHandler]) -> None:
+    def __init__(
+        self,
+        settings: Settings,
+        handlers: list[JobHandler],
+        *,
+        repository: JobRepository | None = None,
+        artifact_store: JobArtifactStore | None = None,
+        distributed: bool = False,
+    ) -> None:
         self.settings = settings
-        self.store = SQLiteJobStore(settings.modelops_job_store_path)
+        self.store: JobRepository = repository or SQLiteJobStore(settings.modelops_job_store_path)
         self.registry = JobRegistry(handlers)
         self.artifact_root = Path(settings.modelops_job_store_path).parent / "artifacts"
-        self.executor = BoundedJobExecutor(
-            store=self.store,
-            registry=self.registry,
-            artifact_root=self.artifact_root,
-            max_workers=settings.modelops_job_max_workers,
-            queue_capacity=settings.modelops_job_queue_capacity,
-        )
+        self.artifact_store = artifact_store or LocalJobArtifactStore(self.artifact_root)
+        self.distributed = distributed
+        if distributed:
+            self.executor: BoundedJobExecutor | DistributedJobExecutor = DistributedJobExecutor(
+                store=cast(DistributedJobRepository, self.store),
+                registry=self.registry,
+                artifact_store=self.artifact_store,
+                artifact_root=self.artifact_root,
+                instance_id=settings.modelops_instance_id,
+                max_workers=settings.modelops_job_max_workers,
+                queue_capacity=settings.modelops_job_queue_capacity,
+                lease_seconds=settings.modelops_job_lease_seconds,
+                heartbeat_seconds=settings.modelops_job_heartbeat_seconds,
+                poll_interval_seconds=settings.modelops_job_poll_interval_seconds,
+            )
+        else:
+            self.executor = BoundedJobExecutor(
+                store=self.store,
+                registry=self.registry,
+                artifact_root=self.artifact_root,
+                max_workers=settings.modelops_job_max_workers,
+                queue_capacity=settings.modelops_job_queue_capacity,
+            )
         self._lock = Lock()
         self._started = False
 
@@ -42,9 +73,14 @@ class JobService:
         with self._lock:
             if self._started:
                 return
-            interrupted = self.store.recover_interrupted()
+            if self.distributed:
+                interrupted = cast(DistributedJobRepository, self.store).recover_expired_leases(
+                    capabilities=self.registry.capabilities(),
+                )
+            else:
+                interrupted = self.store.recover_interrupted()
             if interrupted:
-                logger.warning("Marked interrupted jobs as failed: %s", interrupted)
+                logger.warning("Recovered interrupted or expired jobs: %s", interrupted)
             self.executor.start()
             self._started = True
 
@@ -65,6 +101,17 @@ class JobService:
             job_type=request.job_type,
             payload_metadata=metadata,
         )
+        if self.distributed:
+            try:
+                self.artifact_store.put_payload(job_id, normalized)
+            except Exception as exc:
+                self.store.transition(
+                    job_id,
+                    JobStatus.FAILED,
+                    error_code="JOB_PAYLOAD_PERSISTENCE_FAILED",
+                    error_message="Job payload could not be persisted to shared storage.",
+                )
+                raise JobQueueFullError("Job payload could not be persisted.") from exc
         try:
             self.executor.submit(job_id, normalized)
         except JobQueueFullError:
@@ -128,6 +175,17 @@ class JobService:
             )
         return removed
 
+    def read_result(self, job_id: str) -> dict[str, Any] | None:
+        if self.distributed:
+            return self.artifact_store.read_json(job_id)
+        path = self.artifact_root / job_id / "result.json"
+        if not path.is_file():
+            return None
+        import json
+
+        loaded = json.loads(path.read_text(encoding="utf-8"))
+        return loaded if isinstance(loaded, dict) else None
+
     @staticmethod
     def _payload_metadata(payload: dict[str, Any]) -> dict[str, Any]:
         records = payload.get("records")
@@ -136,5 +194,18 @@ class JobService:
         return {"payload_keys": sorted(payload)}
 
 
-def create_job_service(settings: Settings, handlers: list[JobHandler]) -> JobService:
-    return JobService(settings, handlers)
+def create_job_service(
+    settings: Settings,
+    handlers: list[JobHandler],
+    *,
+    repository: JobRepository | None = None,
+    artifact_store: JobArtifactStore | None = None,
+    distributed: bool = False,
+) -> JobService:
+    return JobService(
+        settings,
+        handlers,
+        repository=repository,
+        artifact_store=artifact_store,
+        distributed=distributed,
+    )
