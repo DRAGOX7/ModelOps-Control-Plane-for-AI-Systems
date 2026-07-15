@@ -84,9 +84,15 @@ For a fast review, start here:
   examples, and operational API flows.
 - [Model promotion workflow](docs/model-promotion-workflow.md) - version to
   `staging` to `champion`.
+- [Automated promotion policies](docs/automated-promotion-policies.md) - typed
+  evidence, dry-run decisions, approvals, stale protection, and rollback-aware
+  execution.
+- [Model registry lifecycle](docs/model-registry.md) - registry aliases,
+  rollback, and policy-controlled promotion boundaries.
 - [Audit logging](docs/audit-logging.md) - local JSONL audit events and limits.
 - [Statistical drift monitoring](docs/statistical-drift-monitoring.md) - PSI,
   optional KS, thresholds, and insufficient-data behavior.
+- [Monitoring](docs/monitoring.md) - serving, job, promotion, and drift metrics.
 - [Release artifacts](docs/release-artifacts.md) - SBOM and security report
   evidence.
 - [Staging deployment blueprint](docs/staging-deployment.md) - simple single-VM
@@ -170,6 +176,8 @@ src/modelops/domain/         Breast cancer feature contract
 src/modelops/evaluation/     Metrics, gates, and report writing
 src/modelops/monitoring/     Drift, prediction logging, summaries
 src/modelops/registry/       MLflow registration and alias promotion
+src/modelops/promotion/      Generic policy contracts, evidence, decisions,
+                             and guarded execution
 src/modelops/serving/        FastAPI app, schemas, prediction, metrics
 src/modelops/training/       Training config, PyFunc wrapper, train entrypoint
 tests/                       Unit, integration, and e2e test structure
@@ -218,6 +226,16 @@ for the tabular/image capability matrix.
 See [docs/template-v2.md](docs/template-v2.md) for supported combinations and
 [docs/template-validation.md](docs/template-validation.md) for generated-project
 validation details.
+
+## Policy-Controlled Promotion
+
+The v0.3.0 platform can evaluate a candidate against the configured
+`tabular-classifier-v1` policy before changing aliases. Evaluation is a dry run;
+execution is admin-protected, runs through the existing background-job service,
+and rechecks registry/evidence fingerprints to reject stale decisions. Champion
+promotion requires separate manual approval by default and preserves the
+previous champion for rollback handling. See
+[docs/automated-promotion-policies.md](docs/automated-promotion-policies.md).
 
 GitHub Actions also starts all four supported generated projects in isolated Linux
 runners and exercises their real serving paths. See

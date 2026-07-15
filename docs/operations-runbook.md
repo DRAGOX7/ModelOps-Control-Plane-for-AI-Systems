@@ -278,6 +278,19 @@ with the command printed by the script.
 
 ## Incident Checklist
 
+## Policy Promotion Workflow
+
+1. Evaluate a safe candidate with the regular API key.
+2. Inspect the immutable decision and rule results.
+3. Execute an approved staging transition with the admin API key.
+4. For champion, obtain separate manual approval and include it in execution.
+5. Poll the returned `model_promotion` job and inspect its result.
+6. If the decision is stale, evaluate again instead of retrying the old ID.
+
+Promotion execution preserves the previous champion when possible and emits
+`PROMOTION_*` audit events. It is local single-node coordination, not an
+organizational approval workflow.
+
 1. Confirm API health.
 2. Check API, MLflow, PostgreSQL, and MinIO logs.
 3. Check Prometheus target health.

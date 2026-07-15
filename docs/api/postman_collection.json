@@ -267,6 +267,44 @@
         ],
         "url": "{{base_url}}/v1/audit/events?limit=50"
       }
+    },
+    {
+      "name": "Evaluate Promotion Policy",
+      "request": {
+        "method": "POST",
+        "header": [
+          {"key": "X-API-Key", "value": "{{api_key}}"},
+          {"key": "Content-Type", "value": "application/json"}
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"candidate_version\": \"2\",\n  \"source_alias\": \"candidate\",\n  \"target_alias\": \"staging\"\n}"
+        },
+        "url": "{{base_url}}/v1/models/baseline-classifier/promotion/evaluate"
+      }
+    },
+    {
+      "name": "Promotion Decisions",
+      "request": {
+        "method": "GET",
+        "header": [{"key": "X-API-Key", "value": "{{api_key}}"}],
+        "url": "{{base_url}}/v1/models/baseline-classifier/promotion/decisions"
+      }
+    },
+    {
+      "name": "Execute Promotion Decision",
+      "request": {
+        "method": "POST",
+        "header": [
+          {"key": "X-API-Key", "value": "{{admin_api_key}}"},
+          {"key": "Content-Type", "value": "application/json"}
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"decision_id\": \"<decision-id>\",\n  \"manual_approval\": {\n    \"approved_by\": \"reviewer\",\n    \"reason\": \"Reviewed evidence.\"\n  }\n}"
+        },
+        "url": "{{base_url}}/v1/models/baseline-classifier/promotion/execute"
+      }
     }
   ]
 }

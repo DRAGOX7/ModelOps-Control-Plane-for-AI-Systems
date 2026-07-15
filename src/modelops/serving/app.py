@@ -13,6 +13,7 @@ from modelops.core.logging import configure_logging
 from modelops.serving.errors import ApiErrorCode, build_error_detail, validation_exception_handler
 from modelops.serving.job_composition import get_job_service, shutdown_job_service
 from modelops.serving.job_routes import router as job_router
+from modelops.serving.promotion_routes import router as promotion_router
 from modelops.serving.routes import router
 from modelops.serving.timeout import install_request_timeout_middleware
 from modelops.serving.v1_routes import router as v1_router
@@ -94,6 +95,7 @@ def create_app() -> FastAPI:
     app.include_router(router)
     app.include_router(v1_router)
     app.include_router(job_router)
+    app.include_router(promotion_router)
     app.mount("/metrics", make_asgi_app())
 
     return app

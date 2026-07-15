@@ -280,6 +280,13 @@ Production strategy:
 
 ## Model Promotion Strategy
 
+The local reference system now includes typed, evidence-based promotion
+evaluation with dry-run decisions, stale-state checks, manual champion approval,
+and rollback-aware MLflow alias execution. This remains a single-instance
+workflow. Production hardening would require stronger identity and separation
+of duties, signed evidence and artifacts, distributed locking, approval expiry,
+centralized audit storage, and an independently verified post-promotion gate.
+
 Current state:
 
 - API supports regular-key alias inspection through `/v1/models/aliases`.

@@ -67,6 +67,26 @@ JOB_EXECUTION_SECONDS = Histogram(
     "Background-job execution duration in seconds.",
     ["job_type"],
 )
+PROMOTION_EVALUATIONS_TOTAL = Counter(
+    "modelops_promotion_evaluations_total",
+    "Total number of promotion policy evaluations.",
+    ["policy_id", "target_alias", "decision_status"],
+)
+PROMOTION_EXECUTIONS_TOTAL = Counter(
+    "modelops_promotion_executions_total",
+    "Total number of promotion executions.",
+    ["policy_id", "target_alias", "execution_status"],
+)
+PROMOTION_EVALUATION_SECONDS = Histogram(
+    "modelops_promotion_evaluation_seconds",
+    "Promotion policy evaluation duration in seconds.",
+    ["policy_id", "target_alias"],
+)
+PROMOTION_EXECUTION_SECONDS = Histogram(
+    "modelops_promotion_execution_seconds",
+    "Promotion execution duration in seconds.",
+    ["policy_id", "target_alias"],
+)
 
 
 def record_prediction_metrics(
@@ -151,3 +171,39 @@ def record_job_execution(job_type: str, duration_seconds: float) -> None:
 
 def record_job_queue_depth(depth: int) -> None:
     JOBS_QUEUE_DEPTH.set(depth)
+
+
+def record_promotion_evaluation(
+    policy_id: str,
+    target_alias: str,
+    decision_status: str,
+    duration_seconds: float | None = None,
+) -> None:
+    PROMOTION_EVALUATIONS_TOTAL.labels(
+        policy_id=policy_id,
+        target_alias=target_alias,
+        decision_status=decision_status,
+    ).inc()
+    if duration_seconds is not None:
+        PROMOTION_EVALUATION_SECONDS.labels(
+            policy_id=policy_id,
+            target_alias=target_alias,
+        ).observe(duration_seconds)
+
+
+def record_promotion_execution(
+    policy_id: str,
+    target_alias: str,
+    execution_status: str,
+    duration_seconds: float | None = None,
+) -> None:
+    PROMOTION_EXECUTIONS_TOTAL.labels(
+        policy_id=policy_id,
+        target_alias=target_alias,
+        execution_status=execution_status,
+    ).inc()
+    if duration_seconds is not None:
+        PROMOTION_EXECUTION_SECONDS.labels(
+            policy_id=policy_id,
+            target_alias=target_alias,
+        ).observe(duration_seconds)

@@ -12,6 +12,7 @@ class ApiErrorCode:
     BATCH_REPORT_NOT_FOUND = "BATCH_REPORT_NOT_FOUND"
     MODEL_RELOAD_FAILED = "MODEL_RELOAD_FAILED"
     MODEL_NOT_READY = "MODEL_NOT_READY"
+    MODEL_NOT_FOUND = "MODEL_NOT_FOUND"
     PREDICTION_FAILED = "PREDICTION_FAILED"
     BATCH_PREDICTION_FAILED = "BATCH_PREDICTION_FAILED"
     VALIDATION_ERROR = "VALIDATION_ERROR"
@@ -31,6 +32,11 @@ class ApiErrorCode:
     JOB_CANCELLATION_FAILED = "JOB_CANCELLATION_FAILED"
     JOB_EXECUTION_FAILED = "JOB_EXECUTION_FAILED"
     JOB_STORE_UNAVAILABLE = "JOB_STORE_UNAVAILABLE"
+    PROMOTION_POLICY_NOT_FOUND = "PROMOTION_POLICY_NOT_FOUND"
+    PROMOTION_DECISION_NOT_FOUND = "PROMOTION_DECISION_NOT_FOUND"
+    PROMOTION_DECISION_STALE = "PROMOTION_DECISION_STALE"
+    PROMOTION_MANUAL_APPROVAL_REQUIRED = "PROMOTION_MANUAL_APPROVAL_REQUIRED"
+    PROMOTION_EXECUTION_FAILED = "PROMOTION_EXECUTION_FAILED"
 
 
 def _json_safe_error_context(value: Any) -> Any:
@@ -283,4 +289,46 @@ def job_store_unavailable_error() -> HTTPException:
         status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
         error_code=ApiErrorCode.JOB_STORE_UNAVAILABLE,
         message="Background job store is unavailable.",
+    )
+
+
+def promotion_policy_not_found_error(policy_id: str) -> HTTPException:
+    return api_error(
+        status_code=status.HTTP_404_NOT_FOUND,
+        error_code=ApiErrorCode.PROMOTION_POLICY_NOT_FOUND,
+        message="Promotion policy was not found.",
+        details={"policy_id": policy_id},
+    )
+
+
+def promotion_decision_not_found_error(decision_id: str) -> HTTPException:
+    return api_error(
+        status_code=status.HTTP_404_NOT_FOUND,
+        error_code=ApiErrorCode.PROMOTION_DECISION_NOT_FOUND,
+        message="Promotion decision was not found.",
+        details={"decision_id": decision_id},
+    )
+
+
+def promotion_decision_stale_error() -> HTTPException:
+    return api_error(
+        status_code=status.HTTP_409_CONFLICT,
+        error_code=ApiErrorCode.PROMOTION_DECISION_STALE,
+        message="Promotion decision is stale and must be evaluated again.",
+    )
+
+
+def promotion_manual_approval_required_error(message: str) -> HTTPException:
+    return api_error(
+        status_code=status.HTTP_403_FORBIDDEN,
+        error_code=ApiErrorCode.PROMOTION_MANUAL_APPROVAL_REQUIRED,
+        message=message,
+    )
+
+
+def promotion_execution_failed_error(message: str) -> HTTPException:
+    return api_error(
+        status_code=status.HTTP_409_CONFLICT,
+        error_code=ApiErrorCode.PROMOTION_EXECUTION_FAILED,
+        message=message,
     )

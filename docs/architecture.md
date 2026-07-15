@@ -52,6 +52,14 @@ API and does not claim semantic retrieval or real generative AI capability.
 
 ## Serving Contract Boundary
 
+## Promotion Policy Boundary
+
+Policy contracts, evidence collection, decision persistence, and execution
+coordination live under `src/modelops/promotion/`. Concrete workload policy
+registration is application composition. Policies never import FastAPI or
+mutate MLflow directly; the narrow registry gateway performs alias reads,
+mutation, verification, and rollback handling.
+
 The selected workload now has a serving contract beside its model adapter. The adapter handles model loading, preprocessing, inference, postprocessing, and readiness. The serving contract handles external API request conversion, CSV upload conversion, response serialization, batch report serialization, and capability declarations.
 
 `modelops.serving.schemas` remains a compatibility layer for existing imports. The concrete breast-cancer prediction and batch schemas live under `modelops.tasks.tabular_breast_cancer.schemas` and are re-exported so route behavior and OpenAPI component names remain stable.

@@ -19,6 +19,7 @@ def test_default_settings_are_valid() -> None:
     assert settings.modelops_request_timeout_seconds == 30
     assert settings.modelops_drift_psi_threshold_high > settings.modelops_drift_psi_threshold_low
     assert settings.modelops_rag_default_top_k <= settings.modelops_rag_max_top_k
+    assert settings.modelops_promotion_policy_id == "tabular-classifier-v1"
 
 
 @pytest.mark.parametrize(
@@ -142,3 +143,31 @@ def test_api_keys_must_not_be_empty_when_configured(field_name: str) -> None:
 def test_job_store_path_must_not_be_empty() -> None:
     with pytest.raises(ValueError, match="MODELOPS_JOB_STORE_PATH.*must not be empty"):
         build_settings(modelops_job_store_path=" ")
+
+
+@pytest.mark.parametrize(
+    "field_name",
+    [
+        "modelops_promotion_min_accuracy",
+        "modelops_promotion_min_precision",
+        "modelops_promotion_min_recall",
+        "modelops_promotion_min_f1",
+    ],
+)
+def test_promotion_metric_thresholds_are_bounded(field_name: str) -> None:
+    with pytest.raises(ValueError, match="MODELOPS_PROMOTION_MIN_.*between 0 and 1"):
+        build_settings(**{field_name: 1.1})
+
+
+def test_promotion_regression_and_policy_settings_are_validated() -> None:
+    with pytest.raises(ValueError, match="MODELOPS_PROMOTION_MAX_F1_REGRESSION"):
+        build_settings(modelops_promotion_max_f1_regression=-0.01)
+    with pytest.raises(ValueError, match="MODELOPS_PROMOTION_POLICY_ID"):
+        build_settings(modelops_promotion_policy_id=" ")
+    with pytest.raises(ValueError, match="MODELOPS_PROMOTION_STORE_PATH"):
+        build_settings(modelops_promotion_store_path=" ")
+    with pytest.raises(ValueError, match="incompatible"):
+        build_settings(
+            modelops_promotion_separation_of_duties=True,
+            modelops_promotion_require_manual_approval_for_champion=False,
+        )

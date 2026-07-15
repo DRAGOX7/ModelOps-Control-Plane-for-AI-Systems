@@ -360,6 +360,14 @@ python scripts/export-openapi.py
 
 ## Limitations
 
+### Policy-controlled model promotion
+
+Read the [automated promotion policy guide](automated-promotion-policies.md) for
+the `/v1/models/{model_name}/promotion/*` routes. Evaluation requires a regular
+API key and is a dry run. Execution requires the admin key, references one exact
+decision, and returns a background job ID. Champion promotion may require a
+separate manual approval. Legacy promotion routes remain for compatibility.
+
 - This is local API-key authentication, not OAuth, OIDC, or enterprise identity
   management.
 - No generated SDK package is published.

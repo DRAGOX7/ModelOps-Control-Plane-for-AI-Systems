@@ -1035,6 +1035,28 @@
         "title": "JobSubmissionRequest",
         "type": "object"
       },
+      "ManualApprovalRequest": {
+        "properties": {
+          "approved_by": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Approved By",
+            "type": "string"
+          },
+          "reason": {
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "approved_by",
+          "reason"
+        ],
+        "title": "ManualApprovalRequest",
+        "type": "object"
+      },
       "MetadataResponse": {
         "properties": {
           "app_name": {
@@ -1546,6 +1568,245 @@
           "model_uri"
         ],
         "title": "PredictionSummaryResponse",
+        "type": "object"
+      },
+      "PromotionDecisionListResponse": {
+        "properties": {
+          "decisions": {
+            "items": {
+              "$ref": "#/components/schemas/PromotionDecisionResponse"
+            },
+            "title": "Decisions",
+            "type": "array"
+          },
+          "limit": {
+            "title": "Limit",
+            "type": "integer"
+          },
+          "offset": {
+            "title": "Offset",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "decisions",
+          "offset",
+          "limit"
+        ],
+        "title": "PromotionDecisionListResponse",
+        "type": "object"
+      },
+      "PromotionDecisionResponse": {
+        "properties": {
+          "candidate_version": {
+            "title": "Candidate Version",
+            "type": "string"
+          },
+          "current_target_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Target Version"
+          },
+          "decision_id": {
+            "title": "Decision Id",
+            "type": "string"
+          },
+          "evaluated_at": {
+            "title": "Evaluated At",
+            "type": "string"
+          },
+          "evidence": {
+            "additionalProperties": true,
+            "title": "Evidence",
+            "type": "object"
+          },
+          "evidence_fingerprint": {
+            "title": "Evidence Fingerprint",
+            "type": "string"
+          },
+          "execution_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Execution Status"
+          },
+          "model_name": {
+            "title": "Model Name",
+            "type": "string"
+          },
+          "policy_id": {
+            "title": "Policy Id",
+            "type": "string"
+          },
+          "policy_version": {
+            "title": "Policy Version",
+            "type": "string"
+          },
+          "reasons": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Reasons",
+            "type": "array"
+          },
+          "registry_state_fingerprint": {
+            "title": "Registry State Fingerprint",
+            "type": "string"
+          },
+          "rules": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Rules",
+            "type": "array"
+          },
+          "source_alias": {
+            "title": "Source Alias",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/PromotionDecisionStatus"
+          },
+          "target_alias": {
+            "title": "Target Alias",
+            "type": "string"
+          }
+        },
+        "required": [
+          "decision_id",
+          "model_name",
+          "candidate_version",
+          "source_alias",
+          "target_alias",
+          "policy_id",
+          "policy_version",
+          "status",
+          "reasons",
+          "rules",
+          "evidence",
+          "evidence_fingerprint",
+          "registry_state_fingerprint",
+          "current_target_version",
+          "evaluated_at",
+          "execution_status"
+        ],
+        "title": "PromotionDecisionResponse",
+        "type": "object"
+      },
+      "PromotionDecisionStatus": {
+        "enum": [
+          "approved",
+          "rejected",
+          "manual_review_required",
+          "error"
+        ],
+        "title": "PromotionDecisionStatus",
+        "type": "string"
+      },
+      "PromotionEvaluateRequest": {
+        "properties": {
+          "candidate_version": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Candidate Version",
+            "type": "string"
+          },
+          "policy_id": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Policy Id"
+          },
+          "source_alias": {
+            "enum": [
+              "candidate",
+              "staging"
+            ],
+            "title": "Source Alias",
+            "type": "string"
+          },
+          "target_alias": {
+            "enum": [
+              "staging",
+              "champion"
+            ],
+            "title": "Target Alias",
+            "type": "string"
+          }
+        },
+        "required": [
+          "candidate_version",
+          "source_alias",
+          "target_alias"
+        ],
+        "title": "PromotionEvaluateRequest",
+        "type": "object"
+      },
+      "PromotionExecuteRequest": {
+        "properties": {
+          "decision_id": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Decision Id",
+            "type": "string"
+          },
+          "manual_approval": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ManualApprovalRequest"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "decision_id"
+        ],
+        "title": "PromotionExecuteRequest",
+        "type": "object"
+      },
+      "PromotionExecuteResponse": {
+        "properties": {
+          "decision_id": {
+            "title": "Decision Id",
+            "type": "string"
+          },
+          "job_id": {
+            "title": "Job Id",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "decision_id",
+          "job_id",
+          "status"
+        ],
+        "title": "PromotionExecuteResponse",
         "type": "object"
       },
       "TopDriftedFeatureResponse": {
@@ -2771,6 +3032,267 @@
           }
         },
         "summary": "Model Versions"
+      }
+    },
+    "/v1/models/{model_name}/promotion/decisions": {
+      "get": {
+        "operationId": "list_promotion_decisions_v1_models__model_name__promotion_decisions_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "maximum": 100000,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-API-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Api-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PromotionDecisionListResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Promotion Decisions"
+      }
+    },
+    "/v1/models/{model_name}/promotion/decisions/{decision_id}": {
+      "get": {
+        "operationId": "get_promotion_decision_v1_models__model_name__promotion_decisions__decision_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "decision_id",
+            "required": true,
+            "schema": {
+              "maxLength": 100,
+              "minLength": 1,
+              "title": "Decision Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-API-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Api-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PromotionDecisionResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Promotion Decision"
+      }
+    },
+    "/v1/models/{model_name}/promotion/evaluate": {
+      "post": {
+        "operationId": "evaluate_promotion_v1_models__model_name__promotion_evaluate_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "model_name",
+            "required": true,
+            "schema": {
+              "maxLength": 200,
+              "minLength": 1,
+              "title": "Model Name",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-API-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Api-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PromotionEvaluateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PromotionDecisionResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Evaluate Promotion"
+      }
+    },
+    "/v1/models/{model_name}/promotion/execute": {
+      "post": {
+        "operationId": "execute_promotion_v1_models__model_name__promotion_execute_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "model_name",
+            "required": true,
+            "schema": {
+              "maxLength": 200,
+              "minLength": 1,
+              "title": "Model Name",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-API-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Api-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PromotionExecuteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PromotionExecuteResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Execute Promotion"
       }
     },
     "/v1/monitoring/drift/report": {

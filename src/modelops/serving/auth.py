@@ -101,3 +101,31 @@ def require_admin_api_key(request: Request, x_api_key: ApiKeyHeader = None) -> N
         reason="Missing or invalid admin API key.",
     )
     raise authentication_failed_error()
+
+
+def require_api_key_or_admin(request: Request, x_api_key: ApiKeyHeader = None) -> None:
+    """Allow either configured key for shared infrastructure endpoints."""
+    settings = get_settings()
+    if _matches_configured_key(x_api_key, settings.modelops_api_key):
+        assert x_api_key is not None
+        _apply_rate_limit(x_api_key, key_scope="api", request=request)
+        return
+    if _matches_configured_key(x_api_key, settings.modelops_admin_api_key):
+        assert x_api_key is not None
+        _apply_rate_limit(x_api_key, key_scope="admin", request=request)
+        return
+    write_audit_event(
+        event_type="AUTH_FAILED",
+        actor_key=x_api_key,
+        actor_key_label=_actor_label(x_api_key),
+        route=request.url.path,
+        method=request.method,
+        status="failed",
+        reason="Missing or invalid API key.",
+    )
+    raise authentication_failed_error()
+
+
+def is_admin_api_key(provided_key: str | None) -> bool:
+    """Return whether a value matches the configured admin key without logging it."""
+    return _matches_configured_key(provided_key, get_settings().modelops_admin_api_key)

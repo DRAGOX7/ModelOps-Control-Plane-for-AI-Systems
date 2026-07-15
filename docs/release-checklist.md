@@ -8,6 +8,12 @@ Use this checklist before tagging a public release.
 
 ## v0.3.0 Checklist
 
+- [ ] Evaluate a safe candidate without alias mutation.
+- [ ] Verify approved staging execution and `model_promotion` job result.
+- [ ] Verify champion manual approval and stale-decision rejection.
+- [ ] Verify rollback-aware failure evidence and `PROMOTION_*` audit events.
+- [ ] Verify bounded promotion metrics and no secret/path leakage.
+
 - Verify [background jobs](background-jobs.md) remain documented as bounded
   single-node workers, not a distributed queue.
 

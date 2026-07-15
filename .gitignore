@@ -85,6 +85,7 @@ reports/audit/*.jsonl.*
 
 # Background-job database and generated artifacts
 reports/jobs/
+reports/promotions/
 
 # Generated release/security artifacts
 sbom/

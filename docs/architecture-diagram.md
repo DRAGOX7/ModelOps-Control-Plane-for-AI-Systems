@@ -79,6 +79,21 @@ tabular API.
 
 ## Main Boundaries
 
+```mermaid
+flowchart LR
+    Client[Operator] --> Evaluate[Promotion evaluate]
+    Evaluate --> Evidence[Typed evidence collector]
+    Evidence --> Policy[Registered policy]
+    Policy --> Decision[(SQLite decision store)]
+    Client --> Execute[Admin execute]
+    Execute --> Job[Existing job service]
+    Job --> Gateway[MLflow registry gateway]
+    Gateway --> Aliases[staging / champion aliases]
+    Gateway --> Rollback[Previous champion rollback]
+    Policy --> Metrics[Prometheus promotion metrics]
+    Policy --> Audit[JSONL audit events]
+```
+
 - **Platform boundary:** auth, rate limits, audit, errors, metrics, registry lifecycle, backup helpers, timeouts, and the generic adapter contract do not import the task package.
 - **Task boundary:** the breast-cancer feature and label contract lives under `modelops.tasks.tabular_breast_cancer` as the current tabular reference workload.
 - **Adapter boundary:** the existing tabular breast-cancer workload now runs

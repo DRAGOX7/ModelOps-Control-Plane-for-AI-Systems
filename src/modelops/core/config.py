@@ -50,6 +50,18 @@ class Settings(BaseSettings):
     modelops_job_queue_capacity: int = 100
     modelops_job_retention_days: int = 30
     modelops_job_shutdown_grace_seconds: int = 30
+    modelops_promotion_policy_id: str = "tabular-classifier-v1"
+    modelops_promotion_min_accuracy: float = 0.90
+    modelops_promotion_min_precision: float = 0.90
+    modelops_promotion_min_recall: float = 0.90
+    modelops_promotion_min_f1: float = 0.90
+    modelops_promotion_max_f1_regression: float = 0.02
+    modelops_promotion_require_signature: bool = True
+    modelops_promotion_require_smoke_test: bool = True
+    modelops_promotion_require_manual_approval_for_champion: bool = True
+    modelops_promotion_block_on_high_drift: bool = True
+    modelops_promotion_store_path: str = "reports/promotions/decisions.sqlite3"
+    modelops_promotion_separation_of_duties: bool = True
 
     model_config = SettingsConfigDict(
         env_file=".env",
@@ -123,6 +135,36 @@ class Settings(BaseSettings):
 
         if not self.modelops_job_store_path.strip():
             raise ValueError("MODELOPS_JOB_STORE_PATH is invalid: must not be empty.")
+
+        promotion_thresholds = {
+            "MODELOPS_PROMOTION_MIN_ACCURACY": self.modelops_promotion_min_accuracy,
+            "MODELOPS_PROMOTION_MIN_PRECISION": self.modelops_promotion_min_precision,
+            "MODELOPS_PROMOTION_MIN_RECALL": self.modelops_promotion_min_recall,
+            "MODELOPS_PROMOTION_MIN_F1": self.modelops_promotion_min_f1,
+        }
+        for variable_name, threshold in promotion_thresholds.items():
+            if not 0 <= threshold <= 1:
+                raise ValueError(
+                    f"{variable_name} is invalid: received {threshold}; "
+                    "expected value between 0 and 1."
+                )
+
+        if self.modelops_promotion_max_f1_regression < 0:
+            raise ValueError(
+                "MODELOPS_PROMOTION_MAX_F1_REGRESSION is invalid: expected value >= 0."
+            )
+        if not self.modelops_promotion_policy_id.strip():
+            raise ValueError("MODELOPS_PROMOTION_POLICY_ID is invalid: must not be empty.")
+        if not self.modelops_promotion_store_path.strip():
+            raise ValueError("MODELOPS_PROMOTION_STORE_PATH is invalid: must not be empty.")
+        if (
+            self.modelops_promotion_separation_of_duties
+            and not self.modelops_promotion_require_manual_approval_for_champion
+        ):
+            raise ValueError(
+                "MODELOPS_PROMOTION_SEPARATION_OF_DUTIES is incompatible with disabled "
+                "MODELOPS_PROMOTION_REQUIRE_MANUAL_APPROVAL_FOR_CHAMPION."
+            )
 
         if self.modelops_audit_log_backup_count < 1:
             raise ValueError(

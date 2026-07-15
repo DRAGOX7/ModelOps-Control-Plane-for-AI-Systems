@@ -132,6 +132,11 @@ This is a local JSONL audit log, not a production audit subsystem.
 
 ## Future Production Upgrade
 
+Promotion decisions and execution also emit `PROMOTION_*` lifecycle events,
+including evaluation, manual review, execution, and rollback outcomes. Event
+metadata contains bounded IDs and aliases only; it does not contain raw API
+keys, model artifacts, or full evidence payloads.
+
 Production hardening should consider:
 
 - database-backed audit storage

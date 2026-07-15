@@ -16,7 +16,7 @@ from modelops.jobs.errors import (
     UnknownJobTypeError,
 )
 from modelops.jobs.models import Job, JobRequest, JobStatus
-from modelops.serving.auth import require_api_key
+from modelops.serving.auth import is_admin_api_key, require_api_key_or_admin
 from modelops.serving.errors import (
     ApiErrorCode,
     api_error,
@@ -27,7 +27,7 @@ from modelops.serving.errors import (
 )
 from modelops.serving.job_composition import get_job_service
 
-router = APIRouter(prefix="/v1/jobs", dependencies=[Depends(require_api_key)])
+router = APIRouter(prefix="/v1/jobs", dependencies=[Depends(require_api_key_or_admin)])
 
 
 class JobSubmissionRequest(BaseModel):
@@ -89,6 +89,11 @@ def _response(job: Job) -> JobResponse:
 
 @router.post("", response_model=JobResponse, status_code=202)
 def submit_job(request: Request, submission: JobSubmissionRequest) -> JobResponse:
+    if submission.job_type == "model_promotion":
+        if not is_admin_api_key(request.headers.get("x-api-key")):
+            from modelops.serving.errors import authorization_failed_error
+
+            raise authorization_failed_error()
     try:
         job = get_job_service().submit(
             JobRequest(job_type=submission.job_type, payload=submission.payload),
