@@ -1,0 +1,352 @@
+name: modelops-staging
+
+x-logging: &json-logging
+  driver: json-file
+  options:
+    max-size: "20m"
+    max-file: "5"
+
+x-runtime-security: &runtime-security
+  security_opt:
+    - no-new-privileges:true
+
+services:
+  postgres:
+    image: ${POSTGRES_IMAGE:-postgres:16.4}
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?POSTGRES_DB is required}
+      POSTGRES_USER: ${POSTGRES_USER:?POSTGRES_USER is required}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks: [internal]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+    restart: unless-stopped
+    logging: *json-logging
+    <<: *runtime-security
+
+  minio:
+    image: ${MINIO_IMAGE:-minio/minio:RELEASE.2024-12-18T13-15-44Z}
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:?MINIO_ROOT_USER is required}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?MINIO_ROOT_PASSWORD is required}
+    volumes:
+      - minio_data:/data
+    networks: [internal]
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+    restart: unless-stopped
+    logging: *json-logging
+    <<: *runtime-security
+
+  create-mlflow-bucket:
+    image: ${MINIO_MC_IMAGE:-minio/mc:RELEASE.2024-11-21T17-21-54Z}
+    depends_on:
+      minio:
+        condition: service_healthy
+    entrypoint: >-
+      /bin/sh -c "mc alias set local http://minio:9000 $${MINIO_ROOT_USER} $${MINIO_ROOT_PASSWORD}
+      && mc mb -p local/mlflow-artifacts || true
+      && mc anonymous set none local/mlflow-artifacts"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:?MINIO_ROOT_USER is required}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?MINIO_ROOT_PASSWORD is required}
+    networks: [internal]
+    restart: "no"
+    logging: *json-logging
+    <<: *runtime-security
+
+  mlflow:
+    image: ${MODELOPS_MLFLOW_IMAGE:?MODELOPS_MLFLOW_IMAGE is required}
+    build:
+      context: ../..
+      dockerfile: infra/docker/mlflow.Dockerfile
+    command:
+      - mlflow
+      - server
+      - --backend-store-uri
+      - postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      - --default-artifact-root
+      - s3://mlflow-artifacts
+      - --host
+      - 0.0.0.0
+      - --port
+      - "5000"
+      - --allowed-hosts
+      - "mlflow,localhost,127.0.0.1,mlflow:5000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      create-mlflow-bucket:
+        condition: service_completed_successfully
+    environment:
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:?AWS_ACCESS_KEY_ID is required}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:?AWS_SECRET_ACCESS_KEY is required}
+      AWS_DEFAULT_REGION: ${AWS_DEFAULT_REGION:-us-east-1}
+      MLFLOW_S3_ENDPOINT_URL: ${MLFLOW_S3_ENDPOINT_URL:-http://minio:9000}
+    networks: [internal]
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/version', timeout=3).read()\""]
+      interval: 15s
+      timeout: 5s
+      retries: 8
+    restart: unless-stopped
+    logging: *json-logging
+    <<: *runtime-security
+
+  api:
+    image: ${MODELOPS_API_IMAGE:?MODELOPS_API_IMAGE is required}
+    build:
+      context: ../..
+      dockerfile: deploy/staging/Dockerfile
+      args:
+        MODELOPS_GIT_SHA: ${MODELOPS_GIT_SHA:-unknown}
+        MODELOPS_BUILD_DATE: ${MODELOPS_BUILD_DATE:-unknown}
+        MODELOPS_VERSION: ${MODELOPS_VERSION:-0.3.0}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mlflow:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    environment:
+      APP_ENV: staging
+      APP_HOST: 0.0.0.0
+      APP_PORT: "8000"
+      LOG_LEVEL: INFO
+      MODELOPS_ENVIRONMENT: ${MODELOPS_ENVIRONMENT:-staging}
+      MODELOPS_LOG_FORMAT: ${MODELOPS_LOG_FORMAT:-json}
+      MODELOPS_TRACE_CONTEXT_ENABLED: "true"
+      MODELOPS_AUTH_MODE: identity
+      MODELOPS_IDENTITY_BOOTSTRAP_MODE: ${MODELOPS_IDENTITY_BOOTSTRAP_MODE:-false}
+      MODELOPS_API_KEY: ${MODELOPS_API_KEY:?MODELOPS_API_KEY is required}
+      MODELOPS_ADMIN_API_KEY: ${MODELOPS_ADMIN_API_KEY:?MODELOPS_ADMIN_API_KEY is required}
+      MODELOPS_ENFORCE_PROMOTION_SEPARATION_OF_DUTIES: "true"
+      MODELOPS_STATE_BACKEND: postgres
+      MODELOPS_STATE_DATABASE_URL: ${MODELOPS_STATE_DATABASE_URL:?MODELOPS_STATE_DATABASE_URL is required}
+      MODELOPS_INSTANCE_ID: ${MODELOPS_INSTANCE_ID:-modelops-staging-01}
+      MLFLOW_TRACKING_URI: ${MLFLOW_TRACKING_URI:-http://mlflow:5000}
+      MLFLOW_S3_ENDPOINT_URL: ${MLFLOW_S3_ENDPOINT_URL:-http://minio:9000}
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:?AWS_ACCESS_KEY_ID is required}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:?AWS_SECRET_ACCESS_KEY is required}
+      AWS_DEFAULT_REGION: ${AWS_DEFAULT_REGION:-us-east-1}
+      MODEL_NAME: ${MODEL_NAME:-baseline-classifier}
+      MODEL_ALIAS: ${MODEL_ALIAS:-champion}
+      MODELOPS_PROMETHEUS_URL: http://prometheus:9090
+      MODELOPS_ALERTMANAGER_URL: http://alertmanager:9093
+      MODELOPS_LOKI_URL: http://loki:3100
+      MODELOPS_JOB_STORE_PATH: reports/jobs/jobs.sqlite3
+      MODELOPS_PROMOTION_STORE_PATH: reports/promotions/decisions.sqlite3
+      MODELOPS_AUDIT_LOG_PATH: reports/audit/audit-log.jsonl
+      MODELOPS_STATE_POOL_MIN_SIZE: "1"
+      MODELOPS_STATE_POOL_MAX_SIZE: "5"
+      MODELOPS_RATE_LIMIT_ENABLED: ${MODELOPS_RATE_LIMIT_ENABLED:-true}
+      MODELOPS_RATE_LIMIT_REQUESTS: ${MODELOPS_RATE_LIMIT_REQUESTS:-300}
+      MODELOPS_RATE_LIMIT_WINDOW_SECONDS: ${MODELOPS_RATE_LIMIT_WINDOW_SECONDS:-60}
+      MODELOPS_MAX_BATCH_ROWS: ${MODELOPS_MAX_BATCH_ROWS:-1000}
+      MODELOPS_MAX_CSV_UPLOAD_BYTES: ${MODELOPS_MAX_CSV_UPLOAD_BYTES:-1048576}
+      MODELOPS_MAX_JSON_BODY_BYTES: ${MODELOPS_MAX_JSON_BODY_BYTES:-1048576}
+      MODELOPS_REQUEST_TIMEOUT_SECONDS: ${MODELOPS_REQUEST_TIMEOUT_SECONDS:-30}
+      MODELOPS_AUDIT_LOG_ENABLED: ${MODELOPS_AUDIT_LOG_ENABLED:-true}
+      MODELOPS_AUDIT_LOG_MAX_BYTES: ${MODELOPS_AUDIT_LOG_MAX_BYTES:-5242880}
+      MODELOPS_AUDIT_LOG_BACKUP_COUNT: ${MODELOPS_AUDIT_LOG_BACKUP_COUNT:-5}
+      MODELOPS_DRIFT_PSI_THRESHOLD_LOW: ${MODELOPS_DRIFT_PSI_THRESHOLD_LOW:-0.1}
+      MODELOPS_DRIFT_PSI_THRESHOLD_HIGH: ${MODELOPS_DRIFT_PSI_THRESHOLD_HIGH:-0.25}
+      MODELOPS_DRIFT_KS_P_VALUE_THRESHOLD: ${MODELOPS_DRIFT_KS_P_VALUE_THRESHOLD:-0.05}
+      MODELOPS_DRIFT_MIN_RECORDS: ${MODELOPS_DRIFT_MIN_RECORDS:-20}
+    volumes:
+      - type: bind
+        source: ${MODELOPS_REPORTS_DIR:?MODELOPS_REPORTS_DIR is required}
+        target: /app/reports
+      - type: bind
+        source: ${MODELOPS_DATA_DIR:?MODELOPS_DATA_DIR is required}
+        target: /app/data
+        read_only: true
+    networks: [internal, edge]
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/v1/health/ready', timeout=3).read()\""]
+      interval: 10s
+      timeout: 5s
+      retries: 8
+      start_period: 30s
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m,noexec,nosuid,nodev
+    logging: *json-logging
+    <<: *runtime-security
+
+  prometheus:
+    image: ${PROMETHEUS_IMAGE:-prom/prometheus:v2.55.1}
+    command: ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.path=/prometheus"]
+    depends_on:
+      api:
+        condition: service_started
+    volumes:
+      - prometheus_data:/prometheus
+      - type: bind
+        source: ${MODELOPS_CONFIG_DIR:?MODELOPS_CONFIG_DIR is required}/prometheus.yml
+        target: /etc/prometheus/prometheus.yml
+        read_only: true
+      - type: bind
+        source: ${MODELOPS_CONFIG_DIR:?MODELOPS_CONFIG_DIR is required}/recording-rules.yml
+        target: /etc/prometheus/recording-rules.yml
+        read_only: true
+      - type: bind
+        source: ${MODELOPS_CONFIG_DIR:?MODELOPS_CONFIG_DIR is required}/alerts.yml
+        target: /etc/prometheus/alerts.yml
+        read_only: true
+    networks: [internal]
+    restart: unless-stopped
+    logging: *json-logging
+    <<: *runtime-security
+
+  alertmanager:
+    image: ${ALERTMANAGER_IMAGE:-prom/alertmanager:v0.27.0}
+    command: ["--config.file=/etc/alertmanager/alertmanager.yml", "--storage.path=/alertmanager"]
+    volumes:
+      - alertmanager_data:/alertmanager
+      - type: bind
+        source: ${MODELOPS_CONFIG_DIR:?MODELOPS_CONFIG_DIR is required}/alertmanager.yml
+        target: /etc/alertmanager/alertmanager.yml
+        read_only: true
+    networks: [internal]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O - http://127.0.0.1:9093/-/ready"]
+      interval: 15s
+      timeout: 5s
+      retries: 6
+    restart: unless-stopped
+    logging: *json-logging
+    <<: *runtime-security
+
+  loki:
+    image: ${LOKI_IMAGE:-grafana/loki:3.2.1}
+    command: ["-config.file=/etc/loki/loki-config.yml"]
+    volumes:
+      - loki_data:/loki
+      - type: bind
+        source: ${MODELOPS_CONFIG_DIR:?MODELOPS_CONFIG_DIR is required}/loki-config.yml
+        target: /etc/loki/loki-config.yml
+        read_only: true
+    networks: [internal]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O - http://127.0.0.1:3100/ready"]
+      interval: 15s
+      timeout: 5s
+      retries: 6
+    restart: unless-stopped
+    logging: *json-logging
+    <<: *runtime-security
+
+  promtail:
+    image: ${PROMTAIL_IMAGE:-grafana/promtail:3.2.1}
+    command: ["-config.file=/etc/promtail/promtail-config.yml"]
+    depends_on:
+      loki:
+        condition: service_healthy
+    volumes:
+      - promtail_data:/tmp/positions
+      - type: bind
+        source: ${MODELOPS_CONFIG_DIR:?MODELOPS_CONFIG_DIR is required}/promtail-config.yml
+        target: /etc/promtail/promtail-config.yml
+        read_only: true
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    networks: [internal]
+    restart: unless-stopped
+    logging: *json-logging
+    <<: *runtime-security
+
+  grafana:
+    image: ${GRAFANA_IMAGE:-grafana/grafana:11.3.0}
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:?GRAFANA_ADMIN_USER is required}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?GRAFANA_ADMIN_PASSWORD is required}
+      GF_SERVER_DOMAIN: ${MODELOPS_GRAFANA_HOSTNAME:?MODELOPS_GRAFANA_HOSTNAME is required}
+      GF_SERVER_ROOT_URL: https://${MODELOPS_GRAFANA_HOSTNAME}/
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - type: bind
+        source: ${MODELOPS_CONFIG_DIR:?MODELOPS_CONFIG_DIR is required}/grafana/provisioning
+        target: /etc/grafana/provisioning
+        read_only: true
+      - type: bind
+        source: ${MODELOPS_CONFIG_DIR:?MODELOPS_CONFIG_DIR is required}/grafana/dashboards
+        target: /var/lib/grafana/dashboards
+        read_only: true
+    networks: [internal]
+    restart: unless-stopped
+    logging: *json-logging
+    <<: *runtime-security
+
+  proxy:
+    image: ${NGINX_IMAGE:-nginx:1.27-alpine}
+    depends_on:
+      api:
+        condition: service_healthy
+      grafana:
+        condition: service_started
+    environment:
+      MODELOPS_PUBLIC_HOSTNAME: ${MODELOPS_PUBLIC_HOSTNAME:?MODELOPS_PUBLIC_HOSTNAME is required}
+      MODELOPS_GRAFANA_HOSTNAME: ${MODELOPS_GRAFANA_HOSTNAME:?MODELOPS_GRAFANA_HOSTNAME is required}
+    command: >-
+      /bin/sh -c "envsubst '$$MODELOPS_PUBLIC_HOSTNAME $$MODELOPS_GRAFANA_HOSTNAME'
+      < /etc/nginx/templates/modelops.conf
+      > /etc/nginx/conf.d/modelops.conf && nginx -g 'daemon off;'"
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - type: bind
+        source: ./nginx/nginx.conf
+        target: /etc/nginx/nginx.conf
+        read_only: true
+      - type: bind
+        source: ./nginx/conf.d/modelops.conf
+        target: /etc/nginx/templates/modelops.conf
+        read_only: true
+      - type: bind
+        source: ${MODELOPS_CERTS_DIR:?MODELOPS_CERTS_DIR is required}
+        target: /etc/nginx/certs
+        read_only: true
+    networks: [edge]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O - http://127.0.0.1/healthz"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+    restart: unless-stopped
+    logging: *json-logging
+    <<: *runtime-security
+
+volumes:
+  postgres_data:
+    name: ${MODELOPS_VOLUME_PREFIX:-modelops_staging}_postgres_data
+  minio_data:
+    name: ${MODELOPS_VOLUME_PREFIX:-modelops_staging}_minio_data
+  prometheus_data:
+    name: ${MODELOPS_VOLUME_PREFIX:-modelops_staging}_prometheus_data
+  grafana_data:
+    name: ${MODELOPS_VOLUME_PREFIX:-modelops_staging}_grafana_data
+  loki_data:
+    name: ${MODELOPS_VOLUME_PREFIX:-modelops_staging}_loki_data
+  alertmanager_data:
+    name: ${MODELOPS_VOLUME_PREFIX:-modelops_staging}_alertmanager_data
+  promtail_data:
+    name: ${MODELOPS_VOLUME_PREFIX:-modelops_staging}_promtail_data
+
+networks:
+  internal:
+    internal: true
+    name: ${MODELOPS_VOLUME_PREFIX:-modelops_staging}_internal
+  edge:
+    name: ${MODELOPS_VOLUME_PREFIX:-modelops_staging}_edge

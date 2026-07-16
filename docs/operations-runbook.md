@@ -178,6 +178,24 @@ http://localhost:3000
 Confirm Prometheus can scrape the API target and Grafana shows the ModelOps
 dashboard.
 
+## Single-VM Staging Package
+
+The Phase 81 package is under `deploy/staging/`. On an Ubuntu/Debian VM, use
+the dry-run host checks and generated 0600 environment file before deployment:
+
+```bash
+deploy/staging/scripts/bootstrap-host.sh --dry-run
+deploy/staging/scripts/generate-secrets.sh --output=/opt/modelops/staging/.env.staging
+deploy/staging/scripts/deploy.sh --env-file=/opt/modelops/staging/.env.staging --dry-run
+deploy/staging/scripts/verify.sh --env-file=/opt/modelops/staging/.env.staging --base-url=https://staging.example.com
+```
+
+The deployment script creates a backup when an existing stack is detected,
+does not delete volumes, and records redacted release metadata. Use the Bash
+backup, restore-check, rollback, and diagnostics scripts in the package for
+staging operations. This is a single-VM blueprint; remote execution remains
+pending in this repository.
+
 ## SLO And Observability Validation
 
 ```powershell

@@ -183,3 +183,17 @@ Future production upgrades:
 - Database-native point-in-time recovery.
 - Object-storage replication or lifecycle policies.
 - Signed backup manifests or tamper-evident backup metadata.
+
+## Single-VM Staging Backup Package
+
+For Linux staging, use the Bash package under `deploy/staging/scripts/`:
+
+```bash
+deploy/staging/scripts/backup.sh --env-file=/opt/modelops/staging/.env.staging
+deploy/staging/scripts/restore-check.sh --backup-path=/opt/modelops/staging/backups/modelops-staging-YYYYMMDDTHHMMSSZ
+```
+
+The package backs up PostgreSQL MLflow metadata, MinIO artifacts, audit JSONL,
+and batch reports, then writes a checksum manifest. It excludes `.env` files,
+credentials, passwords, source code, and Docker volumes. `restore-check.sh`
+only verifies readability and checksums; it does not mutate the live stack.

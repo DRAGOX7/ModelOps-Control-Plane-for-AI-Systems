@@ -647,6 +647,17 @@ Remaining requirements:
   queue depth, stale workers, and promotion lock contention.
 - Prove capacity, failover, and recovery under controlled staging load before
   claiming any availability target.
+
+### Phase 81 Single-VM Staging Package
+
+The repository now contains a concrete Compose/Nginx/systemd staging package
+under `deploy/staging/`. It adds non-root image construction, persistent host
+paths, internal-only service networking, generated 0600 secrets, UFW guardrails,
+pre-deployment backups, release metadata, verification, rollback, diagnostics,
+and a manual deployment workflow. This is still a production-style local
+control-plane package, not a verified cloud or production deployment. A real
+staging rollout still requires an owned VM, DNS, TLS certificates, secret
+delivery, firewall review, off-host backups, and an operator-approved change.
 ## SLOs And Centralized Observability
 
 Phase 79 adds configurable SLI/SLO definitions, explicit error-budget

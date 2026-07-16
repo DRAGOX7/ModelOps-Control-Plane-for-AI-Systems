@@ -25,3 +25,9 @@ that were not copied to MinIO are not magically available to another replica.
 Production recovery still requires encrypted off-host backups, tested restore
 procedures, retention policy, database point-in-time recovery, object-storage
 versioning, and an operational approval process.
+
+The Phase 81 single-VM package adds `backup.sh` and `restore-check.sh` for
+Linux staging. The latter verifies checksums and compressed PostgreSQL dump
+readability without changing live Docker state. This is local recovery
+evidence, not disaster-recovery certification; encrypted off-host storage and
+an isolated restore environment remain required.

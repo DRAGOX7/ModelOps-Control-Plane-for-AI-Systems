@@ -268,6 +268,14 @@ For simple staging planning, see
 [docs/operations-runbook.md](docs/operations-runbook.md). These are operational
 blueprints, not evidence of an active cloud or production deployment.
 
+Phase 81 adds a concrete single-VM package under
+[`deploy/staging/`](deploy/staging/), including a hardened API image, isolated
+staging Compose topology, Nginx configuration, secret generation, firewall
+guardrails, deployment/rollback scripts, backup verification, diagnostics, and
+a manual GitHub Actions workflow. It is ready for review and host-side
+execution, but this repository has not been connected to a real VM, DNS zone,
+certificate issuer, or staging GitHub environment.
+
 ## Release Checklist
 
 See [docs/release-checklist.md](docs/release-checklist.md) for the local

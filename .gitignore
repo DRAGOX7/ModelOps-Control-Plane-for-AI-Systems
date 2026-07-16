@@ -93,3 +93,8 @@ reports/performance/
 # Generated release/security artifacts
 sbom/
 security-reports/
+
+# Generated staging deployment state
+deploy/staging/.env.staging
+deploy/staging/deployment-manifest.json
+deploy/staging/runtime/

@@ -1,5 +1,27 @@
 # Staging Deployment Blueprint
 
+## Phase 81 Package
+
+The repository now includes a concrete single-VM staging package under
+[`deploy/staging/`](../deploy/staging/). It is designed for an Ubuntu/Debian VM
+with Docker Compose, Nginx TLS termination, persistent volumes, internal
+PostgreSQL/MinIO/MLflow/observability services, and manual deployment control.
+
+Use the package README for the operator sequence:
+
+```bash
+deploy/staging/scripts/bootstrap-host.sh --dry-run
+deploy/staging/scripts/generate-secrets.sh --output=/opt/modelops/staging/.env.staging
+deploy/staging/scripts/deploy.sh --env-file=/opt/modelops/staging/.env.staging --dry-run
+deploy/staging/scripts/verify.sh --env-file=/opt/modelops/staging/.env.staging --base-url=https://staging.example.com
+```
+
+`deploy/staging/docker-compose.staging.yml` is separate from the local
+development Compose file and does not change the normal Docker volumes or
+service definitions. The repository has not been connected to a real VM, DNS
+zone, certificate issuer, or GitHub environment, so remote deployment and
+public HTTPS verification remain pending.
+
 This is a realistic staging plan for ModelOps Control Plane on a single VM. It
 is a blueprint, not an implemented cloud deployment.
 

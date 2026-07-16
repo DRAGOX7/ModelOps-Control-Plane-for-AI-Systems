@@ -1,0 +1,89 @@
+name: Manual Staging Deployment
+
+on:
+  workflow_dispatch:
+    inputs:
+      image_tag:
+        description: Immutable API/MLflow image tag already available to the VM
+        required: true
+        type: string
+      git_sha:
+        description: Release commit to deploy
+        required: true
+        type: string
+      run_backup:
+        description: Run the staging backup before deployment
+        required: true
+        default: true
+        type: boolean
+      run_verification:
+        description: Run the staging verification script after deployment
+        required: true
+        default: true
+        type: boolean
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: Deploy Staging (Manual)
+    runs-on: ubuntu-24.04
+    environment: staging
+    timeout-minutes: 30
+    steps:
+      - name: Checkout release metadata
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.git_sha }}
+          fetch-depth: 0
+
+      - name: Validate immutable inputs
+        env:
+          IMAGE_TAG: ${{ inputs.image_tag }}
+          GIT_SHA: ${{ inputs.git_sha }}
+        run: |
+          set -euo pipefail
+          [[ "$IMAGE_TAG" =~ ^[A-Za-z0-9._-]+$ ]]
+          [[ "$GIT_SHA" =~ ^[0-9a-fA-F]{7,64}$ ]]
+
+      - name: Load staging SSH key
+        uses: webfactory/ssh-agent@v0.9.0
+        with:
+          ssh-private-key: ${{ secrets.STAGING_SSH_KEY }}
+
+      - name: Deploy selected release on staging VM
+        env:
+          STAGING_HOST: ${{ secrets.STAGING_HOST }}
+          STAGING_USER: ${{ secrets.STAGING_USER }}
+          IMAGE_TAG: ${{ inputs.image_tag }}
+          GIT_SHA: ${{ inputs.git_sha }}
+          RUN_BACKUP: ${{ inputs.run_backup }}
+          RUN_VERIFICATION: ${{ inputs.run_verification }}
+        run: |
+          set -euo pipefail
+          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "$STAGING_USER@$STAGING_HOST" \
+            "cd /opt/modelops/staging && git fetch --tags origin && git checkout '$GIT_SHA' && chmod +x deploy/staging/scripts/*.sh && \
+            if [[ '$RUN_BACKUP' == 'true' ]]; then deploy/staging/scripts/backup.sh --env-file=/opt/modelops/staging/.env.staging; fi && \
+            deploy/staging/scripts/deploy.sh --env-file=/opt/modelops/staging/.env.staging --image-tag='$IMAGE_TAG' \
+            $([[ '$RUN_BACKUP' == 'true' ]] || printf '%s' '--no-backup --ack-no-backup') && \
+            if [[ '$RUN_VERIFICATION' == 'true' ]]; then deploy/staging/scripts/verify.sh --env-file=/opt/modelops/staging/.env.staging --base-url=https://\${MODELOPS_PUBLIC_HOSTNAME}; fi"
+
+      - name: Collect deployment manifest
+        env:
+          STAGING_HOST: ${{ secrets.STAGING_HOST }}
+          STAGING_USER: ${{ secrets.STAGING_USER }}
+        run: |
+          set -euo pipefail
+          mkdir -p staging-reports
+          scp -o BatchMode=yes -o StrictHostKeyChecking=yes \
+            "$STAGING_USER@$STAGING_HOST:/opt/modelops/staging/runtime/deployment-manifest.json" \
+            staging-reports/deployment-manifest.json
+
+      - name: Upload staging evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: staging-deployment-evidence
+          path: staging-reports/
+          if-no-files-found: ignore

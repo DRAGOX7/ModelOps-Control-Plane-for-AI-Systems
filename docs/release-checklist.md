@@ -129,6 +129,19 @@ git tag -a v0.3.0 -m "Release ModelOps Control Plane v0.3.0"
 git push origin v0.3.0
 ```
 
+## Phase 81 Staging Package Checks
+
+- [ ] Validate `deploy/staging/docker-compose.staging.yml` with a generated
+  non-secret env file; do not use `docker compose down -v`.
+- [ ] Run `bash -n deploy/staging/scripts/*.sh` and the host bootstrap/firewall
+  scripts in dry-run mode.
+- [ ] Confirm the staging image is non-root, the API image tag is immutable, and
+  the Nginx package keeps `/metrics` private.
+- [ ] Review the deployment manifest schema, release metadata, backup manifest,
+  and diagnostics redaction behavior.
+- [ ] Run the manual deployment workflow only against an approved staging VM;
+  remote deployment is not claimed by this repository until that evidence exists.
+
 ## v0.2.0 Checklist
 
 - Confirm `pyproject.toml` and FastAPI OpenAPI metadata are set to `0.2.0`.

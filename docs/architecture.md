@@ -28,6 +28,14 @@ boundary map and dependency rules.
 The current runtime behavior is intentionally unchanged: `/v1` routes, legacy
 routes, OpenAPI schemas, model registry name, alias, prediction outputs,
 monitoring endpoints, Docker Compose services, and release version stay stable.
+
+## Single-VM Staging Topology
+
+Phase 81 adds an optional deployment package under `deploy/staging/`. Nginx is
+the only edge service publishing 80/443; API, MLflow, PostgreSQL, MinIO,
+Prometheus, Alertmanager, Loki, Promtail, and Grafana use the internal Compose
+network and persistent storage. The package is a deployable blueprint whose
+remote VM and HTTPS execution still require operator-supplied infrastructure.
 The existing tabular breast-cancer workload now runs through the `ModelAdapter`
 contract. The repository also includes a lightweight ONNX image-classification
 reference workload for Template v2, but the deployed product API remains the

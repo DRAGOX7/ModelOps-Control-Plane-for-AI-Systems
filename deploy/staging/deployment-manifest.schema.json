@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ModelOps staging deployment manifest",
+  "type": "object",
+  "required": [
+    "application_version",
+    "git_sha",
+    "image_digest",
+    "compose_checksum",
+    "migration_version",
+    "openapi_path_count",
+    "deployed_at",
+    "verification_result",
+    "backup_result",
+    "rollback_target"
+  ],
+  "properties": {
+    "application_version": {"type": "string", "minLength": 1},
+    "git_sha": {"type": "string", "minLength": 1},
+    "image_digest": {"type": "string", "minLength": 1},
+    "compose_checksum": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "migration_version": {"type": "integer", "minimum": 0},
+    "openapi_path_count": {"type": "integer", "minimum": 0},
+    "deployed_at": {"type": "string", "format": "date-time"},
+    "verification_result": {"type": "string", "enum": ["pending", "passed", "failed"]},
+    "backup_result": {"type": "string", "enum": ["not-run", "passed", "failed"]},
+    "rollback_target": {"type": ["string", "null"]}
+  },
+  "additionalProperties": false
+}
