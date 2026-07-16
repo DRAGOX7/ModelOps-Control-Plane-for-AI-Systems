@@ -66,6 +66,12 @@ For champion promotion, include a manual approval object with a different
 approver identity when separation of duties is enabled. The normal legacy
 promotion and rollback routes remain available for backward compatibility.
 
+In `hybrid` or `identity` mode, requester and approver identities are derived
+from authenticated principal IDs rather than trusted request-body text. The
+reviewer role can evaluate evidence, while the approver role can execute an
+approved decision. Same-principal approval is rejected when separation of
+duties is enabled.
+
 ## Limitations
 
 SQLite remains the local single-instance default. PostgreSQL mode adds shared

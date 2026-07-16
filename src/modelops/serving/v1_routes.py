@@ -21,9 +21,10 @@ from modelops.registry.rollback import (
     list_registered_model_versions,
     rollback_registered_model_alias,
 )
+from modelops.security.permissions import Permission
 from modelops.serving import routes
 from modelops.serving.adapters import get_prediction_adapter
-from modelops.serving.auth import require_admin_api_key, require_api_key
+from modelops.serving.auth import require_permission
 from modelops.serving.errors import (
     batch_size_exceeded_error,
     model_alias_not_found_error,
@@ -61,6 +62,7 @@ from modelops.serving.schemas import (
     PredictionResponse,
     PredictionSummaryResponse,
 )
+from modelops.serving.security_composition import get_authorization_service
 from modelops.serving.state_composition import get_state_components
 
 router = APIRouter(prefix="/v1")
@@ -88,6 +90,15 @@ def health_ready() -> HealthResponse:
         details = state.readiness_details()
         if not all(value for key, value in details.items() if key.endswith("_ready")):
             raise RuntimeError("Shared operational state is not ready.")
+        settings = get_settings()
+        if settings.modelops_auth_mode in {"hybrid", "identity"}:
+            get_authorization_service()
+            if (
+                settings.modelops_auth_mode == "identity"
+                and not settings.modelops_identity_bootstrap_mode
+                and state.identity_repository.count_enabled_administrators() < 1
+            ):
+                raise RuntimeError("No enabled administrator is configured.")
     except Exception as exc:
         raise model_not_ready_error(str(exc)) from exc
 
@@ -103,14 +114,20 @@ def metadata() -> V1MetadataResponse:
     )
 
 
-ApiKeyDependency = Depends(require_api_key)
-AdminApiKeyDependency = Depends(require_admin_api_key)
+ModelReadDependency = Depends(require_permission(Permission.MODELS_READ))
+PredictionDependency = Depends(require_permission(Permission.PREDICTIONS_INVOKE))
+MonitoringDependency = Depends(require_permission(Permission.MONITORING_READ))
+AdminModelDependency = Depends(require_permission(Permission.MODELS_ROLLBACK))
+PromotionEvaluateDependency = Depends(require_permission(Permission.MODELS_PROMOTE_EVALUATE))
+PromotionExecuteDependency = Depends(require_permission(Permission.MODELS_PROMOTE_EXECUTE))
+JobsReadDependency = Depends(require_permission(Permission.JOBS_READ))
+AuditReadDependency = Depends(require_permission(Permission.AUDIT_READ))
 
 
 @router.get(
     "/models/info",
     response_model=ModelInfoResponse,
-    dependencies=[ApiKeyDependency],
+    dependencies=[ModelReadDependency],
 )
 def model_info() -> ModelInfoResponse:
     return routes.model_info()
@@ -119,7 +136,7 @@ def model_info() -> ModelInfoResponse:
 @router.get(
     "/models/current",
     response_model=CurrentModelResponse,
-    dependencies=[ApiKeyDependency],
+    dependencies=[ModelReadDependency],
 )
 def current_model() -> CurrentModelResponse:
     return routes.current_model()
@@ -128,7 +145,7 @@ def current_model() -> CurrentModelResponse:
 @router.post(
     "/models/reload",
     response_model=ModelReloadResponse,
-    dependencies=[AdminApiKeyDependency],
+    dependencies=[AdminModelDependency],
 )
 def reload_model(request: Request) -> ModelReloadResponse:
     actor_key = request.headers.get("x-api-key")
@@ -167,7 +184,7 @@ def reload_model(request: Request) -> ModelReloadResponse:
 @router.get(
     "/models/versions",
     response_model=ModelVersionsResponse,
-    dependencies=[ApiKeyDependency],
+    dependencies=[ModelReadDependency],
 )
 def model_versions() -> ModelVersionsResponse:
     settings = get_settings()
@@ -191,7 +208,7 @@ def model_versions() -> ModelVersionsResponse:
 @router.get(
     "/models/aliases",
     response_model=ModelAliasesResponse,
-    dependencies=[ApiKeyDependency],
+    dependencies=[ModelReadDependency],
 )
 def model_aliases() -> ModelAliasesResponse:
     settings = get_settings()
@@ -208,7 +225,7 @@ def model_aliases() -> ModelAliasesResponse:
 @router.post(
     "/models/promote/staging",
     response_model=ModelPromotionResponse,
-    dependencies=[AdminApiKeyDependency],
+    dependencies=[AdminModelDependency],
 )
 def promote_to_staging(
     request: Request,
@@ -281,7 +298,7 @@ def promote_to_staging(
 @router.post(
     "/models/promote/champion",
     response_model=ModelPromotionResponse,
-    dependencies=[AdminApiKeyDependency],
+    dependencies=[AdminModelDependency],
 )
 def promote_to_champion(
     request: Request,
@@ -372,7 +389,7 @@ def promote_to_champion(
 @router.post(
     "/models/rollback",
     response_model=ModelRollbackResponse,
-    dependencies=[AdminApiKeyDependency],
+    dependencies=[AdminModelDependency],
 )
 def rollback_model(
     request: Request,
@@ -474,7 +491,7 @@ def rollback_model(
 @router.post(
     "/predictions",
     response_model=PredictionResponse,
-    dependencies=[ApiKeyDependency],
+    dependencies=[PredictionDependency],
 )
 def predict(request: BreastCancerPredictionRequest) -> PredictionResponse:
     return routes.predict(request)
@@ -483,7 +500,7 @@ def predict(request: BreastCancerPredictionRequest) -> PredictionResponse:
 @router.post(
     "/predictions/batch",
     response_model=BatchPredictionResponse,
-    dependencies=[ApiKeyDependency],
+    dependencies=[PredictionDependency],
 )
 def predict_batch(
     request: Request,
@@ -512,7 +529,7 @@ def predict_batch(
 @router.post(
     "/predictions/batch/file",
     response_model=BatchPredictionResponse,
-    dependencies=[ApiKeyDependency],
+    dependencies=[PredictionDependency],
 )
 async def predict_batch_file(
     request: Request,
@@ -543,7 +560,7 @@ async def predict_batch_file(
 @router.get(
     "/predictions/batch/history",
     response_model=BatchPredictionHistoryResponse,
-    dependencies=[ApiKeyDependency],
+    dependencies=[PredictionDependency],
 )
 def batch_prediction_history() -> BatchPredictionHistoryResponse:
     return routes.batch_prediction_history()
@@ -552,7 +569,7 @@ def batch_prediction_history() -> BatchPredictionHistoryResponse:
 @router.get(
     "/predictions/batch/history/{batch_id}",
     response_model=BatchPredictionReportResponse,
-    dependencies=[ApiKeyDependency],
+    dependencies=[PredictionDependency],
 )
 def batch_prediction_report(batch_id: str) -> BatchPredictionReportResponse:
     return routes.batch_prediction_report(batch_id)
@@ -561,7 +578,7 @@ def batch_prediction_report(batch_id: str) -> BatchPredictionReportResponse:
 @router.get(
     "/monitoring/predictions/summary",
     response_model=PredictionSummaryResponse,
-    dependencies=[ApiKeyDependency],
+    dependencies=[MonitoringDependency],
 )
 def prediction_summary() -> PredictionSummaryResponse:
     return routes.prediction_summary()
@@ -570,7 +587,7 @@ def prediction_summary() -> PredictionSummaryResponse:
 @router.get(
     "/monitoring/drift/report",
     response_model=DriftReportResponse,
-    dependencies=[ApiKeyDependency],
+    dependencies=[MonitoringDependency],
 )
 def drift_report() -> DriftReportResponse:
     return routes.drift_report()
@@ -579,7 +596,7 @@ def drift_report() -> DriftReportResponse:
 @router.get(
     "/audit/events",
     response_model=AuditEventsResponse,
-    dependencies=[AdminApiKeyDependency],
+    dependencies=[AuditReadDependency],
 )
 def audit_events(limit: Annotated[int, Query(ge=1, le=200)] = 50) -> AuditEventsResponse:
     events = read_recent_audit_events(limit=limit)

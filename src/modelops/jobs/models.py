@@ -67,3 +67,4 @@ class Job:
     lease_expires_at: str | None = None
     heartbeat_at: str | None = None
     state_revision: int = 0
+    owner_principal_id: str | None = None

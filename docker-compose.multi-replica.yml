@@ -1,4 +1,28 @@
 services:
+  postgres:
+    extends:
+      file: docker-compose.yml
+      service: postgres
+    container_name: modelops-multi-postgres
+
+  minio:
+    extends:
+      file: docker-compose.yml
+      service: minio
+    container_name: modelops-multi-minio
+
+  create-mlflow-bucket:
+    extends:
+      file: docker-compose.yml
+      service: create-mlflow-bucket
+    container_name: modelops-multi-create-mlflow-bucket
+
+  mlflow:
+    extends:
+      file: docker-compose.yml
+      service: mlflow
+    container_name: modelops-multi-mlflow
+
   trainer:
     extends:
       file: docker-compose.yml
@@ -41,3 +65,13 @@ services:
       MODELOPS_STATE_BACKEND: postgres
       MODELOPS_STATE_DATABASE_URL: ${MODELOPS_STATE_DATABASE_URL:-postgresql://modelops:modelops@postgres:5432/mlflow}
       MODELOPS_INSTANCE_ID: api-b
+
+volumes:
+  postgres_data:
+    name: modelops_multi_postgres_data
+  minio_data:
+    name: modelops_multi_minio_data
+
+networks:
+  default:
+    name: modelops_multi_replica_default

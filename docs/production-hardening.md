@@ -59,6 +59,11 @@ Current scope:
 - Simple local API-key authentication exists for the `/v1` API, but there is no
   enterprise identity management, external secrets, TLS, autoscaling, or
   managed cloud infrastructure.
+- Phase 78 adds local principals, fixed permissions, built-in roles, scoped job
+  ownership, scrypt-backed credential lifecycle, hybrid/identity migration
+  modes, and PostgreSQL-backed authorization state for the small replica
+  rehearsal. This remains application-level local identity, not OAuth/OIDC,
+  enterprise SSO, gateway policy, or production IAM.
 
 ## What Is Already Production-Style
 
@@ -77,6 +82,9 @@ Current scope:
   controls.
 - Local reproducibility through DVC, Docker Compose, and `scripts/demo.ps1`.
 - Operator-oriented smoke validation through `scripts/smoke-check.ps1`.
+- Central permission dependencies for protected `/v1` routes, with explicit
+  administrator, operator, reviewer, approver, viewer, and service-account
+  boundaries.
 
 ## What Is Still Local/Demo-Only
 

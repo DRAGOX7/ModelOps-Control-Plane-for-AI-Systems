@@ -115,6 +115,12 @@ powershell -ExecutionPolicy Bypass -File scripts/verify-backup.ps1 `
 - Confirm GitHub Actions is green after pushing.
 - Confirm README links and Mermaid architecture source still render in GitHub
   preview.
+- For Phase 78 identity verification, run the SQLite identity unit tests and the
+  PostgreSQL hybrid runtime matrix. Confirm viewer job denial, owned-job access,
+  cross-principal denial, reviewer/approver separation, credential rotation and
+  revocation, role-removal visibility across replicas, disabled-principal
+  rejection, final-administrator protection, and absence of plaintext keys in
+  audit/API logs.
 
 Tag command:
 

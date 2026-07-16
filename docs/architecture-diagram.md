@@ -14,9 +14,12 @@ flowchart LR
 
     subgraph api_layers["API control layers"]
         api --> auth["X-API-Key auth"]
-        auth --> limits["Rate limits and payload guards"]
+        auth --> permissions["Principal roles and permissions"]
+        permissions --> limits["Rate limits and payload guards"]
         limits --> audit["Audit logging"]
     end
+
+    permissions --> identity_state["SQLite or PostgreSQL identity state\nprincipals, hashes, roles, revisions"]
 
     audit --> serving["Model serving"]
     adapters["ModelAdapter contract and registry\nselected tabular adapter"]

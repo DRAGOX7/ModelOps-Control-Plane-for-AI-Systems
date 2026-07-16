@@ -48,7 +48,10 @@ def get_promotion_service() -> PromotionService:
                 evidence=PromotionEvidenceCollector(registry),
                 store=state.promotion_repository,
                 reload_callback=reload_champion_model,
-                separation_of_duties=settings.modelops_promotion_separation_of_duties,
+                separation_of_duties=(
+                    settings.modelops_promotion_separation_of_duties
+                    and settings.modelops_enforce_promotion_separation_of_duties
+                ),
                 coordination=state.coordination,
                 instance_id=settings.modelops_instance_id,
                 promotion_lock_seconds=settings.modelops_promotion_lock_seconds,

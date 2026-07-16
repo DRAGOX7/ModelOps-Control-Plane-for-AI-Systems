@@ -127,6 +127,7 @@ class PromotionService:
         manual_approval: ManualApproval | None,
         job_service: JobService,
         actor_key: str | None,
+        actor_principal_id: str | None = None,
     ) -> Job:
         decision = self.store.get(decision_id)
         if decision.status not in {
@@ -147,6 +148,7 @@ class PromotionService:
         return job_service.submit(
             JobRequest(job_type="model_promotion", payload=payload),
             actor_key=actor_key,
+            actor_principal_id=actor_principal_id,
         )
 
     def execute_decision(

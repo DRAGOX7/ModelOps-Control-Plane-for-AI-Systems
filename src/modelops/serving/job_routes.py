@@ -16,7 +16,8 @@ from modelops.jobs.errors import (
     UnknownJobTypeError,
 )
 from modelops.jobs.models import Job, JobRequest, JobStatus
-from modelops.serving.auth import is_admin_api_key, require_api_key_or_admin
+from modelops.security.permissions import Permission
+from modelops.serving.auth import require_permission
 from modelops.serving.errors import (
     ApiErrorCode,
     api_error,
@@ -26,8 +27,12 @@ from modelops.serving.errors import (
     job_store_unavailable_error,
 )
 from modelops.serving.job_composition import get_job_service
+from modelops.serving.security_composition import get_authorization_service
 
-router = APIRouter(prefix="/v1/jobs", dependencies=[Depends(require_api_key_or_admin)])
+router = APIRouter(prefix="/v1/jobs")
+JobsCreateDependency = Depends(require_permission(Permission.JOBS_CREATE))
+JobsReadDependency = Depends(require_permission(Permission.JOBS_READ))
+JobsCancelDependency = Depends(require_permission(Permission.JOBS_CANCEL))
 
 
 class JobSubmissionRequest(BaseModel):
@@ -52,6 +57,7 @@ class JobResponse(BaseModel):
     attempt: int | None = None
     lease_expires_at: str | None = None
     state_revision: int | None = None
+    owner_principal_id: str | None = None
     links: dict[str, str]
 
 
@@ -88,6 +94,7 @@ def _response(job: Job) -> JobResponse:
         attempt=job.attempt_count,
         lease_expires_at=job.lease_expires_at,
         state_revision=job.state_revision,
+        owner_principal_id=job.owner_principal_id,
         links={
             "status": f"/v1/jobs/{job.job_id}",
             "result": f"/v1/jobs/{job.job_id}/result",
@@ -95,17 +102,29 @@ def _response(job: Job) -> JobResponse:
     )
 
 
-@router.post("", response_model=JobResponse, status_code=202)
+@router.post("", response_model=JobResponse, status_code=202, dependencies=[JobsCreateDependency])
 def submit_job(request: Request, submission: JobSubmissionRequest) -> JobResponse:
-    if submission.job_type == "model_promotion":
-        if not is_admin_api_key(request.headers.get("x-api-key")):
-            from modelops.serving.errors import authorization_failed_error
+    context = getattr(request.state, "security_context", None)
+    if submission.job_type == "model_promotion" and context is not None:
+        decision = get_authorization_service().decide(
+            context,
+            Permission.MODELS_PROMOTE_EXECUTE,
+        )
+        if not decision.allowed:
+            from modelops.serving.errors import authorization_failed_error, permission_denied_error
 
-            raise authorization_failed_error()
+            raise (
+                authorization_failed_error()
+                if context.legacy
+                else permission_denied_error("Model promotion execution permission is required.")
+            )
     try:
         job = get_job_service().submit(
             JobRequest(job_type=submission.job_type, payload=submission.payload),
             actor_key=request.headers.get("x-api-key"),
+            actor_principal_id=context.principal_id
+            if context is not None and not context.legacy
+            else None,
         )
     except JobQueueFullError as exc:
         raise job_queue_full_error() from exc
@@ -120,30 +139,67 @@ def submit_job(request: Request, submission: JobSubmissionRequest) -> JobRespons
     return _response(job)
 
 
-@router.get("", response_model=JobListResponse)
+@router.get("", response_model=JobListResponse, dependencies=[JobsReadDependency])
 def list_jobs(
+    request: Request,
     offset: int = Query(default=0, ge=0, le=100_000),
     limit: int = Query(default=50, ge=1, le=200),
 ) -> JobListResponse:
     try:
-        jobs = get_job_service().list(offset=offset, limit=limit)
+        context = getattr(request.state, "security_context", None)
+        owner_id = None
+        if context is not None and not context.legacy:
+            is_admin = get_authorization_service().decide(context, Permission.JOBS_ADMIN).allowed
+            if not is_admin:
+                owner_id = context.principal_id
+        jobs = get_job_service().list(offset=offset, limit=limit, owner_principal_id=owner_id)
     except Exception as exc:
         raise job_store_unavailable_error() from exc
     return JobListResponse(jobs=[_response(job) for job in jobs], offset=offset, limit=limit)
 
 
-@router.get("/{job_id}", response_model=JobResponse)
-def get_job(job_id: str = Path(min_length=1, max_length=100)) -> JobResponse:
+@router.get("/{job_id}", response_model=JobResponse, dependencies=[JobsReadDependency])
+def get_job(request: Request, job_id: str = Path(min_length=1, max_length=100)) -> JobResponse:
     try:
-        return _response(get_job_service().get(job_id))
+        job = get_job_service().get(job_id)
+        context = getattr(request.state, "security_context", None)
+        if (
+            context is not None
+            and not context.legacy
+            and job.owner_principal_id
+            not in {
+                context.principal_id,
+            }
+        ):
+            if not get_authorization_service().decide(context, Permission.JOBS_ADMIN).allowed:
+                raise JobNotFoundError("Job not found.")
+        return _response(job)
     except JobNotFoundError as exc:
         raise job_not_found_error(job_id) from exc
 
 
-@router.post("/{job_id}/cancel", response_model=JobResponse)
+@router.post("/{job_id}/cancel", response_model=JobResponse, dependencies=[JobsCancelDependency])
 def cancel_job(request: Request, job_id: str = Path(min_length=1, max_length=100)) -> JobResponse:
     try:
-        job = get_job_service().cancel(job_id, actor_key=request.headers.get("x-api-key"))
+        job = get_job_service().get(job_id)
+        context = getattr(request.state, "security_context", None)
+        if (
+            context is not None
+            and not context.legacy
+            and job.owner_principal_id
+            not in {
+                context.principal_id,
+            }
+            and not get_authorization_service().decide(context, Permission.JOBS_ADMIN).allowed
+        ):
+            raise JobNotFoundError("Job not found.")
+        job = get_job_service().cancel(
+            job_id,
+            actor_key=request.headers.get("x-api-key"),
+            actor_principal_id=context.principal_id
+            if context is not None and not context.legacy
+            else None,
+        )
     except JobNotFoundError as exc:
         raise job_not_found_error(job_id) from exc
     except InvalidJobTransitionError as exc:
@@ -151,10 +207,23 @@ def cancel_job(request: Request, job_id: str = Path(min_length=1, max_length=100
     return _response(job)
 
 
-@router.get("/{job_id}/result", response_model=JobResultResponse)
-def job_result(job_id: str = Path(min_length=1, max_length=100)) -> JobResultResponse:
+@router.get("/{job_id}/result", response_model=JobResultResponse, dependencies=[JobsReadDependency])
+def job_result(
+    request: Request, job_id: str = Path(min_length=1, max_length=100)
+) -> JobResultResponse:
     try:
         job = get_job_service().get(job_id)
+        context = getattr(request.state, "security_context", None)
+        if (
+            context is not None
+            and not context.legacy
+            and job.owner_principal_id
+            not in {
+                context.principal_id,
+            }
+            and not get_authorization_service().decide(context, Permission.JOBS_ADMIN).allowed
+        ):
+            raise JobNotFoundError("Job not found.")
     except JobNotFoundError as exc:
         raise job_not_found_error(job_id) from exc
 

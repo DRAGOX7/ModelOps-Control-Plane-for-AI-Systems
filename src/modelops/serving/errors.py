@@ -17,7 +17,11 @@ class ApiErrorCode:
     BATCH_PREDICTION_FAILED = "BATCH_PREDICTION_FAILED"
     VALIDATION_ERROR = "VALIDATION_ERROR"
     AUTHENTICATION_FAILED = "AUTHENTICATION_FAILED"
+    AUTHENTICATION_REQUIRED = "AUTHENTICATION_REQUIRED"
+    INVALID_CREDENTIAL = "INVALID_CREDENTIAL"
     AUTHORIZATION_FAILED = "AUTHORIZATION_FAILED"
+    PERMISSION_DENIED = "PERMISSION_DENIED"
+    RESOURCE_SCOPE_DENIED = "RESOURCE_SCOPE_DENIED"
     MODEL_VERSION_NOT_FOUND = "MODEL_VERSION_NOT_FOUND"
     MODEL_REGISTRY_UNAVAILABLE = "MODEL_REGISTRY_UNAVAILABLE"
     MODEL_ROLLBACK_FAILED = "MODEL_ROLLBACK_FAILED"
@@ -37,6 +41,9 @@ class ApiErrorCode:
     PROMOTION_DECISION_STALE = "PROMOTION_DECISION_STALE"
     PROMOTION_MANUAL_APPROVAL_REQUIRED = "PROMOTION_MANUAL_APPROVAL_REQUIRED"
     PROMOTION_EXECUTION_FAILED = "PROMOTION_EXECUTION_FAILED"
+    IDENTITY_OPERATION_FAILED = "IDENTITY_OPERATION_FAILED"
+    IDENTITY_NOT_FOUND = "IDENTITY_NOT_FOUND"
+    FINAL_ADMIN_PROTECTION = "FINAL_ADMIN_PROTECTION"
 
 
 def _json_safe_error_context(value: Any) -> Any:
@@ -159,11 +166,35 @@ def authentication_failed_error() -> HTTPException:
     )
 
 
+def authentication_required_error() -> HTTPException:
+    return api_error(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        error_code=ApiErrorCode.AUTHENTICATION_REQUIRED,
+        message="An API credential is required.",
+    )
+
+
+def invalid_credential_error() -> HTTPException:
+    return api_error(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        error_code=ApiErrorCode.INVALID_CREDENTIAL,
+        message="The API credential is invalid or expired.",
+    )
+
+
 def authorization_failed_error() -> HTTPException:
     return api_error(
         status_code=status.HTTP_403_FORBIDDEN,
         error_code=ApiErrorCode.AUTHORIZATION_FAILED,
         message="Admin API key required.",
+    )
+
+
+def permission_denied_error(message: str = "Required permission is not assigned.") -> HTTPException:
+    return api_error(
+        status_code=status.HTTP_403_FORBIDDEN,
+        error_code=ApiErrorCode.PERMISSION_DENIED,
+        message=message,
     )
 
 

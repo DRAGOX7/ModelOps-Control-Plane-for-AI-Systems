@@ -15,3 +15,11 @@ The statistical drift report remains an input to champion policy evaluation.
 High drift blocks champion promotion by default and insufficient monitoring
 data can require manual review. See [statistical drift monitoring](statistical-drift-monitoring.md)
 and [automated promotion policies](automated-promotion-policies.md).
+
+Identity and authorization telemetry is bounded and low-cardinality:
+`modelops_authentication_attempts_total`,
+`modelops_authorization_decisions_total`,
+`modelops_legacy_auth_usage_total`, and
+`modelops_identity_credential_events_total`. These metrics identify outcomes,
+permissions, auth mode, principal type, or lifecycle event only; they do not
+contain credentials, principal display names, job IDs, or request payloads.

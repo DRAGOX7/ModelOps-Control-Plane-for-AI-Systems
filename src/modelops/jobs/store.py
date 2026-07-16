@@ -57,7 +57,8 @@ class SQLiteJobStore:
                     worker_instance_id TEXT,
                     lease_expires_at TEXT,
                     heartbeat_at TEXT,
-                    state_revision INTEGER NOT NULL DEFAULT 0
+                    state_revision INTEGER NOT NULL DEFAULT 0,
+                    owner_principal_id TEXT
                 )
                 """
             )
@@ -66,6 +67,7 @@ class SQLiteJobStore:
                 ("lease_expires_at", "TEXT"),
                 ("heartbeat_at", "TEXT"),
                 ("state_revision", "INTEGER NOT NULL DEFAULT 0"),
+                ("owner_principal_id", "TEXT"),
             ):
                 try:
                     connection.execute(f"ALTER TABLE jobs ADD COLUMN {column} {definition}")
@@ -79,6 +81,7 @@ class SQLiteJobStore:
         job_id: str,
         job_type: str,
         payload_metadata: dict[str, Any],
+        owner_principal_id: str | None = None,
     ) -> Job:
         job = Job(
             job_id=job_id,
@@ -91,8 +94,9 @@ class SQLiteJobStore:
             connection.execute(
                 """
                 INSERT INTO jobs (
-                    job_id, job_type, status, created_at, payload_metadata, result_metadata
-                ) VALUES (?, ?, ?, ?, ?, ?)
+                    job_id, job_type, status, created_at, payload_metadata, result_metadata,
+                    owner_principal_id
+                ) VALUES (?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     job.job_id,
@@ -101,6 +105,7 @@ class SQLiteJobStore:
                     job.created_at,
                     json.dumps(payload_metadata, sort_keys=True),
                     "{}",
+                    owner_principal_id,
                 ),
             )
         return job
@@ -112,12 +117,25 @@ class SQLiteJobStore:
             raise JobNotFoundError(f"Job not found: {job_id}")
         return self._from_row(row)
 
-    def list(self, *, offset: int = 0, limit: int = 50) -> builtins.list[Job]:
+    def list(
+        self,
+        *,
+        offset: int = 0,
+        limit: int = 50,
+        owner_principal_id: str | None = None,
+    ) -> builtins.list[Job]:
         with self._lock, self._connect() as connection:
-            rows = connection.execute(
-                "SELECT * FROM jobs ORDER BY created_at DESC, job_id DESC LIMIT ? OFFSET ?",
-                (limit, offset),
-            ).fetchall()
+            if owner_principal_id is None:
+                rows = connection.execute(
+                    "SELECT * FROM jobs ORDER BY created_at DESC, job_id DESC LIMIT ? OFFSET ?",
+                    (limit, offset),
+                ).fetchall()
+            else:
+                rows = connection.execute(
+                    "SELECT * FROM jobs WHERE owner_principal_id=? "
+                    "ORDER BY created_at DESC, job_id DESC LIMIT ? OFFSET ?",
+                    (owner_principal_id, limit, offset),
+                ).fetchall()
         return [self._from_row(row) for row in rows]
 
     def transition(
@@ -464,4 +482,5 @@ class SQLiteJobStore:
             lease_expires_at=row["lease_expires_at"],
             heartbeat_at=row["heartbeat_at"],
             state_revision=int(row["state_revision"]),
+            owner_principal_id=row["owner_principal_id"],
         )

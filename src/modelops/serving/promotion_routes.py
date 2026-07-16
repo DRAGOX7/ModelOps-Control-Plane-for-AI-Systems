@@ -21,7 +21,9 @@ from modelops.promotion.models import (
     PromotionDecisionStatus,
     PromotionRequest,
 )
-from modelops.serving.auth import require_admin_api_key, require_api_key
+from modelops.security.identities import SecurityContext
+from modelops.security.permissions import Permission
+from modelops.serving.auth import require_permission
 from modelops.serving.errors import (
     api_error,
     promotion_decision_not_found_error,
@@ -33,8 +35,9 @@ from modelops.serving.job_composition import get_job_service
 from modelops.serving.promotion_composition import get_promotion_service
 
 router = APIRouter(prefix="/v1/models/{model_name}/promotion")
-ApiKeyDependency = Depends(require_api_key)
-AdminApiKeyDependency = Depends(require_admin_api_key)
+EvaluateDependency = Depends(require_permission(Permission.MODELS_PROMOTE_EVALUATE))
+ExecuteDependency = Depends(require_permission(Permission.MODELS_PROMOTE_EXECUTE))
+ReadDependency = Depends(require_permission(Permission.MODELS_READ))
 
 
 class PromotionEvaluateRequest(BaseModel):
@@ -50,10 +53,10 @@ class PromotionEvaluateRequest(BaseModel):
 
 
 class ManualApprovalRequest(BaseModel):
-    approved_by: str = Field(min_length=1, max_length=200)
+    approved_by: str | None = Field(default=None, max_length=200)
     reason: str = Field(min_length=1, max_length=1000)
 
-    @field_validator("approved_by", "reason")
+    @field_validator("reason")
     @classmethod
     def normalize_text(cls, value: str) -> str:
         value = value.strip()
@@ -99,6 +102,9 @@ class PromotionExecuteResponse(BaseModel):
 
 
 def _identity(request: Request) -> str:
+    context = getattr(request.state, "security_context", None)
+    if isinstance(context, SecurityContext) and not context.legacy:
+        return context.principal_id
     actor_key = request.headers.get("x-api-key")
     return hash_actor_key(actor_key) if actor_key else "unknown"
 
@@ -124,7 +130,9 @@ def _response(decision: PromotionDecision) -> PromotionDecisionResponse:
     )
 
 
-@router.post("/evaluate", response_model=PromotionDecisionResponse, dependencies=[ApiKeyDependency])
+@router.post(
+    "/evaluate", response_model=PromotionDecisionResponse, dependencies=[EvaluateDependency]
+)
 def evaluate_promotion(
     request: Request,
     body: PromotionEvaluateRequest,
@@ -156,7 +164,7 @@ def evaluate_promotion(
     "/execute",
     response_model=PromotionExecuteResponse,
     status_code=status.HTTP_202_ACCEPTED,
-    dependencies=[AdminApiKeyDependency],
+    dependencies=[ExecuteDependency],
 )
 def execute_promotion(
     request: Request,
@@ -165,9 +173,17 @@ def execute_promotion(
 ) -> PromotionExecuteResponse:
     if model_name != get_settings().model_name:
         raise api_error(404, "MODEL_NOT_FOUND", "Configured model was not found.")
+    context = getattr(request.state, "security_context", None)
+    approver_identity = (
+        context.principal_id
+        if isinstance(context, SecurityContext) and not context.legacy
+        else body.manual_approval.approved_by or ""
+        if body.manual_approval
+        else ""
+    )
     approval = (
         ManualApproval(
-            approved_by=body.manual_approval.approved_by,
+            approved_by=approver_identity,
             reason=body.manual_approval.reason,
         )
         if body.manual_approval
@@ -179,6 +195,11 @@ def execute_promotion(
             manual_approval=approval,
             job_service=get_job_service(),
             actor_key=request.headers.get("x-api-key"),
+            actor_principal_id=(
+                context.principal_id
+                if isinstance(context, SecurityContext) and not context.legacy
+                else None
+            ),
         )
     except PromotionDecisionNotFoundError as exc:
         raise promotion_decision_not_found_error(body.decision_id) from exc
@@ -192,7 +213,7 @@ def execute_promotion(
 
 
 @router.get(
-    "/decisions", response_model=PromotionDecisionListResponse, dependencies=[ApiKeyDependency]
+    "/decisions", response_model=PromotionDecisionListResponse, dependencies=[ReadDependency]
 )
 def list_promotion_decisions(
     offset: int = Query(default=0, ge=0, le=100_000),
@@ -207,7 +228,7 @@ def list_promotion_decisions(
 @router.get(
     "/decisions/{decision_id}",
     response_model=PromotionDecisionResponse,
-    dependencies=[ApiKeyDependency],
+    dependencies=[ReadDependency],
 )
 def get_promotion_decision(
     decision_id: str = Path(min_length=1, max_length=100),

@@ -127,6 +127,26 @@ PROMOTION_LOCKS_TOTAL = Counter(
     "Total distributed promotion lock attempts.",
     ["backend", "result"],
 )
+AUTHENTICATION_ATTEMPTS_TOTAL = Counter(
+    "modelops_authentication_attempts_total",
+    "Authentication attempts by bounded result and mode.",
+    ["result", "auth_mode", "principal_type"],
+)
+AUTHORIZATION_DECISIONS_TOTAL = Counter(
+    "modelops_authorization_decisions_total",
+    "Authorization decisions for fixed permissions.",
+    ["result", "permission"],
+)
+LEGACY_AUTH_USAGE_TOTAL = Counter(
+    "modelops_legacy_auth_usage_total",
+    "Legacy API-key requests accepted during migration.",
+    ["key_type"],
+)
+IDENTITY_CREDENTIAL_EVENTS_TOTAL = Counter(
+    "modelops_identity_credential_events_total",
+    "Credential lifecycle events.",
+    ["event"],
+)
 
 
 def record_prediction_metrics(
@@ -279,3 +299,27 @@ def record_coordination_error(backend: str, operation: str) -> None:
 
 def record_promotion_lock(backend: str, result: str) -> None:
     PROMOTION_LOCKS_TOTAL.labels(backend=backend, result=result).inc()
+
+
+def record_authentication_attempt(
+    result: str,
+    auth_mode: str,
+    principal_type: str = "unknown",
+) -> None:
+    AUTHENTICATION_ATTEMPTS_TOTAL.labels(
+        result=result,
+        auth_mode=auth_mode,
+        principal_type=principal_type,
+    ).inc()
+
+
+def record_authorization_decision(result: str, permission: str) -> None:
+    AUTHORIZATION_DECISIONS_TOTAL.labels(result=result, permission=permission).inc()
+
+
+def record_legacy_auth_usage(key_type: str) -> None:
+    LEGACY_AUTH_USAGE_TOTAL.labels(key_type=key_type).inc()
+
+
+def record_identity_credential_event(event: str) -> None:
+    IDENTITY_CREDENTIAL_EVENTS_TOTAL.labels(event=event).inc()

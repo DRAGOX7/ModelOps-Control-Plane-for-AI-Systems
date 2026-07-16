@@ -24,6 +24,12 @@ from modelops.persistence.postgres import (
 )
 from modelops.persistence.sqlite import SQLiteCoordinationRepository
 from modelops.promotion.store import PromotionDecisionStore
+from modelops.security.repository import (
+    IdentityRepository,
+    PostgresIdentityRepository,
+    SQLiteIdentityRepository,
+    initialize_identity_schema,
+)
 
 
 @dataclass
@@ -32,6 +38,7 @@ class StateComponents:
     promotion_repository: PromotionDecisionRepository
     coordination: CoordinationRepository
     artifact_store: JobArtifactStore
+    identity_repository: IdentityRepository
     distributed: bool
     pool: PostgresConnectionPool | None = None
 
@@ -47,6 +54,7 @@ class StateComponents:
             "schema_ready": database_ready,
             "coordination_ready": database_ready,
             "artifact_store_ready": self.artifact_store.healthcheck(),
+            "identity_ready": self.identity_repository.healthcheck(),
         }
 
 
@@ -63,6 +71,7 @@ def create_state_components(settings: Settings) -> StateComponents:
             acquire_timeout=settings.modelops_state_pool_acquire_timeout_seconds,
         )
         initialize_schema(pool)
+        initialize_identity_schema(pool)
         return StateComponents(
             job_repository=PostgresJobRepository(pool),
             promotion_repository=PostgresPromotionDecisionRepository(pool),
@@ -75,6 +84,7 @@ def create_state_components(settings: Settings) -> StateComponents:
                 region=settings.aws_default_region,
                 max_download_bytes=settings.modelops_artifact_max_bytes,
             ),
+            identity_repository=PostgresIdentityRepository(pool),
             distributed=True,
             pool=pool,
         )
@@ -85,6 +95,7 @@ def create_state_components(settings: Settings) -> StateComponents:
         promotion_repository=PromotionDecisionStore(settings.modelops_promotion_store_path),
         coordination=SQLiteCoordinationRepository(job_path),
         artifact_store=LocalJobArtifactStore(job_path.parent / "artifacts"),
+        identity_repository=SQLiteIdentityRepository(job_path),
         distributed=False,
     )
 

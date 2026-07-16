@@ -31,6 +31,27 @@ such as zero rate limits, zero payload limits, a zero request timeout, invalid
 drift thresholds, blank configured API keys, or an empty audit log path while
 audit logging is enabled.
 
+## Identity Bootstrap And Rotation
+
+Use `hybrid` mode while migrating the local demo key to identity credentials.
+The legacy administrator key is accepted only as a bootstrap bridge; do not
+print it or commit it. The bootstrap utility prints a credential only when
+explicitly requested:
+
+```powershell
+$env:MODELOPS_AUTH_MODE = "hybrid"
+python scripts/bootstrap_identity.py --principal-name "ModelOps Admin" --output-key-once
+python scripts/bootstrap_identity.py --list
+python scripts/bootstrap_identity.py --rotate <credential-id> --output-key-once
+python scripts/bootstrap_identity.py --revoke <credential-id>
+```
+
+After verifying the administrator credential, use `MODELOPS_AUTH_MODE=identity`
+and restart the API. Readiness fails closed in identity mode until an enabled
+administrator exists. Run `python scripts/validate_identity_access.py` against
+the hybrid PostgreSQL replica rehearsal to verify ownership, revocation,
+role-removal visibility, separation of duties, and secret redaction.
+
 ## Stop Stack
 
 ```powershell

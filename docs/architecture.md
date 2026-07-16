@@ -11,6 +11,10 @@ The architecture has three code boundaries:
   registry lifecycle helpers, backup/recovery helpers, operational checks, and
   the task-agnostic model adapter contract/factory, and the task-agnostic
   serving-contract base package.
+- **Identity boundary:** principals, credential hashes, role assignments,
+  resource scopes, authorization decisions, and SQLite/PostgreSQL persistence
+  are shared platform state. Application routes select permissions; they do not
+  implement ad hoc role checks.
 - **Application composition:** FastAPI app construction, route registration,
   dependency wiring, adapter registration, and the currently selected serving
   implementation.

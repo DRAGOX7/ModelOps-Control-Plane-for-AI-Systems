@@ -82,6 +82,8 @@ For a fast review, start here:
   real ImageNet profile with offline fixture fallback for CI.
 - [API consumer guide](docs/api-consumer-guide.md) - `/v1` usage, auth,
   examples, and operational API flows.
+- [Identity and authorization](docs/identity-and-authorization.md) - principals,
+  roles, permissions, scopes, API-key lifecycle, ownership, and migration modes.
 - [Model promotion workflow](docs/model-promotion-workflow.md) - version to
   `staging` to `champion`.
 - [Automated promotion policies](docs/automated-promotion-policies.md) - typed
@@ -514,6 +516,19 @@ backward compatibility. `/metrics/` remains unchanged for Prometheus scraping.
 `/v1/health/live` checks that the FastAPI process is alive. `/v1/health/ready`
 checks that the champion model-serving path can load and returns `MODEL_NOT_READY`
 with HTTP `503` until model-backed requests are ready.
+
+## Identity And Authorization
+
+The stable `/v1` surface supports an explicit identity model in addition to the
+legacy local demo keys. `MODELOPS_AUTH_MODE=legacy` preserves current behavior;
+`hybrid` accepts both credential types during migration; `identity` requires
+secure `mops_<credential_id>_<secret>` credentials created by the bootstrap
+procedure. Fixed permissions, built-in roles, resource scopes, job ownership,
+service-account restrictions, and promotion separation of duties are documented
+in [Identity and authorization](docs/identity-and-authorization.md).
+
+This is local API-key authentication, not OAuth/OIDC or enterprise identity
+management. Raw keys are never persisted or returned after one-time creation.
 
 ## API Consumer Package
 

@@ -49,6 +49,11 @@ artifact root; queued and running jobs are never removed.
 
 ## API
 
+In identity mode, submitted jobs record the authenticated principal ID as an
+immutable owner. Ordinary principals list, read, and cancel only their own
+jobs; `jobs:admin` permits broader access. Legacy jobs without an owner remain
+compatibility records and are not silently assigned to a new identity.
+
 All job endpoints use the regular `X-API-Key`:
 
 ```powershell

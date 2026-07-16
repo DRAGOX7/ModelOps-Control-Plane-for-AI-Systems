@@ -24,6 +24,9 @@ class Settings(BaseSettings):
 
     modelops_api_key: str | None = None
     modelops_admin_api_key: str | None = None
+    modelops_auth_mode: str = "legacy"
+    modelops_identity_bootstrap_mode: bool = False
+    modelops_enforce_promotion_separation_of_duties: bool = True
 
     modelops_rate_limit_enabled: bool = True
     modelops_rate_limit_requests: int = 60
@@ -161,6 +164,10 @@ class Settings(BaseSettings):
             )
         if not self.modelops_instance_id.strip():
             raise ValueError("MODELOPS_INSTANCE_ID is invalid: must not be empty.")
+        if self.modelops_auth_mode not in {"legacy", "hybrid", "identity"}:
+            raise ValueError(
+                "MODELOPS_AUTH_MODE is invalid: expected one of legacy, hybrid, or identity."
+            )
         if self.modelops_job_lease_seconds <= self.modelops_job_heartbeat_seconds:
             raise ValueError(
                 "MODELOPS_JOB_LEASE_SECONDS is invalid: expected to be greater than "

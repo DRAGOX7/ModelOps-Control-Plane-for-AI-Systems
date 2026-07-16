@@ -91,7 +91,13 @@ class JobService:
             self.executor.shutdown(self.settings.modelops_job_shutdown_grace_seconds)
             self._started = False
 
-    def submit(self, request: JobRequest, *, actor_key: str | None = None) -> Job:
+    def submit(
+        self,
+        request: JobRequest,
+        *,
+        actor_key: str | None = None,
+        actor_principal_id: str | None = None,
+    ) -> Job:
         handler = self.registry.get(request.job_type)
         normalized = dict(handler.validate_payload(request.payload))
         job_id = str(uuid4())
@@ -100,6 +106,7 @@ class JobService:
             job_id=job_id,
             job_type=request.job_type,
             payload_metadata=metadata,
+            owner_principal_id=actor_principal_id,
         )
         if self.distributed:
             try:
@@ -133,8 +140,9 @@ class JobService:
         record_job_submitted(request.job_type)
         write_audit_event(
             event_type="JOB_SUBMITTED",
-            actor_type="api_key",
+            actor_type="principal" if actor_principal_id else "api_key",
             actor_key=actor_key,
+            actor_key_label=(f"principal:{actor_principal_id}" if actor_principal_id else None),
             status="queued",
             metadata={"job_type": request.job_type, **metadata},
         )
@@ -143,15 +151,32 @@ class JobService:
     def get(self, job_id: str) -> Job:
         return self.store.get(job_id)
 
-    def list(self, *, offset: int, limit: int) -> list[Job]:
-        return self.store.list(offset=offset, limit=limit)
+    def list(
+        self,
+        *,
+        offset: int,
+        limit: int,
+        owner_principal_id: str | None = None,
+    ) -> list[Job]:
+        return self.store.list(
+            offset=offset,
+            limit=limit,
+            owner_principal_id=owner_principal_id,
+        )
 
-    def cancel(self, job_id: str, *, actor_key: str | None = None) -> Job:
+    def cancel(
+        self,
+        job_id: str,
+        *,
+        actor_key: str | None = None,
+        actor_principal_id: str | None = None,
+    ) -> Job:
         job = self.store.request_cancel(job_id)
         write_audit_event(
             event_type="JOB_CANCELLATION_REQUESTED",
-            actor_type="api_key",
+            actor_type="principal" if actor_principal_id else "api_key",
             actor_key=actor_key,
+            actor_key_label=(f"principal:{actor_principal_id}" if actor_principal_id else None),
             status=job.status.value,
             metadata={"job_type": job.job_type},
         )

@@ -43,6 +43,13 @@ MODELOPS_ADMIN_API_KEY=change-me-admin-key
 These are local demo credentials only. Replace them before using the API in any
 shared environment.
 
+For identity-backed deployments, set `MODELOPS_AUTH_MODE=hybrid` during
+migration or `identity` after bootstrap. Identity credentials use
+`mops_<credential_id>_<secret>` and are created once by
+`scripts/bootstrap_identity.py`; the secret is not returned by later principal
+reads. See [identity and authorization](identity-and-authorization.md) for
+roles, permissions, scopes, job ownership, and credential rotation/revocation.
+
 ## Endpoint Access
 
 Public endpoints do not require an API key:
@@ -66,13 +73,18 @@ Protected endpoints require `MODELOPS_API_KEY` or the admin key:
 - `GET /v1/monitoring/predictions/summary`
 - `GET /v1/monitoring/drift/report`
 
-Admin endpoints require `MODELOPS_ADMIN_API_KEY`:
+Admin endpoints require the corresponding identity permission or, in legacy
+mode, `MODELOPS_ADMIN_API_KEY`:
 
 - `POST /v1/models/reload`
 - `POST /v1/models/rollback`
 - `POST /v1/models/promote/staging`
 - `POST /v1/models/promote/champion`
 - `GET /v1/audit/events`
+
+Identity administration routes are under `/v1/admin/` and require explicit
+identity or role administration permissions. They never return secret hashes;
+the plaintext API key is returned only by credential creation.
 
 Prometheus metrics remain unversioned at `/metrics/` and are not part of the
 product API auth surface.

@@ -115,8 +115,10 @@ def initialize_schema(pool: PostgresConnectionPool) -> None:
                     worker_instance_id TEXT,
                     lease_expires_at TIMESTAMPTZ,
                     heartbeat_at TIMESTAMPTZ,
-                    state_revision BIGINT NOT NULL DEFAULT 0
+                    state_revision BIGINT NOT NULL DEFAULT 0,
+                    owner_principal_id TEXT
                 );
+                ALTER TABLE modelops_state.jobs ADD COLUMN IF NOT EXISTS owner_principal_id TEXT;
                 CREATE TABLE IF NOT EXISTS modelops_state.job_events (
                     event_id BIGSERIAL PRIMARY KEY,
                     job_id TEXT NOT NULL REFERENCES modelops_state.jobs(job_id) ON DELETE CASCADE,
@@ -153,13 +155,13 @@ _SELECT_JOB_BY_ID = (
     "SELECT job_id, job_type, status, created_at, started_at, completed_at, progress, "
     "attempt_count, payload_metadata, error_code, error_message, result_metadata, "
     "artifact_path, cancellation_requested, worker_instance_id, lease_expires_at, "
-    "heartbeat_at, state_revision FROM modelops_state.jobs WHERE job_id=%s"
+    "heartbeat_at, state_revision, owner_principal_id FROM modelops_state.jobs WHERE job_id=%s"
 )
 _SELECT_JOBS = (
     "SELECT job_id, job_type, status, created_at, started_at, completed_at, progress, "
     "attempt_count, payload_metadata, error_code, error_message, result_metadata, "
     "artifact_path, cancellation_requested, worker_instance_id, lease_expires_at, "
-    "heartbeat_at, state_revision FROM modelops_state.jobs "
+    "heartbeat_at, state_revision, owner_principal_id FROM modelops_state.jobs "
     "ORDER BY created_at DESC, job_id DESC "
     "LIMIT %s OFFSET %s"
 )
@@ -176,13 +178,14 @@ _CLAIM_NEXT_JOB = (
     "job.completed_at, job.progress, job.attempt_count, job.payload_metadata, "
     "job.error_code, job.error_message, job.result_metadata, job.artifact_path, "
     "job.cancellation_requested, job.worker_instance_id, job.lease_expires_at, "
-    "job.heartbeat_at, job.state_revision"
+    "job.heartbeat_at, job.state_revision, job.owner_principal_id"
 )
 _SELECT_EXPIRED_JOBS = (
     "SELECT job_id, job_type, status, created_at, started_at, completed_at, progress, "
     "attempt_count, payload_metadata, error_code, error_message, result_metadata, "
     "artifact_path, cancellation_requested, worker_instance_id, lease_expires_at, "
-    "heartbeat_at, state_revision FROM modelops_state.jobs WHERE status IN (%s,%s) "
+    "heartbeat_at, state_revision, owner_principal_id FROM modelops_state.jobs "
+    "WHERE status IN (%s,%s) "
     "AND lease_expires_at IS NOT NULL AND lease_expires_at < now() "
     "FOR UPDATE SKIP LOCKED"
 )
@@ -192,20 +195,28 @@ class PostgresJobRepository:
     def __init__(self, pool: PostgresConnectionPool) -> None:
         self.pool = pool
 
-    def create(self, *, job_id: str, job_type: str, payload_metadata: dict[str, Any]) -> Job:
+    def create(
+        self,
+        *,
+        job_id: str,
+        job_type: str,
+        payload_metadata: dict[str, Any],
+        owner_principal_id: str | None = None,
+    ) -> Job:
         created_at = datetime.now(timezone.utc)
         with self.pool.connection() as connection:
             with connection.cursor() as cursor:
                 cursor.execute(
                     "INSERT INTO modelops_state.jobs("
-                    "job_id, job_type, status, created_at, payload_metadata) "
-                    "VALUES (%s, %s, %s, %s, %s::jsonb)",
+                    "job_id, job_type, status, created_at, payload_metadata, owner_principal_id) "
+                    "VALUES (%s, %s, %s, %s, %s::jsonb, %s)",
                     (
                         job_id,
                         job_type,
                         JobStatus.QUEUED.value,
                         created_at,
                         json.dumps(payload_metadata),
+                        owner_principal_id,
                     ),
                 )
         return self.get(job_id)
@@ -219,10 +230,23 @@ class PostgresJobRepository:
             raise JobNotFoundError(f"Job not found: {job_id}")
         return self._from_row(row)
 
-    def list(self, *, offset: int = 0, limit: int = 50) -> builtins.list[Job]:
+    def list(
+        self,
+        *,
+        offset: int = 0,
+        limit: int = 50,
+        owner_principal_id: str | None = None,
+    ) -> builtins.list[Job]:
         with self.pool.connection() as connection:
             with connection.cursor() as cursor:
-                cursor.execute(_SELECT_JOBS, (limit, offset))
+                if owner_principal_id is None:
+                    cursor.execute(_SELECT_JOBS, (limit, offset))
+                else:
+                    query = _SELECT_JOBS.replace(
+                        "ORDER BY created_at DESC, job_id DESC",
+                        "WHERE owner_principal_id=%s ORDER BY created_at DESC, job_id DESC",
+                    )
+                    cursor.execute(query, (owner_principal_id, limit, offset))
                 rows = cursor.fetchall()
         return [self._from_row(row) for row in rows]
 
@@ -471,6 +495,7 @@ class PostgresJobRepository:
             lease_expires_at=str(row[15]) if row[15] else None,
             heartbeat_at=str(row[16]) if row[16] else None,
             state_revision=int(row[17]),
+            owner_principal_id=row[18],
         )
 
 

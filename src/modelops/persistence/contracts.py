@@ -23,11 +23,18 @@ class JobRepository(Protocol):
         job_id: str,
         job_type: str,
         payload_metadata: dict[str, Any],
+        owner_principal_id: str | None = None,
     ) -> Job: ...
 
     def get(self, job_id: str) -> Job: ...
 
-    def list(self, *, offset: int = 0, limit: int = 50) -> builtins.list[Job]: ...
+    def list(
+        self,
+        *,
+        offset: int = 0,
+        limit: int = 50,
+        owner_principal_id: str | None = None,
+    ) -> builtins.list[Job]: ...
 
     def transition(
         self,

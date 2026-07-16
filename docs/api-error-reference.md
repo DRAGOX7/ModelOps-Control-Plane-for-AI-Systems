@@ -44,6 +44,11 @@ The API returns standardized JSON errors with this shape:
 | `PAYLOAD_TOO_LARGE` | 413 | Request body or CSV upload is larger than the configured limit. | Large JSON body or CSV file. | Reduce payload size or adjust the local max-byte settings. |
 | `BATCH_SIZE_EXCEEDED` | 413 | Batch request has more rows than allowed. | JSON or CSV batch exceeds `MODELOPS_MAX_BATCH_ROWS`. | Split the batch or raise the local row limit. |
 | `REQUEST_TIMEOUT` | 504 | Request exceeded the configured execution timeout. | A protected API request ran longer than `MODELOPS_REQUEST_TIMEOUT_SECONDS`. | Retry later, reduce workload size, inspect API logs, or adjust the local timeout only after validating the workload. |
+| `AUTHENTICATION_REQUIRED` | 401 | No identity credential was provided in identity mode. | Missing `X-API-Key`. | Supply a valid identity credential. |
+| `INVALID_CREDENTIAL` | 401 | Identity credential format, secret, expiration, revocation, or principal state was invalid. | Malformed, expired, revoked, or disabled credential. | Rotate or issue a new credential. |
+| `PERMISSION_DENIED` | 403 | The authenticated principal lacks the fixed permission. | Viewer attempted job creation or operator attempted identity administration. | Assign the least-privilege role required. |
+| `RESOURCE_SCOPE_DENIED` | 403 | The principal lacks the requested resource scope. | Operator attempted to cancel another principal's job. | Operate on an owned resource or use an explicitly scoped administrator. |
+| `FINAL_ADMIN_PROTECTION` | 409 | The operation would remove the final enabled administrator. | Disabling or removing the last administrator. | Create and verify a replacement administrator first. |
 
 Some product-planning names may appear in roadmap notes. The current emitted
 registry and rollback names are `MODEL_REGISTRY_UNAVAILABLE` and

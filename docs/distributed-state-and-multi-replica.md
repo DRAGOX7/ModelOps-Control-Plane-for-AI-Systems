@@ -95,3 +95,10 @@ Temporary containers, networks, and named volumes are removed on completion;
 use `-KeepEnvironment` only for debugging. This is a local coordination drill,
 not a general-purpose distributed task queue or disaster-recovery
 certification.
+
+Identity mode stores principals, scrypt credential hashes, roles, assignments,
+revisions, and revocation state in the same shared PostgreSQL state schema.
+Credential revocation, principal disablement, role removal, and job ownership
+decisions are therefore re-read by both replicas instead of relying on a
+process-local authorization cache. SQLite remains the default single-process
+identity backend.

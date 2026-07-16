@@ -58,6 +58,7 @@ Audit events are written for:
 - admin model reload requested, succeeded, or failed
 - admin model rollback requested, succeeded, or failed
 - admin model promotion requested, succeeded, or failed
+- identity principal, credential, role, and administrator-protection events
 
 Event types include:
 
@@ -77,6 +78,13 @@ Event types include:
 - `MODEL_PROMOTE_CHAMPION_FAILED`
 - `PAYLOAD_REJECTED`
 - `BATCH_REJECTED`
+- `PRINCIPAL_CREATED`
+- `CREDENTIAL_CREATED`
+- `CREDENTIAL_ROTATED`
+- `CREDENTIAL_REVOKED`
+- `ROLE_ASSIGNED`
+- `ROLE_REMOVED`
+- `FINAL_ADMIN_PROTECTION`
 
 ## What Is Not Logged
 
@@ -129,6 +137,8 @@ This is a local JSONL audit log, not a production audit subsystem.
 - Logs are not centralized across multiple API replicas.
 - Retention is local size-based rotation only, not compliance-grade archival.
 - Events are not linked to real user identity beyond a safe API-key hash.
+- Identity credentials are represented by principal IDs and bounded lifecycle
+  metadata; plaintext keys are returned only once at issuance or rotation.
 
 ## Future Production Upgrade
 
