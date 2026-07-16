@@ -214,3 +214,5 @@ encryption. If `age` is unavailable, the command fails rather than silently
 creating an unencrypted result. Local encryption does not provide off-host
 disaster recovery; use separate least-privilege remote storage and verify
 object existence, retention, and restore readability.
+
+Deployment rollback requires a verified recent backup unless an authorized emergency override is explicitly recorded. A release rollback does not imply a database schema downgrade; use the separate restore workflow for database recovery.

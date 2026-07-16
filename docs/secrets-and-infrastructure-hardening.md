@@ -81,3 +81,8 @@ key rotation, secret retention, object versioning, and alert ownership remain
 deployment responsibilities. Future work includes managed secret providers,
 centralized tamper-evident logs, signed provenance/attestation, and a formal
 vulnerability exception process.
+
+Deployment rollback evaluates secret-reference compatibility by logical name
+only. It never restores old plaintext secrets, stores raw environment files in
+release evidence, or treats a secret rotation as a transactional rollback. A
+target requiring an unavailable logical secret is blocked for operator review.

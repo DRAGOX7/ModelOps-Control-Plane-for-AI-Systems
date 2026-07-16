@@ -84,6 +84,9 @@ reports/batch_predictions/*
 # Audit logs
 reports/audit/*.jsonl
 reports/audit/*.jsonl.*
+reports/deployments/*.sqlite3
+reports/deployments/*.flag
+reports/deployments/*.tmp
 
 # Background-job database and generated artifacts
 reports/jobs/

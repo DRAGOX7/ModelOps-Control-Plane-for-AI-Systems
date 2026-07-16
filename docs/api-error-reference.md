@@ -22,6 +22,24 @@ The API returns standardized JSON errors with this shape:
 }
 ```
 
+### DEPLOYMENT_MAINTENANCE
+
+| HTTP status | Meaning | Common cause | Suggested fix |
+| --- | --- | --- | --- |
+| 503 | Mutable operations are paused during deployment maintenance. | A controlled rollback or configuration switch is active. | Poll liveness/readiness and retry after maintenance completes. |
+
+### DEPLOYMENT_STATE_STALE
+
+| HTTP status | Meaning | Common cause | Suggested fix |
+| --- | --- | --- | --- |
+| 409 | The source release or fingerprint changed after planning. | Another deployment changed the environment. | Create a fresh plan from the current release. |
+
+### ROLLBACK_BLOCKED
+
+| HTTP status | Meaning | Common cause | Suggested fix |
+| --- | --- | --- | --- |
+| 409 | Rollback preconditions are not satisfied. | Missing verified backup, image signature, or compatible schema. | Resolve the named precondition or require manual intervention. |
+
 ## Current Error Codes
 
 | Error code | HTTP status | Meaning | Common cause | Suggested fix |

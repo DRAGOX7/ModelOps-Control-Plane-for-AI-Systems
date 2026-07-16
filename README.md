@@ -1027,8 +1027,12 @@ deployed.
 - Add authentication and authorization for non-local deployments.
 - Add production secret management instead of demo Compose credentials.
 - Add richer model and data drift monitoring.
-- Add automated rollback workflows based on metric or evaluation gate failures.
+- Expand rollback rehearsals and automated verification around the controlled workflow.
 - Add model explainability reports.
 - Add load testing and latency SLO checks.
 - Add cloud deployment documentation when an actual deployment target is implemented.
+
+## Deployment Rollback
+
+Release history, deterministic rollback plans, compatibility gates, backup requirements, maintenance mode, distributed locking, checkpoint recovery, and protected deployment routes are documented in [docs/deployment-and-infrastructure-rollback.md](docs/deployment-and-infrastructure-rollback.md). Application and versioned configuration rollback are planned and auditable; destructive database and host-infrastructure changes remain manual.
 

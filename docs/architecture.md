@@ -123,3 +123,5 @@ is the only published service. Secret files are mounted individually, not as a
 host directory. Container capability drops, no-new-privileges, non-root API
 execution, image digest checks, SBOMs, and optional signature verification are
 deployment controls, not guarantees of certification.
+
+The deployment service records release evidence, plans rollback, persists checkpoints, and delegates infrastructure mutation to the approved staging runner. It shares the Phase 77 state backend and coordination lock with jobs and identity.

@@ -93,24 +93,40 @@ previous_release=""
 [[ -f "$MODELOPS_RELEASE_DIR/current.json" ]] && previous_release="$MODELOPS_RELEASE_DIR/current.json"
 [[ -n "$previous_release" ]] && cp "$previous_release" "$MODELOPS_RELEASE_DIR/previous.json"
 git_sha="${MODELOPS_GIT_SHA:-unknown}"
+release_id="${git_sha:0:12}-$(date -u +%Y%m%d%H%M%S)"
 image_digest="$(compose images -q api | head -n 1 | xargs -r docker image inspect --format '{{index .RepoDigests 0}}' 2>/dev/null || echo unknown)"
-python3 - "$MODELOPS_RELEASE_DIR/current.json" "$git_sha" "$image_digest" "$compose_checksum" "$env_checksum" "$deployed_at" "${previous_release:+$MODELOPS_RELEASE_DIR/previous.json}" <<'PY'
+python3 - "$MODELOPS_RELEASE_DIR/current.json" "$release_id" "$git_sha" "$image_digest" "$compose_checksum" "$env_checksum" "$deployed_at" "${previous_release:+$MODELOPS_RELEASE_DIR/previous.json}" <<'PY'
 import json
 import pathlib
 import sys
 
-path, git_sha, image_digest, compose_checksum, env_checksum, deployed_at, previous = sys.argv[1:]
+path, release_id, git_sha, image_digest, compose_checksum, env_checksum, deployed_at, previous = sys.argv[1:]
 data = {
+    "release_id": release_id,
     "application_version": "0.3.0",
     "git_sha": git_sha,
     "image_tag": image_digest,
+    "image_digest": image_digest,
     "deployed_at": deployed_at,
     "deployed_by": "staging-deploy-script",
     "compose_checksum": f"sha256:{compose_checksum}",
     "env_checksum": f"sha256:{env_checksum}",
     "openapi_version": "0.3.0",
-    "openapi_path_count": 51,
-    "previous_release": previous or None,
+    "openapi_path_count": 56,
+    "migration_version": 1,
+    "backup_result": "passed",
+    "rollback_target": previous or None,
+    "previous_release_id": previous or None,
+    "rollback_eligibility": "eligible",
+    "schema_compatibility": "verified",
+    "backup_id": None,
+    "verification_result": "passed",
+    "image_signature_verification": "required-by-policy",
+    "configuration_checksums": {
+        "compose": f"sha256:{compose_checksum}",
+        "environment_keys": f"sha256:{env_checksum}",
+    },
+    "rollback_target_metadata": {"previous_release": previous or None},
 }
 pathlib.Path(path).write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
 PY

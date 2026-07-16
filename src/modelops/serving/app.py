@@ -13,6 +13,8 @@ from modelops.audit.logger import write_audit_event
 from modelops.core.config import get_settings
 from modelops.core.correlation import new_context, reset_context, set_context
 from modelops.core.logging import configure_logging
+from modelops.serving.deployment_composition import reset_deployment_service
+from modelops.serving.deployment_routes import router as deployment_router
 from modelops.serving.errors import ApiErrorCode, build_error_detail, validation_exception_handler
 from modelops.serving.identity_routes import router as identity_router
 from modelops.serving.job_composition import get_job_service, shutdown_job_service
@@ -45,6 +47,7 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
         reset_authorization_service()
         reset_reliability_service()
         reset_state_components()
+        reset_deployment_service()
         logger.info("application shutdown complete")
 
 
@@ -114,6 +117,31 @@ def create_app() -> FastAPI:
             reset_context(token)
 
     @app.middleware("http")
+    async def enforce_deployment_maintenance(
+        request: Request,
+        call_next: Callable[[Request], Awaitable[Response]],
+    ) -> Response:
+        from modelops.deployment.maintenance import is_maintenance_enabled
+
+        if (
+            is_maintenance_enabled(settings.modelops_maintenance_mode_file)
+            and request.url.path.startswith("/v1/")
+            and request.method != "GET"
+            and not request.url.path.startswith("/v1/health")
+        ):
+            return JSONResponse(
+                status_code=503,
+                content={
+                    "detail": build_error_detail(
+                        error_code=ApiErrorCode.DEPLOYMENT_MAINTENANCE,
+                        message="Deployment maintenance is active; mutable operations are paused.",
+                        details={"retryable": True},
+                    )
+                },
+            )
+        return await call_next(request)
+
+    @app.middleware("http")
     async def enforce_v1_json_body_size(
         request: Request,
         call_next: Callable[[Request], Awaitable[Response]],
@@ -161,6 +189,7 @@ def create_app() -> FastAPI:
     app.include_router(promotion_router)
     app.include_router(identity_router)
     app.include_router(reliability_router)
+    app.include_router(deployment_router)
     app.mount("/metrics", make_asgi_app())
 
     def custom_openapi() -> dict[str, object]:

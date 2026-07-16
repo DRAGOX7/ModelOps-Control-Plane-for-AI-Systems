@@ -99,3 +99,5 @@ not receive published host ports in the hardened Compose topology, and
 diagnostics archives redact authorization headers and exclude secret/key
 paths. Production use still requires retention, access control, and alert
 ownership review.
+
+Rollback metrics use bounded labels only: result, step, and compatibility status. Release IDs, rollback IDs, Git SHAs, and user IDs are never metric labels.

@@ -204,3 +204,9 @@ exceptions.
 The package supports optional Cosign digest/signature verification and `age`
 backup encryption. Neither is claimed as active until the operator supplies a
 signing identity or recipient and enables the corresponding verification.
+
+Deployment rollback is exposed as a protected, checkpointed workflow with
+release history and compatibility gates. Use the manual rollback workflow or
+the staging rollback scripts. It requires a verified backup, uses maintenance
+mode to pause mutable operations, and does not automatically downgrade
+PostgreSQL schemas or delete Docker volumes.

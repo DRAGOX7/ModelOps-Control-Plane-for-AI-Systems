@@ -128,3 +128,5 @@ secret directory before restarting the stack.
 The fixed `reliability:read` permission allows built-in viewers and operational
 roles to inspect SLO evaluations and error budgets. Reliability responses do not
 expose Prometheus credentials, arbitrary PromQL, or identity secrets.
+
+Deployment controls use `deployments:read`, `deployments:rollback:plan`, and `deployments:rollback:execute`. The `deployment_operator` role can plan and execute; administrator remains the full-access role. Separation of duties requires an independent approver for rollback execution.

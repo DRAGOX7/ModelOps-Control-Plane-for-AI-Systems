@@ -5,9 +5,11 @@ from __future__ import annotations
 from threading import Lock
 
 from modelops.core.config import get_settings
+from modelops.deployment.job import DeploymentRollbackJobHandler
 from modelops.jobs.reference import DeterministicBatchInferenceHandler
 from modelops.jobs.service import JobService, create_job_service
 from modelops.promotion.job import ModelPromotionJobHandler
+from modelops.serving.deployment_composition import get_deployment_service
 from modelops.serving.promotion_composition import get_promotion_service
 from modelops.serving.state_composition import get_state_components
 
@@ -24,6 +26,7 @@ def get_job_service() -> JobService:
                 [
                     DeterministicBatchInferenceHandler(),
                     ModelPromotionJobHandler(get_promotion_service()),
+                    DeploymentRollbackJobHandler(get_deployment_service()),
                 ],
                 repository=get_state_components().job_repository,
                 artifact_store=get_state_components().artifact_store,

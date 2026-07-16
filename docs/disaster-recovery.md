@@ -37,3 +37,5 @@ keeps the encryption recipient/key separate from the backup path. It also
 provides explicit secret validation, least-privilege object-storage identities,
 and an encrypted archive readability check. These are local recovery controls;
 they do not prove off-host durability or disaster-recovery certification.
+
+Deployment rollback is bounded to versioned application and configuration evidence. PostgreSQL schema downgrades, host changes, DNS, TLS, and Docker Engine changes are separate manual recovery operations.

@@ -352,3 +352,16 @@ git push origin v0.3.0
 - [ ] Run an encrypted backup and `restore-check.sh` when `age` is available.
 - [ ] Inspect diagnostics archive contents and confirm no secret/key paths are
   included.
+
+## Phase 83 Deployment Rollback Checks
+
+- [ ] Record release metadata with image digest, checksums, schema versions,
+  OpenAPI metadata, backup reference, and verification result.
+- [ ] Confirm release history pagination is deterministic and contains no secrets.
+- [ ] Create a rollback plan and verify the plan fingerprint is current.
+- [ ] Verify backup and image signature gates before execution.
+- [ ] Confirm separation of duties and deployment permissions.
+- [ ] Run the rollback job only through the existing job framework.
+- [ ] Verify maintenance mode, checkpoints, health, smoke, metrics, and audit events.
+- [ ] Confirm no down migration or volume deletion command is present.
+- [ ] Exercise the local dry-run rollback rehearsal without deleting volumes.

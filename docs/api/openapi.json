@@ -652,6 +652,16 @@
         "title": "BreastCancerPredictionRequest",
         "type": "object"
       },
+      "CompatibilityStatus": {
+        "enum": [
+          "compatible",
+          "conditionally_compatible",
+          "incompatible",
+          "unknown"
+        ],
+        "title": "CompatibilityStatus",
+        "type": "string"
+      },
       "CredentialCreateRequest": {
         "properties": {
           "description": {
@@ -2230,6 +2240,149 @@
         "title": "PromotionExecuteResponse",
         "type": "object"
       },
+      "ReleaseListResponse": {
+        "properties": {
+          "limit": {
+            "title": "Limit",
+            "type": "integer"
+          },
+          "offset": {
+            "title": "Offset",
+            "type": "integer"
+          },
+          "releases": {
+            "items": {
+              "$ref": "#/components/schemas/ReleaseResponse"
+            },
+            "title": "Releases",
+            "type": "array"
+          }
+        },
+        "required": [
+          "releases",
+          "offset",
+          "limit"
+        ],
+        "title": "ReleaseListResponse",
+        "type": "object"
+      },
+      "ReleaseResponse": {
+        "properties": {
+          "application_version": {
+            "title": "Application Version",
+            "type": "string"
+          },
+          "backup_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Backup Id"
+          },
+          "compose_checksum": {
+            "title": "Compose Checksum",
+            "type": "string"
+          },
+          "database_schema_version": {
+            "title": "Database Schema Version",
+            "type": "string"
+          },
+          "deployer_identity": {
+            "title": "Deployer Identity",
+            "type": "string"
+          },
+          "deployment_timestamp": {
+            "title": "Deployment Timestamp",
+            "type": "string"
+          },
+          "environment_fingerprint": {
+            "title": "Environment Fingerprint",
+            "type": "string"
+          },
+          "fingerprint_digest": {
+            "title": "Fingerprint Digest",
+            "type": "string"
+          },
+          "git_sha": {
+            "title": "Git Sha",
+            "type": "string"
+          },
+          "identity_schema_version": {
+            "title": "Identity Schema Version",
+            "type": "string"
+          },
+          "image_digest": {
+            "title": "Image Digest",
+            "type": "string"
+          },
+          "openapi_path_count": {
+            "title": "Openapi Path Count",
+            "type": "integer"
+          },
+          "openapi_version": {
+            "title": "Openapi Version",
+            "type": "string"
+          },
+          "previous_release_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previous Release Id"
+          },
+          "release_id": {
+            "title": "Release Id",
+            "type": "string"
+          },
+          "revision": {
+            "title": "Revision",
+            "type": "integer"
+          },
+          "rollback_eligibility": {
+            "title": "Rollback Eligibility",
+            "type": "string"
+          },
+          "state_schema_version": {
+            "title": "State Schema Version",
+            "type": "string"
+          },
+          "verification_result": {
+            "title": "Verification Result",
+            "type": "string"
+          }
+        },
+        "required": [
+          "release_id",
+          "git_sha",
+          "image_digest",
+          "application_version",
+          "compose_checksum",
+          "environment_fingerprint",
+          "openapi_version",
+          "openapi_path_count",
+          "database_schema_version",
+          "identity_schema_version",
+          "state_schema_version",
+          "deployment_timestamp",
+          "deployer_identity",
+          "verification_result",
+          "backup_id",
+          "previous_release_id",
+          "rollback_eligibility",
+          "revision",
+          "fingerprint_digest"
+        ],
+        "title": "ReleaseResponse",
+        "type": "object"
+      },
       "ReliabilityErrorBudgetListResponse": {
         "properties": {
           "budgets": {
@@ -2569,6 +2722,330 @@
           "builtin"
         ],
         "title": "RoleResponse",
+        "type": "object"
+      },
+      "RollbackExecuteRequest": {
+        "properties": {
+          "approval_principal_id": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approval Principal Id"
+          },
+          "rollback_id": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Rollback Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "rollback_id"
+        ],
+        "title": "RollbackExecuteRequest",
+        "type": "object"
+      },
+      "RollbackPlanRequest": {
+        "properties": {
+          "backup_available": {
+            "default": false,
+            "title": "Backup Available",
+            "type": "boolean"
+          },
+          "backup_id": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Backup Id"
+          },
+          "compatibility_reasons": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 20,
+            "title": "Compatibility Reasons",
+            "type": "array"
+          },
+          "compatibility_status": {
+            "$ref": "#/components/schemas/CompatibilityStatus",
+            "default": "unknown"
+          },
+          "current_release_id": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Release Id"
+          },
+          "dry_run": {
+            "default": true,
+            "title": "Dry Run",
+            "type": "boolean"
+          },
+          "expected_source_fingerprint": {
+            "anyOf": [
+              {
+                "maxLength": 128,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Source Fingerprint"
+          },
+          "image_available": {
+            "default": true,
+            "title": "Image Available",
+            "type": "boolean"
+          },
+          "reason": {
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Reason",
+            "type": "string"
+          },
+          "signature_verified": {
+            "default": true,
+            "title": "Signature Verified",
+            "type": "boolean"
+          },
+          "target_release_id": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Target Release Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "target_release_id",
+          "reason"
+        ],
+        "title": "RollbackPlanRequest",
+        "type": "object"
+      },
+      "RollbackPlanResponse": {
+        "properties": {
+          "backup_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Backup Id"
+          },
+          "compatibility_status": {
+            "title": "Compatibility Status",
+            "type": "string"
+          },
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "dry_run": {
+            "title": "Dry Run",
+            "type": "boolean"
+          },
+          "environment": {
+            "title": "Environment",
+            "type": "string"
+          },
+          "plan_fingerprint": {
+            "title": "Plan Fingerprint",
+            "type": "string"
+          },
+          "preconditions": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Preconditions",
+            "type": "array"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "requester_identity": {
+            "title": "Requester Identity",
+            "type": "string"
+          },
+          "revision": {
+            "title": "Revision",
+            "type": "integer"
+          },
+          "rollback_id": {
+            "title": "Rollback Id",
+            "type": "string"
+          },
+          "source_fingerprint": {
+            "title": "Source Fingerprint",
+            "type": "string"
+          },
+          "source_release_id": {
+            "title": "Source Release Id",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/RollbackStepResponse"
+            },
+            "title": "Steps",
+            "type": "array"
+          },
+          "target_fingerprint": {
+            "title": "Target Fingerprint",
+            "type": "string"
+          },
+          "target_release_id": {
+            "title": "Target Release Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "rollback_id",
+          "environment",
+          "source_release_id",
+          "target_release_id",
+          "source_fingerprint",
+          "target_fingerprint",
+          "requester_identity",
+          "reason",
+          "status",
+          "compatibility_status",
+          "preconditions",
+          "steps",
+          "plan_fingerprint",
+          "backup_id",
+          "revision",
+          "created_at",
+          "dry_run"
+        ],
+        "title": "RollbackPlanResponse",
+        "type": "object"
+      },
+      "RollbackStatusResponse": {
+        "properties": {
+          "checkpoints": {
+            "items": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            "title": "Checkpoints",
+            "type": "array"
+          },
+          "completed_checkpoints": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Completed Checkpoints",
+            "type": "array"
+          },
+          "diagnostics": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Diagnostics",
+            "type": "array"
+          },
+          "failed_step": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Failed Step"
+          },
+          "manual_intervention_required": {
+            "title": "Manual Intervention Required",
+            "type": "boolean"
+          },
+          "rollback_id": {
+            "title": "Rollback Id",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "target_release_id": {
+            "title": "Target Release Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "rollback_id",
+          "status",
+          "target_release_id",
+          "completed_checkpoints",
+          "failed_step",
+          "diagnostics",
+          "checkpoints",
+          "manual_intervention_required"
+        ],
+        "title": "RollbackStatusResponse",
+        "type": "object"
+      },
+      "RollbackStepResponse": {
+        "properties": {
+          "checkpoint": {
+            "title": "Checkpoint",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "mutating": {
+            "title": "Mutating",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "scope": {
+            "title": "Scope",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "scope",
+          "checkpoint",
+          "description",
+          "mutating"
+        ],
+        "title": "RollbackStepResponse",
         "type": "object"
       },
       "TopDriftedFeatureResponse": {
@@ -3099,6 +3576,329 @@
           }
         ],
         "summary": "Rotate Credential"
+      }
+    },
+    "/v1/admin/deployments/releases": {
+      "get": {
+        "operationId": "list_releases_v1_admin_deployments_releases_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "maximum": 100000,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-API-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Api-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReleaseListResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "ApiKeyAuth": []
+          }
+        ],
+        "summary": "List Releases"
+      }
+    },
+    "/v1/admin/deployments/releases/{release_id}": {
+      "get": {
+        "operationId": "get_release_v1_admin_deployments_releases__release_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "release_id",
+            "required": true,
+            "schema": {
+              "maxLength": 200,
+              "minLength": 1,
+              "title": "Release Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-API-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Api-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReleaseResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "ApiKeyAuth": []
+          }
+        ],
+        "summary": "Get Release"
+      }
+    },
+    "/v1/admin/deployments/rollback/execute": {
+      "post": {
+        "operationId": "execute_rollback_v1_admin_deployments_rollback_execute_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-API-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Api-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RollbackExecuteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Execute Rollback V1 Admin Deployments Rollback Execute Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "ApiKeyAuth": []
+          }
+        ],
+        "summary": "Execute Rollback"
+      }
+    },
+    "/v1/admin/deployments/rollback/plan": {
+      "post": {
+        "operationId": "plan_rollback_v1_admin_deployments_rollback_plan_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-API-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Api-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RollbackPlanRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RollbackPlanResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "ApiKeyAuth": []
+          }
+        ],
+        "summary": "Plan Rollback"
+      }
+    },
+    "/v1/admin/deployments/rollback/{rollback_id}": {
+      "get": {
+        "operationId": "rollback_status_v1_admin_deployments_rollback__rollback_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rollback_id",
+            "required": true,
+            "schema": {
+              "maxLength": 100,
+              "minLength": 1,
+              "title": "Rollback Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-API-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Api-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RollbackStatusResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "ApiKeyAuth": []
+          }
+        ],
+        "summary": "Rollback Status"
       }
     },
     "/v1/admin/principals": {

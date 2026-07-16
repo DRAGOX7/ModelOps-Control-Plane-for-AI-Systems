@@ -24,6 +24,9 @@ class Permission(str, Enum):
     ADMIN_IDENTITY_WRITE = "admin:identity:write"
     ADMIN_ROLE_READ = "admin:role:read"
     ADMIN_ROLE_WRITE = "admin:role:write"
+    DEPLOYMENTS_READ = "deployments:read"
+    DEPLOYMENTS_ROLLBACK_PLAN = "deployments:rollback:plan"
+    DEPLOYMENTS_ROLLBACK_EXECUTE = "deployments:rollback:execute"
 
 
 ALL_PERMISSIONS = frozenset(Permission)

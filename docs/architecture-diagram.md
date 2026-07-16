@@ -144,3 +144,11 @@ The staging package adds four explicit Docker networks: `edge`,
 individual read-only mounts. PostgreSQL and MinIO remain off the edge network;
 only the reverse proxy publishes host ports. This is Compose segmentation on a
 single VM, not a replacement for host firewalling or a service mesh.
+
+## Deployment Rollback Boundary
+
+The deployment service records release evidence in the shared state backend,
+builds deterministic plans, checks compatibility and backups, acquires the
+deployment lock, persists checkpoints, and delegates infrastructure mutation to
+the approved staging runner. Maintenance mode pauses mutable API traffic while
+health and read-only operational checks remain available.

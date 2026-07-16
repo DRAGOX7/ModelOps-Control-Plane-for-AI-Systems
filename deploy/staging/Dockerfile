@@ -1,5 +1,5 @@
 # Build a non-root, runtime-only API image for staging.
-ARG MODELOPS_PYTHON_IMAGE=python:3.11-slim@sha256:a5b427ace4900267d93db34138e512325c6fa6af84ad5e4ed5f3b36258cc4142
+ARG MODELOPS_PYTHON_IMAGE=python:3.11-slim@sha256:00af38ae2ed311628970782e8a2d7f014d8909dbc63cb97bc0a158187f4db045
 FROM ${MODELOPS_PYTHON_IMAGE} AS builder
 
 ENV VIRTUAL_ENV=/opt/venv
@@ -11,6 +11,7 @@ COPY requirements-api.txt pyproject.toml README.md ./
 COPY src ./src
 COPY scripts/bootstrap_identity.py ./scripts/bootstrap_identity.py
 RUN python -m pip install --upgrade pip \
+    && python -m pip install --no-cache-dir --upgrade --force-reinstall "setuptools==82.0.0" \
     && pip install --no-cache-dir -r requirements-api.txt \
     && pip install --no-cache-dir --no-deps .
 
@@ -31,7 +32,8 @@ ENV VIRTUAL_ENV=/opt/venv \
     PYTHONDONTWRITEBYTECODE=1 \
     PYTHONPATH=/app/src
 
-RUN groupadd --system --gid 10001 modelops \
+RUN python -m pip install --no-cache-dir --upgrade --force-reinstall "setuptools==82.0.0" \
+    && groupadd --system --gid 10001 modelops \
     && useradd --system --uid 10001 --gid 10001 --create-home --home-dir /home/modelops modelops \
     && mkdir -p /app/reports /app/data /tmp \
     && chown -R modelops:modelops /app /home/modelops

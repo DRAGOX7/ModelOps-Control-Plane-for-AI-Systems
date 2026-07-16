@@ -82,3 +82,43 @@ def test_active_workflow_actions_are_pinned_to_commit_shas() -> None:
                 assert action_pattern.search(line.strip()), (
                     f"unpinned action in {workflow_path}: {line}"
                 )
+
+
+def test_trivy_staging_image_has_reporting_and_blocking_scans() -> None:
+    workflow = yaml.safe_load((REPO_ROOT / ".github" / "workflows" / "ci.yml").read_text())
+    security_steps = workflow["jobs"]["security"]["steps"]
+    trivy_steps = [
+        step
+        for step in security_steps
+        if step.get("uses", "").startswith("aquasecurity/trivy-action@")
+    ]
+
+    assert trivy_steps
+    assert all(
+        step["uses"] == "aquasecurity/trivy-action@a9c7b0f06e461e9d4b4d1711f154ee024b8d7ab8"
+        for step in trivy_steps
+    )
+
+    report = next(
+        step for step in security_steps if step.get("name") == "Report Trivy staging API image scan"
+    )
+    blocking = next(
+        step
+        for step in security_steps
+        if step.get("name") == "Block on Trivy staging API image findings"
+    )
+    assert report["with"] == {
+        "image-ref": "modelops-api:staging-ci",
+        "format": "json",
+        "output": "security-reports/trivy-staging-api-report.json",
+        "severity": "CRITICAL,HIGH",
+        "ignore-unfixed": True,
+        "exit-code": "0",
+    }
+    assert blocking["with"] == {
+        "image-ref": "modelops-api:staging-ci",
+        "format": "table",
+        "severity": "CRITICAL,HIGH",
+        "ignore-unfixed": True,
+        "exit-code": "1",
+    }

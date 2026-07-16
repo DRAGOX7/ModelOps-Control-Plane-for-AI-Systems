@@ -1,0 +1,100 @@
+name: Manual Staging Rollback
+
+on:
+  workflow_dispatch:
+    inputs:
+      target_release:
+        description: Release metadata path or release ID stored on the staging VM
+        required: true
+        type: string
+      reason:
+        description: Business and operational reason for the rollback
+        required: true
+        type: string
+      run_backup:
+        description: Verify/create a pre-rollback backup
+        required: true
+        default: true
+        type: boolean
+      require_approval:
+        description: Require an independent deployment approval
+        required: true
+        default: true
+        type: boolean
+      verification_mode:
+        description: Post-rollback verification mode
+        required: true
+        default: smoke
+        type: choice
+        options:
+          - smoke
+          - full
+
+permissions:
+  contents: read
+
+jobs:
+  rollback:
+    name: Rollback Staging (Manual)
+    runs-on: ubuntu-24.04
+    environment: staging
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+        with:
+          fetch-depth: 0
+
+      - name: Load staging SSH key
+        uses: webfactory/ssh-agent@dc588b651fe13675774614f8e6a936a468676387
+        with:
+          ssh-private-key: ${{ secrets.STAGING_SSH_KEY }}
+
+      - name: Configure SSH host verification
+        env:
+          STAGING_KNOWN_HOSTS: ${{ secrets.STAGING_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.ssh
+          printf '%s\n' "$STAGING_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/known_hosts
+
+      - name: Execute approved rollback workflow
+        env:
+          STAGING_HOST: ${{ secrets.STAGING_HOST }}
+          STAGING_USER: ${{ secrets.STAGING_USER }}
+          TARGET_RELEASE: ${{ inputs.target_release }}
+          ROLLBACK_REASON: ${{ inputs.reason }}
+          RUN_BACKUP: ${{ inputs.run_backup }}
+          REQUIRE_APPROVAL: ${{ inputs.require_approval }}
+          VERIFICATION_MODE: ${{ inputs.verification_mode }}
+        run: |
+          set -euo pipefail
+          [[ "$TARGET_RELEASE" =~ ^[A-Za-z0-9._/-]+$ ]]
+          [[ "$ROLLBACK_REASON" =~ ^[A-Za-z0-9._,:%+\ -]+$ ]]
+          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "$STAGING_USER@$STAGING_HOST" \
+            "cd /opt/modelops/staging && deploy/staging/scripts/plan-rollback.sh --target-release='$TARGET_RELEASE' --reason='${ROLLBACK_REASON//\'/}' --output=runtime/rollback-plan.json && \
+            if [[ '$RUN_BACKUP' == 'true' ]]; then deploy/staging/scripts/backup.sh --env-file=/opt/modelops/staging/.env.staging; fi && \
+            if [[ '$REQUIRE_APPROVAL' != 'true' ]]; then echo 'Independent approval is required by staging policy.' >&2; exit 1; fi && \
+            deploy/staging/scripts/execute-rollback.sh --plan=runtime/rollback-plan.json --approval-principal='workflow-approver' && \
+            if [[ '$VERIFICATION_MODE' == 'full' ]]; then deploy/staging/scripts/verify.sh --env-file=/opt/modelops/staging/.env.staging --base-url=https://\${MODELOPS_PUBLIC_HOSTNAME}; else deploy/staging/scripts/verify.sh --env-file=/opt/modelops/staging/.env.staging --base-url=https://\${MODELOPS_PUBLIC_HOSTNAME} --skip-tls; fi"
+
+      - name: Collect rollback report
+        if: always()
+        env:
+          STAGING_HOST: ${{ secrets.STAGING_HOST }}
+          STAGING_USER: ${{ secrets.STAGING_USER }}
+        run: |
+          set -euo pipefail
+          mkdir -p rollback-reports
+          scp -o BatchMode=yes -o StrictHostKeyChecking=yes \
+            "$STAGING_USER@$STAGING_HOST:/opt/modelops/staging/runtime/rollback-plan.json" \
+            rollback-reports/rollback-plan.json || true
+
+      - name: Upload rollback report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: staging-rollback-report
+          path: rollback-reports/
+          if-no-files-found: ignore

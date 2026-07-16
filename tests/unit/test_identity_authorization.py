@@ -39,9 +39,13 @@ def test_permission_registry_and_builtin_roles_are_stable() -> None:
         "model_reviewer",
         "model_approver",
         "administrator",
+        "deployment_operator",
         "service_account",
     }
-    assert BUILTIN_ROLES[-2].permissions == ALL_PERMISSIONS
+    assert (
+        next(role for role in BUILTIN_ROLES if role.role_id == "administrator").permissions
+        == ALL_PERMISSIONS
+    )
     assert Permission.JOBS_CREATE in next(
         role.permissions for role in BUILTIN_ROLES if role.role_id == "operator"
     )

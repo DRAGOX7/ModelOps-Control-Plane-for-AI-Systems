@@ -28,6 +28,10 @@ def test_staging_package_contains_required_operator_files() -> None:
         "scripts/deploy.sh",
         "scripts/verify.sh",
         "scripts/rollback.sh",
+        "scripts/plan-rollback.sh",
+        "scripts/execute-rollback.sh",
+        "scripts/verify-release.sh",
+        "scripts/list-releases.sh",
         "scripts/backup.sh",
         "scripts/restore-check.sh",
         "scripts/collect-diagnostics.sh",
@@ -113,3 +117,16 @@ def test_manual_staging_workflow_is_not_push_triggered_and_uses_secrets() -> Non
     assert "actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5" in workflow_text
     assert "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02" in workflow_text
     assert "echo $STAGING_SSH_KEY" not in workflow_text
+
+
+def test_rollback_workflow_is_manual_and_pinned() -> None:
+    workflow_text = (REPO_ROOT / ".github/workflows/rollback-staging.yml").read_text(
+        encoding="utf-8"
+    )
+    assert "workflow_dispatch:" in workflow_text
+    assert "push:" not in workflow_text
+    assert "environment: staging" in workflow_text
+    assert "actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5" in workflow_text
+    assert "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02" in workflow_text
+    assert "StrictHostKeyChecking=yes" in workflow_text
+    assert "docker compose down -v" not in workflow_text

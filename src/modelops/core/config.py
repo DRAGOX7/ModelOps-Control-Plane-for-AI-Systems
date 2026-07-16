@@ -4,6 +4,7 @@ from urllib.parse import quote, urlsplit, urlunsplit
 from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from modelops.deployment.validation import validate_operational_path
 from modelops.security.secrets import SecretService
 
 
@@ -101,6 +102,15 @@ class Settings(BaseSettings):
     modelops_promotion_block_on_high_drift: bool = True
     modelops_promotion_store_path: str = "reports/promotions/decisions.sqlite3"
     modelops_promotion_separation_of_duties: bool = True
+
+    modelops_deployment_environment: str = "staging"
+    modelops_release_store_path: str = "reports/deployments/releases.sqlite3"
+    modelops_rollback_lock_seconds: int = 600
+    modelops_rollback_step_timeout_seconds: int = 120
+    modelops_rollback_require_backup: bool = True
+    modelops_rollback_require_signature: bool = True
+    modelops_enforce_deployment_rollback_approval: bool = True
+    modelops_maintenance_mode_file: str = "reports/deployments/maintenance.flag"
 
     model_config = SettingsConfigDict(
         env_file=".env",
@@ -350,6 +360,20 @@ class Settings(BaseSettings):
                 "MODELOPS_AUDIT_LOG_BACKUP_COUNT is invalid: "
                 f"received {self.modelops_audit_log_backup_count}; expected value must be >= 1."
             )
+
+        for variable_name, path_value in {
+            "MODELOPS_RELEASE_STORE_PATH": self.modelops_release_store_path,
+            "MODELOPS_MAINTENANCE_MODE_FILE": self.modelops_maintenance_mode_file,
+        }.items():
+            validate_operational_path(variable_name, path_value)
+        if not self.modelops_deployment_environment.strip():
+            raise ValueError("MODELOPS_DEPLOYMENT_ENVIRONMENT is invalid: must not be empty.")
+        for variable_name, value in {
+            "MODELOPS_ROLLBACK_LOCK_SECONDS": self.modelops_rollback_lock_seconds,
+            "MODELOPS_ROLLBACK_STEP_TIMEOUT_SECONDS": self.modelops_rollback_step_timeout_seconds,
+        }.items():
+            if value <= 0:
+                raise ValueError(f"{variable_name} is invalid: expected value must be > 0.")
 
         blank_key_variables = {
             "MODELOPS_API_KEY": self.modelops_api_key,

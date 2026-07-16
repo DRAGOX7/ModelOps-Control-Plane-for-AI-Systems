@@ -410,3 +410,12 @@ separate manual approval. Legacy promotion routes remain for compatibility.
   operational actions.
 - Audit logs are local JSONL files and are not tamper-evident or centralized.
 
+### Deployment Rollback Administration
+
+Deployment routes require the deployment permissions and are intended for
+operators, not normal prediction consumers. Use `GET /v1/admin/deployments/releases`
+to inspect immutable release evidence, then create a non-mutating plan with
+`POST /v1/admin/deployments/rollback/plan`. Execution submits the existing
+`deployment_rollback` job and requires an independent approver when separation
+of duties is enabled. The API never performs destructive schema downgrades.
+

@@ -409,3 +409,14 @@ organizational approval workflow.
    backup.
 9. Record timeline, commands run, and follow-up fixes.
 
+## Deployment Rollback
+
+1. Confirm the target release, image digest, compatibility assessment, and verified backup.
+2. Create a dry-run plan with `deploy/staging/scripts/plan-rollback.sh`.
+3. Obtain an independent deployment approval when separation of duties is enabled.
+4. Execute through the protected rollback workflow or `POST /v1/admin/deployments/rollback/execute`.
+5. Watch rollback checkpoints, liveness, readiness, smoke checks, Prometheus, Grafana, and audit events.
+6. Do not run down migrations. Use the separate restore procedure if schema recovery is required.
+
+Rollback maintenance mode blocks mutable `/v1` operations while leaving health and read-only status checks available.
+

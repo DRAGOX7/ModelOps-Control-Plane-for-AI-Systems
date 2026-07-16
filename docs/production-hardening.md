@@ -686,3 +686,7 @@ independently verified production guarantees. Production work still needs
 durable Prometheus/Loki retention, alert ownership and paging, independent SLO
 measurement, log access controls, and trace export if distributed tracing is
 required.
+
+## Deployment Rollback Controls
+
+The platform provides planned, auditable rollback of application images and versioned deployment configuration with release history, fingerprints, compatibility gates, verified-backup requirements, maintenance mode, distributed locking, checkpoints, and post-rollback verification. It does not automatically reverse destructive database or host infrastructure changes. Production hardening still requires signed release metadata, immutable off-host backups, staged rollback rehearsals, and infrastructure-as-code for host-level changes.

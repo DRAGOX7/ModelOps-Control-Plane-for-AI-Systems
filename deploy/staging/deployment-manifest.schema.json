@@ -3,6 +3,7 @@
   "title": "ModelOps staging deployment manifest",
   "type": "object",
   "required": [
+    "release_id",
     "application_version",
     "git_sha",
     "image_digest",
@@ -16,15 +17,27 @@
   ],
   "properties": {
     "application_version": {"type": "string", "minLength": 1},
+    "release_id": {"type": "string", "minLength": 1},
     "git_sha": {"type": "string", "minLength": 1},
+    "image_tag": {"type": "string", "minLength": 1},
     "image_digest": {"type": "string", "minLength": 1},
-    "compose_checksum": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "deployed_by": {"type": "string", "minLength": 1},
+    "compose_checksum": {"type": "string", "pattern": "^(sha256:)?[a-f0-9]{64}$"},
+    "env_checksum": {"type": "string", "pattern": "^(sha256:)?[a-f0-9]{64}$"},
+    "openapi_version": {"type": "string", "minLength": 1},
     "migration_version": {"type": "integer", "minimum": 0},
     "openapi_path_count": {"type": "integer", "minimum": 0},
     "deployed_at": {"type": "string", "format": "date-time"},
     "verification_result": {"type": "string", "enum": ["pending", "passed", "failed"]},
     "backup_result": {"type": "string", "enum": ["not-run", "passed", "failed"]},
     "rollback_target": {"type": ["string", "null"]}
+    ,"previous_release_id": {"type": ["string", "null"]}
+    ,"rollback_eligibility": {"type": "string", "enum": ["eligible", "blocked", "manual"]}
+    ,"schema_compatibility": {"type": "string", "enum": ["compatible", "conditionally_compatible", "incompatible", "unknown", "verified"]}
+    ,"backup_id": {"type": ["string", "null"]}
+    ,"image_signature_verification": {"type": "string", "minLength": 1}
+    ,"configuration_checksums": {"type": "object", "additionalProperties": {"type": "string"}}
+    ,"rollback_target_metadata": {"type": ["object", "null"]}
   },
   "additionalProperties": false
 }

@@ -7,6 +7,12 @@ from pathlib import Path
 from threading import Lock
 
 from modelops.core.config import Settings
+from modelops.deployment.contracts import ReleaseRepository
+from modelops.deployment.repository import (
+    PostgresReleaseRepository,
+    SQLiteReleaseRepository,
+    initialize_release_schema,
+)
 from modelops.jobs.store import SQLiteJobStore
 from modelops.persistence.artifacts import LocalJobArtifactStore, MinioJobArtifactStore
 from modelops.persistence.contracts import (
@@ -39,6 +45,7 @@ class StateComponents:
     coordination: CoordinationRepository
     artifact_store: JobArtifactStore
     identity_repository: IdentityRepository
+    release_repository: ReleaseRepository
     distributed: bool
     pool: PostgresConnectionPool | None = None
 
@@ -71,6 +78,7 @@ def create_state_components(settings: Settings) -> StateComponents:
             acquire_timeout=settings.modelops_state_pool_acquire_timeout_seconds,
         )
         initialize_schema(pool)
+        initialize_release_schema(pool)
         initialize_identity_schema(pool)
         return StateComponents(
             job_repository=PostgresJobRepository(pool),
@@ -85,6 +93,7 @@ def create_state_components(settings: Settings) -> StateComponents:
                 max_download_bytes=settings.modelops_artifact_max_bytes,
             ),
             identity_repository=PostgresIdentityRepository(pool),
+            release_repository=PostgresReleaseRepository(pool),
             distributed=True,
             pool=pool,
         )
@@ -96,6 +105,7 @@ def create_state_components(settings: Settings) -> StateComponents:
         coordination=SQLiteCoordinationRepository(job_path),
         artifact_store=LocalJobArtifactStore(job_path.parent / "artifacts"),
         identity_repository=SQLiteIdentityRepository(job_path),
+        release_repository=SQLiteReleaseRepository(settings.modelops_release_store_path),
         distributed=False,
     )
 

@@ -24,6 +24,7 @@ BUILTIN_ROLES: tuple[RoleDefinition, ...] = (
                 Permission.MONITORING_READ,
                 Permission.JOBS_READ,
                 Permission.RELIABILITY_READ,
+                Permission.DEPLOYMENTS_READ,
             }
         ),
     ),
@@ -40,6 +41,8 @@ BUILTIN_ROLES: tuple[RoleDefinition, ...] = (
                 Permission.MODELS_READ,
                 Permission.MODELS_PROMOTE_EVALUATE,
                 Permission.RELIABILITY_READ,
+                Permission.DEPLOYMENTS_READ,
+                Permission.DEPLOYMENTS_ROLLBACK_PLAN,
             }
         ),
     ),
@@ -68,6 +71,17 @@ BUILTIN_ROLES: tuple[RoleDefinition, ...] = (
         ),
     ),
     RoleDefinition("administrator", "Administrator", ALL_PERMISSIONS),
+    RoleDefinition(
+        "deployment_operator",
+        "Deployment operator",
+        frozenset(
+            {
+                Permission.DEPLOYMENTS_READ,
+                Permission.DEPLOYMENTS_ROLLBACK_PLAN,
+                Permission.DEPLOYMENTS_ROLLBACK_EXECUTE,
+            }
+        ),
+    ),
     RoleDefinition("service_account", "Service account", frozenset()),
 )
 

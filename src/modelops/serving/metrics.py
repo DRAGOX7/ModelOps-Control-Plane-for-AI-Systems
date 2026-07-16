@@ -184,6 +184,25 @@ IDENTITY_CREDENTIAL_EVENTS_TOTAL = Counter(
     "Credential lifecycle events.",
     ["event"],
 )
+DEPLOYMENT_RELEASES_TOTAL = Counter(
+    "modelops_deployment_releases_total",
+    "Deployment release records by outcome.",
+    ["result"],
+)
+ROLLBACK_PLANS_TOTAL = Counter(
+    "modelops_rollback_plans_total",
+    "Rollback plans by outcome.",
+    ["result", "compatibility_status"],
+)
+ROLLBACK_EXECUTIONS_TOTAL = Counter(
+    "modelops_rollback_executions_total",
+    "Rollback executions by bounded outcome.",
+    ["result"],
+)
+ROLLBACK_LOCK_CONFLICTS_TOTAL = Counter(
+    "modelops_rollback_lock_conflicts_total",
+    "Rollback lock conflicts.",
+)
 
 
 def record_prediction_metrics(
@@ -360,6 +379,18 @@ def record_legacy_auth_usage(key_type: str) -> None:
 
 def record_identity_credential_event(event: str) -> None:
     IDENTITY_CREDENTIAL_EVENTS_TOTAL.labels(event=event).inc()
+
+
+def record_deployment_release(result: str) -> None:
+    DEPLOYMENT_RELEASES_TOTAL.labels(result=result).inc()
+
+
+def record_rollback_plan(result: str, compatibility_status: str = "unknown") -> None:
+    ROLLBACK_PLANS_TOTAL.labels(result=result, compatibility_status=compatibility_status).inc()
+
+
+def record_rollback_execution(result: str) -> None:
+    ROLLBACK_EXECUTIONS_TOTAL.labels(result=result).inc()
 
 
 def record_http_request(
