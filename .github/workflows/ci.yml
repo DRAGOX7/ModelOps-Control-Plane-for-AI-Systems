@@ -241,14 +241,13 @@ jobs:
         run: python scripts/validate_infrastructure_security.py
 
       - name: Run Trivy staging configuration scan
-        uses: aquasecurity/trivy-action@57a97c7e7821a5776cebc9bb87c984fa69cba8f1
+        uses: aquasecurity/trivy-action@a9c7b0f06e461e9d4b4d1711f154ee024b8d7ab8
         with:
           scan-type: config
           scan-ref: deploy/staging
           format: json
           output: security-reports/trivy-staging-config-report.json
           severity: CRITICAL,HIGH
-          ignore-unfixed: true
           exit-code: "1"
 
       - name: Run pip-audit
@@ -269,7 +268,7 @@ jobs:
           GITLEAKS_ENABLE_UPLOAD_ARTIFACT: "true"
 
       - name: Run Trivy filesystem scan
-        uses: aquasecurity/trivy-action@57a97c7e7821a5776cebc9bb87c984fa69cba8f1
+        uses: aquasecurity/trivy-action@a9c7b0f06e461e9d4b4d1711f154ee024b8d7ab8
         with:
           scan-type: fs
           scan-ref: .
@@ -283,7 +282,7 @@ jobs:
         run: docker build -f infra/docker/api.Dockerfile -t modelops-api:ci .
 
       - name: Run Trivy API image scan
-        uses: aquasecurity/trivy-action@57a97c7e7821a5776cebc9bb87c984fa69cba8f1
+        uses: aquasecurity/trivy-action@a9c7b0f06e461e9d4b4d1711f154ee024b8d7ab8
         with:
           image-ref: modelops-api:ci
           format: json
@@ -297,18 +296,27 @@ jobs:
           docker build -f deploy/staging/Dockerfile -t modelops-api:staging-ci .
           docker build -f infra/docker/mlflow.Dockerfile -t modelops-mlflow:staging-ci .
 
-      - name: Run Trivy staging API image scan
-        uses: aquasecurity/trivy-action@57a97c7e7821a5776cebc9bb87c984fa69cba8f1
+      - name: Report Trivy staging API image scan
+        uses: aquasecurity/trivy-action@a9c7b0f06e461e9d4b4d1711f154ee024b8d7ab8
         with:
           image-ref: modelops-api:staging-ci
           format: json
           output: security-reports/trivy-staging-api-report.json
           severity: CRITICAL,HIGH
           ignore-unfixed: true
+          exit-code: "0"
+
+      - name: Block on Trivy staging API image findings
+        uses: aquasecurity/trivy-action@a9c7b0f06e461e9d4b4d1711f154ee024b8d7ab8
+        with:
+          image-ref: modelops-api:staging-ci
+          format: table
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
           exit-code: "1"
 
       - name: Run Trivy MLflow image scan
-        uses: aquasecurity/trivy-action@57a97c7e7821a5776cebc9bb87c984fa69cba8f1
+        uses: aquasecurity/trivy-action@a9c7b0f06e461e9d4b4d1711f154ee024b8d7ab8
         with:
           image-ref: modelops-mlflow:staging-ci
           format: json
