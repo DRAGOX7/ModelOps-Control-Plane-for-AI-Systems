@@ -1,0 +1,228 @@
+groups:
+  - name: modelops-service
+    rules:
+      - alert: ModelOpsApiDown
+        expr: up{job="modelops-api"} == 0
+        for: 2m
+        labels: {severity: critical, component: api}
+        annotations:
+          summary: ModelOps API target is down
+          description: The Prometheus scrape target for the API is unavailable.
+          runbook: docs/runbooks/api-down.md
+          action: Check API container health and recent logs.
+      - alert: ModelOpsReadinessFailing
+        expr: min(modelops_dependency_ready) == 0
+        for: 2m
+        labels: {severity: critical, component: readiness}
+        annotations:
+          summary: ModelOps readiness dependency is failing
+          description: At least one serving dependency is not ready.
+          runbook: docs/runbooks/api-down.md
+          action: Check the readiness response and dependency health.
+      - alert: ModelOpsHighErrorRate
+        expr: modelops:sli_api_error_ratio:ratio > 0.01 and sum(rate(modelops_http_requests_total[5m])) > 0.1
+        for: 5m
+        labels: {severity: warning, component: api}
+        annotations:
+          summary: ModelOps API error rate is high
+          description: Server-side API failures exceed one percent with sufficient traffic.
+          runbook: docs/runbooks/high-error-rate.md
+          action: Inspect error-code metrics and API logs.
+      - alert: ModelOpsHighLatency
+        expr: modelops:sli_api_latency_p95:seconds > 0.5 and sum(rate(modelops_http_requests_total[5m])) > 0.1
+        for: 10m
+        labels: {severity: warning, component: api}
+        annotations:
+          summary: ModelOps API p95 latency is above target
+          description: Eligible API p95 latency exceeds the 500 ms engineering target.
+          runbook: docs/runbooks/high-latency.md
+          action: Inspect dependency latency and worker saturation.
+      - alert: ModelOpsRequestTimeouts
+        expr: sum(rate(modelops_request_timeouts_total[5m])) > 0
+        for: 5m
+        labels: {severity: warning, component: api}
+        annotations:
+          summary: ModelOps requests are timing out
+          description: Application requests exceeded the configured timeout.
+          runbook: docs/runbooks/high-latency.md
+          action: Inspect timeout route groups and p95 latency.
+
+  - name: modelops-jobs
+    rules:
+      - alert: ModelOpsJobFailureRateHigh
+        expr: sum(rate(modelops_jobs_state_total{status="failed"}[5m])) / clamp_min(sum(rate(modelops_jobs_state_total{status=~"succeeded|failed"}[5m])), 1) > 0.01 and sum(rate(modelops_jobs_state_total[5m])) > 0.1
+        for: 10m
+        labels: {severity: warning, component: jobs}
+        annotations:
+          summary: Background job failure rate is high
+          description: Failed terminal jobs exceed the one percent engineering target.
+          runbook: docs/runbooks/job-failures.md
+          action: Inspect job error codes, worker logs, and dependency state.
+      - alert: ModelOpsJobQueueBacklog
+        expr: modelops_jobs_queue_depth > 0
+        for: 10m
+        labels: {severity: warning, component: jobs}
+        annotations:
+          summary: Background job queue has a sustained backlog
+          description: Jobs remain queued for at least ten minutes.
+          runbook: docs/runbooks/job-backlog.md
+          action: Inspect worker availability and queue-wait latency.
+      - alert: ModelOpsJobQueueWaitHigh
+        expr: modelops:sli_job_queue_wait_p95:seconds > 10
+        for: 10m
+        labels: {severity: warning, component: jobs}
+        annotations:
+          summary: Background job queue wait is high
+          description: Job queue p95 wait exceeds ten seconds.
+          runbook: docs/runbooks/job-backlog.md
+          action: Check queue depth and worker capacity.
+      - alert: ModelOpsJobLeaseRecoverySpike
+        expr: sum(rate(modelops_job_lease_recoveries_total{result="recovered"}[5m])) > 0
+        for: 5m
+        labels: {severity: warning, component: jobs}
+        annotations:
+          summary: Job lease recoveries are occurring
+          description: Expired leases may indicate worker or replica instability.
+          runbook: docs/runbooks/job-failures.md
+          action: Inspect replica health and database coordination.
+      - alert: ModelOpsJobWorkerUnavailable
+        expr: modelops_jobs_running == 0 and modelops_jobs_queue_depth > 0
+        for: 5m
+        labels: {severity: critical, component: jobs}
+        annotations:
+          summary: Jobs are queued without an active worker
+          description: Queue depth is positive while no local worker is running a job.
+          runbook: docs/runbooks/job-backlog.md
+          action: Check worker startup and application logs.
+
+  - name: modelops-promotions-security
+    rules:
+      - alert: ModelOpsPromotionFailures
+        expr: sum(rate(modelops_promotion_executions_total{execution_status!="succeeded"}[5m])) > 0
+        for: 5m
+        labels: {severity: warning, component: promotions}
+        annotations:
+          summary: Model promotion executions are failing
+          description: A promotion execution has reported a non-success outcome.
+          runbook: docs/runbooks/promotion-failure.md
+          action: Inspect the decision, evidence, and promotion job result.
+      - alert: ModelOpsPromotionRollback
+        expr: sum(rate(modelops_promotion_executions_total{target_alias="champion", execution_status="rollback"}[5m])) > 0
+        for: 1m
+        labels: {severity: critical, component: promotions}
+        annotations:
+          summary: Champion promotion rollback was recorded
+          description: A champion promotion resulted in a rollback outcome.
+          runbook: docs/runbooks/promotion-rollback.md
+          action: Confirm the serving alias and preserve decision evidence.
+      - alert: ModelOpsPromotionLockConflicts
+        expr: sum(rate(modelops_promotion_lock_acquisitions_total{result!="acquired"}[5m])) > 0
+        for: 5m
+        labels: {severity: warning, component: promotions}
+        annotations:
+          summary: Promotion lock conflicts are occurring
+          description: Multiple promotion attempts are contending for the distributed lock.
+          runbook: docs/runbooks/promotion-failure.md
+          action: Inspect concurrent promotion requests and lock duration.
+      - alert: ModelOpsAuthenticationFailureSpike
+        expr: sum(rate(modelops_authentication_attempts_total{result=~"invalid|missing"}[5m])) > 0.1
+        for: 5m
+        labels: {severity: warning, component: security}
+        annotations:
+          summary: Authentication failures are elevated
+          description: Invalid or missing credentials exceed the local baseline.
+          runbook: docs/runbooks/auth-failure-spike.md
+          action: Check caller configuration and audit events; do not expose credentials.
+      - alert: ModelOpsAuthorizationDenialSpike
+        expr: sum(rate(modelops_authorization_decisions_total{result="denied"}[5m])) > 0.1
+        for: 5m
+        labels: {severity: warning, component: security}
+        annotations:
+          summary: Authorization denials are elevated
+          description: Permission denials exceed the local baseline.
+          runbook: docs/runbooks/auth-failure-spike.md
+          action: Check role assignments and caller intent.
+      - alert: ModelOpsLegacyAuthenticationUsed
+        expr: sum(rate(modelops_legacy_auth_usage_total[15m])) > 0
+        for: 15m
+        labels: {severity: warning, component: security}
+        annotations:
+          summary: Legacy authentication is still in use
+          description: Legacy API-key authentication was accepted during migration.
+          runbook: docs/runbooks/auth-failure-spike.md
+          action: Migrate the caller to identity-backed credentials.
+      - alert: ModelOpsFinalAdminProtectionTriggered
+        expr: increase(modelops_final_admin_protection_total[15m]) > 0
+        for: 1m
+        labels: {severity: critical, component: security}
+        annotations:
+          summary: Final-administrator protection was triggered
+          description: An identity change was blocked to preserve administrator access.
+          runbook: docs/runbooks/auth-failure-spike.md
+          action: Review the identity lifecycle audit event.
+
+  - name: modelops-dependencies-slo
+    rules:
+      - alert: ModelOpsPostgresUnavailable
+        expr: modelops_dependency_ready{dependency="postgres"} == 0
+        for: 2m
+        labels: {severity: critical, component: postgres}
+        annotations:
+          summary: PostgreSQL is unavailable to ModelOps
+          description: Shared state or registry database readiness is false.
+          runbook: docs/runbooks/postgres-unavailable.md
+          action: Check PostgreSQL health and connection limits.
+      - alert: ModelOpsMinioUnavailable
+        expr: modelops_dependency_ready{dependency="minio"} == 0
+        for: 2m
+        labels: {severity: critical, component: minio}
+        annotations:
+          summary: MinIO is unavailable to ModelOps
+          description: Artifact storage readiness is false.
+          runbook: docs/runbooks/minio-unavailable.md
+          action: Check MinIO health and bucket access.
+      - alert: ModelOpsMlflowUnavailable
+        expr: modelops_dependency_ready{dependency="mlflow"} == 0
+        for: 2m
+        labels: {severity: critical, component: mlflow}
+        annotations:
+          summary: MLflow model serving dependency is unavailable
+          description: The champion model path is not ready.
+          runbook: docs/runbooks/mlflow-unavailable.md
+          action: Check MLflow, registry aliases, and model reload logs.
+      - alert: ModelOpsApiFastBurn
+        expr: modelops:slo_api_error_budget_remaining:ratio < 0.5 and sum(rate(modelops_http_requests_total[5m])) > 0.1
+        for: 5m
+        labels: {severity: critical, component: slo}
+        annotations:
+          summary: API SLO error budget is burning quickly
+          description: API availability has consumed at least half of the modeled budget.
+          runbook: docs/runbooks/slo-burn.md
+          action: Check the API error-rate and latency runbooks.
+      - alert: ModelOpsApiSlowBurn
+        expr: modelops:slo_api_error_budget_remaining:ratio < 0.8 and sum(rate(modelops_http_requests_total[30m])) > 0.1
+        for: 30m
+        labels: {severity: warning, component: slo}
+        annotations:
+          summary: API SLO error budget is burning slowly
+          description: API availability has consumed at least twenty percent of the modeled budget.
+          runbook: docs/runbooks/slo-burn.md
+          action: Review recent error and latency trends.
+      - alert: ModelOpsPredictionFastBurn
+        expr: modelops:slo_prediction_error_budget_remaining:ratio < 0.5 and sum(rate(modelops_prediction_requests_total[5m])) > 0.1
+        for: 5m
+        labels: {severity: critical, component: slo}
+        annotations:
+          summary: Prediction SLO error budget is burning quickly
+          description: Prediction availability has consumed at least half of the modeled budget.
+          runbook: docs/runbooks/slo-burn.md
+          action: Check model readiness, prediction failures, and dependency state.
+      - alert: ModelOpsJobReliabilityBurn
+        expr: modelops:sli_job_success:ratio < 0.99 and sum(rate(modelops_jobs_state_total[5m])) > 0.1
+        for: 10m
+        labels: {severity: warning, component: slo}
+        annotations:
+          summary: Job reliability objective is below target
+          description: Background-job success ratio is below the modeled objective.
+          runbook: docs/runbooks/slo-burn.md
+          action: Review job failure and backlog runbooks.

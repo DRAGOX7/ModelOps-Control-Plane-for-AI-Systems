@@ -640,3 +640,13 @@ Remaining requirements:
   queue depth, stale workers, and promotion lock contention.
 - Prove capacity, failover, and recovery under controlled staging load before
   claiming any availability target.
+## SLOs And Centralized Observability
+
+Phase 79 adds configurable SLI/SLO definitions, explicit error-budget
+calculations, burn-rate rules, a protected read-only reliability API, local
+Alertmanager routing, provisioned Grafana dashboards, and Loki/Promtail
+centralized logs. These are engineering objectives for local/staging use, not
+independently verified production guarantees. Production work still needs
+durable Prometheus/Loki retention, alert ownership and paging, independent SLO
+measurement, log access controls, and trace export if distributed tracing is
+required.

@@ -351,6 +351,26 @@ It demonstrates:
 - Error reference: [docs/api-error-reference.md](api-error-reference.md)
 - Statistical drift monitoring: [docs/statistical-drift-monitoring.md](statistical-drift-monitoring.md)
 
+## Reliability And Observability
+
+The protected reliability API exposes read-only SLO evaluations and error
+budgets:
+
+```powershell
+Invoke-RestMethod `
+  -Uri "http://localhost:8000/v1/reliability/slos" `
+  -Headers $headers
+
+Invoke-RestMethod `
+  -Uri "http://localhost:8000/v1/reliability/error-budgets" `
+  -Headers $headers
+```
+
+These responses report typed `healthy`, `at_risk`, `breached`, or
+`insufficient_data` evaluations. They are local engineering signals, not an
+SLA or production capacity certification. Prometheus, Grafana, Alertmanager,
+and Loki are operator-facing observability surfaces in the Compose stack.
+
 ## Audit Events
 
 Admins can read recent local audit events:

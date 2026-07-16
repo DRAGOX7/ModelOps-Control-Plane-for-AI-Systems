@@ -1,0 +1,19 @@
+{
+  "annotations": {"list": []},
+  "editable": true,
+  "graphTooltip": 1,
+  "panels": [
+    {"id": 1, "type": "stat", "title": "Queue Depth", "gridPos": {"h": 4, "w": 6, "x": 0, "y": 0}, "fieldConfig": {"defaults": {"unit": "short"}, "overrides": []}, "targets": [{"expr": "modelops_jobs_queue_depth", "refId": "A"}]},
+    {"id": 2, "type": "stat", "title": "Running Jobs", "gridPos": {"h": 4, "w": 6, "x": 6, "y": 0}, "fieldConfig": {"defaults": {"unit": "short"}, "overrides": []}, "targets": [{"expr": "modelops_jobs_running", "refId": "A"}]},
+    {"id": 3, "type": "timeseries", "title": "Job States", "gridPos": {"h": 8, "w": 12, "x": 0, "y": 4}, "fieldConfig": {"defaults": {"unit": "short"}, "overrides": []}, "targets": [{"expr": "sum by (status) (rate(modelops_jobs_state_total[5m]))", "legendFormat": "{{status}}", "refId": "A"}]},
+    {"id": 4, "type": "timeseries", "title": "Queue Wait p95", "gridPos": {"h": 8, "w": 12, "x": 12, "y": 4}, "fieldConfig": {"defaults": {"unit": "s"}, "overrides": []}, "targets": [{"expr": "modelops:sli_job_queue_wait_p95:seconds", "legendFormat": "p95", "refId": "A"}]},
+    {"id": 5, "type": "timeseries", "title": "Execution p95", "gridPos": {"h": 8, "w": 12, "x": 0, "y": 12}, "fieldConfig": {"defaults": {"unit": "s"}, "overrides": []}, "targets": [{"expr": "modelops:sli_job_execution_p95:seconds", "legendFormat": "p95", "refId": "A"}]},
+    {"id": 6, "type": "timeseries", "title": "Lease Recovery and Ownership Conflicts", "gridPos": {"h": 8, "w": 12, "x": 12, "y": 12}, "fieldConfig": {"defaults": {"unit": "ops"}, "overrides": []}, "targets": [{"expr": "sum(rate(modelops_job_lease_recoveries_total[5m]))", "legendFormat": "lease recoveries", "refId": "A"}, {"expr": "sum(rate(modelops_job_ownership_conflicts_total[5m]))", "legendFormat": "ownership conflicts", "refId": "B"}]}
+  ],
+  "schemaVersion": 40,
+  "tags": ["modelops", "jobs"],
+  "time": {"from": "now-6h", "to": "now"},
+  "title": "ModelOps Background Jobs",
+  "uid": "modelops-jobs",
+  "version": 1
+}

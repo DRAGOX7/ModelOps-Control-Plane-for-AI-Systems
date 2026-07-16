@@ -2,6 +2,43 @@ from __future__ import annotations
 
 from prometheus_client import Counter, Gauge, Histogram
 
+HTTP_REQUESTS_TOTAL = Counter(
+    "modelops_http_requests_total",
+    "Eligible HTTP requests by bounded route group and status class.",
+    ["route_group", "method", "status_class"],
+)
+HTTP_REQUEST_DURATION_SECONDS = Histogram(
+    "modelops_http_request_duration_seconds",
+    "Eligible HTTP request duration in seconds.",
+    ["route_group", "method"],
+    buckets=(0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10, 30),
+)
+PREDICTION_REQUESTS_TOTAL = Counter(
+    "modelops_prediction_requests_total",
+    "Prediction request outcomes by bounded status.",
+    ["status"],
+)
+REQUEST_TIMEOUTS_TOTAL = Counter(
+    "modelops_request_timeouts_total",
+    "Requests that exceeded the configured application timeout.",
+    ["route_group"],
+)
+JOB_QUEUE_WAIT_SECONDS = Histogram(
+    "modelops_job_queue_wait_seconds",
+    "Time from job submission to worker execution.",
+    ["job_type"],
+    buckets=(0.01, 0.1, 0.5, 1, 2.5, 5, 10, 30, 60),
+)
+DEPENDENCY_READY = Gauge(
+    "modelops_dependency_ready",
+    "Dependency readiness state, one for ready and zero for unavailable.",
+    ["dependency"],
+)
+FINAL_ADMIN_PROTECTION_TOTAL = Counter(
+    "modelops_final_admin_protection_total",
+    "Attempts blocked by final-administrator protection.",
+)
+
 PREDICTIONS_TOTAL = Counter(
     "modelops_predictions_total",
     "Total number of single prediction requests.",
@@ -323,3 +360,40 @@ def record_legacy_auth_usage(key_type: str) -> None:
 
 def record_identity_credential_event(event: str) -> None:
     IDENTITY_CREDENTIAL_EVENTS_TOTAL.labels(event=event).inc()
+
+
+def record_http_request(
+    *,
+    route_group: str,
+    method: str,
+    status_code: int,
+    duration_seconds: float,
+) -> None:
+    HTTP_REQUESTS_TOTAL.labels(
+        route_group=route_group,
+        method=method,
+        status_class=f"{status_code // 100}xx",
+    ).inc()
+    HTTP_REQUEST_DURATION_SECONDS.labels(route_group=route_group, method=method).observe(
+        duration_seconds
+    )
+
+
+def record_prediction_request(status: str) -> None:
+    PREDICTION_REQUESTS_TOTAL.labels(status=status).inc()
+
+
+def record_request_timeout(route_group: str) -> None:
+    REQUEST_TIMEOUTS_TOTAL.labels(route_group=route_group).inc()
+
+
+def record_job_queue_wait(job_type: str, duration_seconds: float) -> None:
+    JOB_QUEUE_WAIT_SECONDS.labels(job_type=job_type).observe(duration_seconds)
+
+
+def record_dependency_ready(dependency: str, ready: bool) -> None:
+    DEPENDENCY_READY.labels(dependency=dependency).set(1 if ready else 0)
+
+
+def record_final_admin_protection() -> None:
+    FINAL_ADMIN_PROTECTION_TOTAL.inc()

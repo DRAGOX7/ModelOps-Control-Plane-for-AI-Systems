@@ -90,3 +90,10 @@ monitoring-contract, task, and composition layout. Conditional rendering prunes
 the incompatible workload's implementation, dependencies, and routes from each
 generated project; see
 [template-conditional-rendering.md](template-conditional-rendering.md).
+## Reliability And Observability Boundary
+
+The platform layer now includes typed SLI/SLO evaluation, an allowlisted
+Prometheus query client, bounded request and dependency metrics, correlation
+context, Prometheus recording/alert rules, and local Alertmanager/Loki wiring.
+The reliability routes are application composition around platform services;
+they do not import tabular feature or model code.

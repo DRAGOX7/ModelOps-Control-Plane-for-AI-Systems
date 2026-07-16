@@ -95,6 +95,9 @@ For a fast review, start here:
 - [Statistical drift monitoring](docs/statistical-drift-monitoring.md) - PSI,
   optional KS, thresholds, and insufficient-data behavior.
 - [Monitoring](docs/monitoring.md) - serving, job, promotion, and drift metrics.
+- [SLOs and observability](docs/slos-and-observability.md) - SLI populations,
+  SLO targets, error budgets, burn-rate alerts, dashboards, centralized logs,
+  and safe correlation.
 - [Release artifacts](docs/release-artifacts.md) - SBOM and security report
   evidence.
 - [Staging deployment blueprint](docs/staging-deployment.md) - simple single-VM
@@ -839,6 +842,20 @@ Grafana provisions a dashboard titled `ModelOps Control Plane` with panels for:
 - batch prediction latency
 - model reload count
 - handled API errors
+
+The Phase 79 observability layer also provisions control-plane, jobs, and
+promotion/security dashboards; Prometheus recording and alert rules;
+Alertmanager; and local Loki/Promtail log collection. Run the complete local
+stack with `docker compose up -d` and validate the observability surfaces with:
+
+```powershell
+python scripts/validate_observability.py
+```
+
+The initial SLOs are configurable engineering objectives, not proven production
+guarantees. The read-only reliability API requires the `reliability:read`
+permission and reports `insufficient_data` rather than treating missing data as
+healthy.
 
 ## GitHub Actions CI
 

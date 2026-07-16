@@ -185,8 +185,12 @@ class SQLiteIdentityRepository:
     def ensure_role(self, role: RoleDefinition) -> None:
         with self._connect() as connection:
             connection.execute(
-                "INSERT OR IGNORE INTO security_roles"
-                " (role_id, display_name, permissions, version, builtin) VALUES (?, ?, ?, ?, ?)",
+                "INSERT INTO security_roles"
+                " (role_id, display_name, permissions, version, builtin) VALUES (?, ?, ?, ?, ?)"
+                " ON CONFLICT(role_id) DO UPDATE SET"
+                " display_name=excluded.display_name, permissions=excluded.permissions,"
+                " version=excluded.version, builtin=excluded.builtin"
+                " WHERE security_roles.builtin=1 AND excluded.builtin=1",
                 (
                     role.role_id,
                     role.display_name,
@@ -403,7 +407,11 @@ class PostgresIdentityRepository:
                 "INSERT INTO modelops_state.security_roles"
                 " (role_id, display_name, permissions, version, builtin) "
                 "VALUES (%s,%s,%s::jsonb,%s,%s)"
-                " ON CONFLICT(role_id) DO NOTHING",
+                " ON CONFLICT(role_id) DO UPDATE SET"
+                " display_name=EXCLUDED.display_name, permissions=EXCLUDED.permissions,"
+                " version=EXCLUDED.version, builtin=EXCLUDED.builtin"
+                " WHERE modelops_state.security_roles.builtin=true"
+                " AND EXCLUDED.builtin=true",
                 (
                     role.role_id,
                     role.display_name,

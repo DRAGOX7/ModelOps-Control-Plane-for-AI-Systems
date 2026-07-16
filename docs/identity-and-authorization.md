@@ -118,3 +118,8 @@ identity provider, gateway policy, enterprise key rotation workflow, SIEM, or
 browser login. Future work includes OIDC integration, stronger failed-auth
 controls, policy administration, centralized audit retention, and a formal
 credential migration/deprecation plan.
+## Reliability Read Access
+
+The fixed `reliability:read` permission allows built-in viewers and operational
+roles to inspect SLO evaluations and error budgets. Reliability responses do not
+expose Prometheus credentials, arbitrary PromQL, or identity secrets.

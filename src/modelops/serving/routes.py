@@ -25,6 +25,7 @@ from modelops.serving.logging import log_event
 from modelops.serving.metrics import (
     record_api_error_metrics,
     record_model_reload_metrics,
+    record_prediction_request,
 )
 from modelops.serving.model_loader import get_champion_model_uri, reload_champion_model
 from modelops.serving.prediction import predict_breast_cancer
@@ -120,6 +121,7 @@ def predict(request: BreastCancerPredictionRequest) -> PredictionResponse:
     try:
         return predict_breast_cancer(request)
     except Exception as exc:
+        record_prediction_request("failure")
         raise prediction_failed_error(f"Prediction failed: {exc}") from exc
 
 

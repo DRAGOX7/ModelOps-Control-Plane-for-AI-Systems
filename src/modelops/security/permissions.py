@@ -6,6 +6,7 @@ from enum import Enum
 class Permission(str, Enum):
     HEALTH_READ = "health:read"
     METRICS_READ = "metrics:read"
+    RELIABILITY_READ = "reliability:read"
     PREDICTIONS_INVOKE = "predictions:invoke"
     PREDICTIONS_READ = "predictions:read"
     MONITORING_READ = "monitoring:read"

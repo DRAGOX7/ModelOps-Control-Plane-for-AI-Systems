@@ -11,6 +11,7 @@ from typing import Any, cast
 from uuid import uuid4
 
 from modelops.core.config import get_settings
+from modelops.core.correlation import correlation_fields
 
 logger = logging.getLogger(__name__)
 _AUDIT_LOG_LOCK = Lock()
@@ -53,6 +54,7 @@ def build_audit_event(
         "reason": reason,
         "metadata": _json_safe_metadata(metadata),
     }
+    event.update(correlation_fields())
     return event
 
 

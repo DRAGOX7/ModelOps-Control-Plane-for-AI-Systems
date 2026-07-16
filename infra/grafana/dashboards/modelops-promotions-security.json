@@ -1,0 +1,19 @@
+{
+  "annotations": {"list": []},
+  "editable": true,
+  "graphTooltip": 1,
+  "panels": [
+    {"id": 1, "type": "timeseries", "title": "Promotion Evaluations", "gridPos": {"h": 8, "w": 12, "x": 0, "y": 0}, "fieldConfig": {"defaults": {"unit": "ops"}, "overrides": []}, "targets": [{"expr": "sum by (decision_status) (rate(modelops_promotion_evaluations_total[5m]))", "legendFormat": "{{decision_status}}", "refId": "A"}]},
+    {"id": 2, "type": "timeseries", "title": "Promotion Executions", "gridPos": {"h": 8, "w": 12, "x": 12, "y": 0}, "fieldConfig": {"defaults": {"unit": "ops"}, "overrides": []}, "targets": [{"expr": "sum by (target_alias, execution_status) (rate(modelops_promotion_executions_total[5m]))", "legendFormat": "{{target_alias}} / {{execution_status}}", "refId": "A"}]},
+    {"id": 3, "type": "timeseries", "title": "Authentication Attempts", "gridPos": {"h": 8, "w": 12, "x": 0, "y": 8}, "fieldConfig": {"defaults": {"unit": "ops"}, "overrides": []}, "targets": [{"expr": "sum by (result, auth_mode) (rate(modelops_authentication_attempts_total[5m]))", "legendFormat": "{{auth_mode}} / {{result}}", "refId": "A"}]},
+    {"id": 4, "type": "timeseries", "title": "Authorization Decisions", "gridPos": {"h": 8, "w": 12, "x": 12, "y": 8}, "fieldConfig": {"defaults": {"unit": "ops"}, "overrides": []}, "targets": [{"expr": "sum by (result) (rate(modelops_authorization_decisions_total[5m]))", "legendFormat": "{{result}}", "refId": "A"}]},
+    {"id": 5, "type": "timeseries", "title": "Credential Lifecycle", "gridPos": {"h": 8, "w": 12, "x": 0, "y": 16}, "fieldConfig": {"defaults": {"unit": "ops"}, "overrides": []}, "targets": [{"expr": "sum by (event) (rate(modelops_identity_credential_events_total[5m]))", "legendFormat": "{{event}}", "refId": "A"}]},
+    {"id": 6, "type": "logs", "title": "Correlated Application Logs", "gridPos": {"h": 8, "w": 12, "x": 12, "y": 16}, "datasource": {"type": "loki", "uid": "Loki"}, "targets": [{"expr": "{service=\"api\"} | json", "refId": "A"}], "options": {"showTime": true, "sortOrder": "Descending"}}
+  ],
+  "schemaVersion": 40,
+  "tags": ["modelops", "promotions", "security", "logs"],
+  "time": {"from": "now-6h", "to": "now"},
+  "title": "ModelOps Promotions and Security",
+  "uid": "modelops-promotions-security",
+  "version": 1
+}

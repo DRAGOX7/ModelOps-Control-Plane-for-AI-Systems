@@ -84,3 +84,9 @@ no general-purpose distributed queue,
 priority scheduling, hard cancellation, or scheduler. A production migration
 would still require stronger idempotency keys, dead-letter handling, centralized
 operations, and capacity testing. It does not provide exactly-once execution.
+## Reliability Signals
+
+Job submission, queue wait, execution time, terminal state, lease recovery, and
+ownership conflicts are exposed through bounded Prometheus metrics. Correlation
+fields are persisted in job metadata so a job can be linked to its submitting
+request after the HTTP request has ended. Payload contents remain excluded.

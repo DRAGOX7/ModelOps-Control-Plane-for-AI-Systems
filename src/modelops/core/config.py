@@ -11,6 +11,20 @@ class Settings(BaseSettings):
     app_host: str = "0.0.0.0"  # nosec B104
     app_port: int = 8000
     log_level: str = "INFO"
+    modelops_environment: str = "development"
+    modelops_log_format: str = "json"
+    modelops_trace_context_enabled: bool = True
+    modelops_prometheus_url: str = "http://localhost:9090"
+    modelops_alertmanager_url: str = "http://localhost:9093"
+    modelops_loki_url: str = "http://localhost:3100"
+    modelops_reliability_query_timeout_seconds: float = 5.0
+    modelops_slo_min_requests: int = 20
+    modelops_slo_api_availability_target: float = 0.995
+    modelops_slo_prediction_availability_target: float = 0.99
+    modelops_slo_job_success_target: float = 0.99
+    modelops_slo_promotion_success_target: float = 0.99
+    modelops_slo_api_latency_p95_seconds: float = 0.5
+    modelops_slo_prediction_latency_p95_seconds: float = 1.0
 
     mlflow_tracking_uri: str = "http://localhost:5000"
     mlflow_s3_endpoint_url: str = "http://localhost:9000"
@@ -173,7 +187,7 @@ class Settings(BaseSettings):
                 "MODELOPS_JOB_LEASE_SECONDS is invalid: expected to be greater than "
                 "MODELOPS_JOB_HEARTBEAT_SECONDS."
             )
-        for variable_name, value in {
+        for operational_name, operational_value in {
             "MODELOPS_JOB_LEASE_SECONDS": self.modelops_job_lease_seconds,
             "MODELOPS_JOB_HEARTBEAT_SECONDS": self.modelops_job_heartbeat_seconds,
             "MODELOPS_COORDINATION_LOCK_TIMEOUT_SECONDS": (
@@ -184,8 +198,8 @@ class Settings(BaseSettings):
             "MODELOPS_STATE_POOL_MAX_SIZE": self.modelops_state_pool_max_size,
             "MODELOPS_ARTIFACT_MAX_BYTES": self.modelops_artifact_max_bytes,
         }.items():
-            if value <= 0:
-                raise ValueError(f"{variable_name} is invalid: expected value must be > 0.")
+            if operational_value <= 0:
+                raise ValueError(f"{operational_name} is invalid: expected value must be > 0.")
         if self.modelops_state_pool_max_size < self.modelops_state_pool_min_size:
             raise ValueError(
                 "MODELOPS_STATE_POOL_MAX_SIZE is invalid: expected to be >= "
@@ -199,6 +213,41 @@ class Settings(BaseSettings):
             )
         if not self.modelops_artifact_bucket.strip():
             raise ValueError("MODELOPS_ARTIFACT_BUCKET is invalid: must not be empty.")
+
+        if self.modelops_log_format not in {"json", "text"}:
+            raise ValueError("MODELOPS_LOG_FORMAT is invalid: expected json or text.")
+        if not self.modelops_environment.strip():
+            raise ValueError("MODELOPS_ENVIRONMENT is invalid: must not be empty.")
+        for reliability_name, reliability_value in {
+            "MODELOPS_RELIABILITY_QUERY_TIMEOUT_SECONDS": (
+                self.modelops_reliability_query_timeout_seconds
+            ),
+            "MODELOPS_SLO_API_LATENCY_P95_SECONDS": self.modelops_slo_api_latency_p95_seconds,
+            "MODELOPS_SLO_PREDICTION_LATENCY_P95_SECONDS": (
+                self.modelops_slo_prediction_latency_p95_seconds
+            ),
+        }.items():
+            if reliability_value <= 0:
+                raise ValueError(f"{reliability_name} is invalid: expected value must be > 0.")
+        if self.modelops_slo_min_requests <= 0:
+            raise ValueError("MODELOPS_SLO_MIN_REQUESTS is invalid: expected value must be > 0.")
+        for target_name, target_value in {
+            "MODELOPS_SLO_API_AVAILABILITY_TARGET": self.modelops_slo_api_availability_target,
+            "MODELOPS_SLO_PREDICTION_AVAILABILITY_TARGET": (
+                self.modelops_slo_prediction_availability_target
+            ),
+            "MODELOPS_SLO_JOB_SUCCESS_TARGET": self.modelops_slo_job_success_target,
+            "MODELOPS_SLO_PROMOTION_SUCCESS_TARGET": self.modelops_slo_promotion_success_target,
+        }.items():
+            if not 0 < target_value <= 1:
+                raise ValueError(f"{target_name} is invalid: expected value between 0 and 1.")
+        for url_name, url_value in {
+            "MODELOPS_PROMETHEUS_URL": self.modelops_prometheus_url,
+            "MODELOPS_ALERTMANAGER_URL": self.modelops_alertmanager_url,
+            "MODELOPS_LOKI_URL": self.modelops_loki_url,
+        }.items():
+            if not url_value.strip() or "://" not in url_value:
+                raise ValueError(f"{url_name} is invalid: expected a nonblank URL.")
 
         promotion_thresholds = {
             "MODELOPS_PROMOTION_MIN_ACCURACY": self.modelops_promotion_min_accuracy,

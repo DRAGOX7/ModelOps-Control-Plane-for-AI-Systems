@@ -302,3 +302,11 @@ git push
 git push origin v0.3.0
 ```
 
+## v0.3.0 Observability Checks
+
+- [ ] Validate Prometheus recording and alert rules with `promtool` where available.
+- [ ] Start the full local Compose observability profile.
+- [ ] Run `python scripts/validate_observability.py`.
+- [ ] Confirm `/v1/reliability/slos` and `/v1/reliability/error-budgets` return typed data.
+- [ ] Confirm Grafana provisions Prometheus and Loki data sources.
+- [ ] Preserve evidence for readiness, alert evaluation, centralized log correlation, and secret redaction.

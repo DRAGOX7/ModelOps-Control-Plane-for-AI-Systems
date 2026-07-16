@@ -11,6 +11,7 @@ from uuid import uuid4
 
 from modelops.audit.logger import write_audit_event
 from modelops.core.config import Settings
+from modelops.core.correlation import correlation_fields
 from modelops.jobs.contracts import JobHandler
 from modelops.jobs.distributed_executor import DistributedJobExecutor
 from modelops.jobs.errors import JobQueueFullError
@@ -102,6 +103,7 @@ class JobService:
         normalized = dict(handler.validate_payload(request.payload))
         job_id = str(uuid4())
         metadata = self._payload_metadata(normalized)
+        metadata.update(correlation_fields())
         job = self.store.create(
             job_id=job_id,
             job_type=request.job_type,

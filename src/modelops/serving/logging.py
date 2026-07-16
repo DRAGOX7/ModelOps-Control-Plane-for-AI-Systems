@@ -4,6 +4,8 @@ import json
 import logging
 from typing import Any
 
+from modelops.core.correlation import correlation_fields
+
 LOGGER_NAME = "modelops.serving"
 
 
@@ -28,6 +30,8 @@ def log_event(
 ) -> None:
     logger = get_serving_logger()
     record = build_log_record(event, **fields)
+    for key, value in correlation_fields().items():
+        record.setdefault(key, value)
 
     logger.log(
         level,

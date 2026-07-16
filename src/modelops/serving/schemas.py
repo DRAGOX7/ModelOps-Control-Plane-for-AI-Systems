@@ -207,6 +207,11 @@ class AuditEventResponse(BaseModel):
     status: str | None
     reason: str | None
     metadata: dict[str, Any]
+    request_id: str | None = None
+    correlation_id: str | None = None
+    trace_id: str | None = None
+    span_id: str | None = None
+    parent_span_id: str | None = None
 
 
 class AuditEventsResponse(BaseModel):

@@ -44,6 +44,8 @@ class ApiErrorCode:
     IDENTITY_OPERATION_FAILED = "IDENTITY_OPERATION_FAILED"
     IDENTITY_NOT_FOUND = "IDENTITY_NOT_FOUND"
     FINAL_ADMIN_PROTECTION = "FINAL_ADMIN_PROTECTION"
+    RELIABILITY_SLO_NOT_FOUND = "RELIABILITY_SLO_NOT_FOUND"
+    RELIABILITY_UNAVAILABLE = "RELIABILITY_UNAVAILABLE"
 
 
 def _json_safe_error_context(value: Any) -> Any:
@@ -362,4 +364,13 @@ def promotion_execution_failed_error(message: str) -> HTTPException:
         status_code=status.HTTP_409_CONFLICT,
         error_code=ApiErrorCode.PROMOTION_EXECUTION_FAILED,
         message=message,
+    )
+
+
+def reliability_slo_not_found_error(slo_id: str) -> HTTPException:
+    return api_error(
+        status_code=status.HTTP_404_NOT_FOUND,
+        error_code=ApiErrorCode.RELIABILITY_SLO_NOT_FOUND,
+        message="Reliability objective was not found.",
+        details={"slo_id": slo_id},
     )

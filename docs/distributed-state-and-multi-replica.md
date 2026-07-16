@@ -102,3 +102,10 @@ Credential revocation, principal disablement, role removal, and job ownership
 decisions are therefore re-read by both replicas instead of relying on a
 process-local authorization cache. SQLite remains the default single-process
 identity backend.
+## Multi-Replica Observability
+
+Prometheus aggregates bounded per-replica request, job, promotion, dependency,
+and authorization metrics. Correlation IDs are searchable in centralized logs
+and persisted job metadata, but are deliberately not metric labels. The local
+Loki/Promtail setup is a single-instance development collector, not a durable
+multi-replica logging service.

@@ -18,7 +18,14 @@ BUILTIN_ROLES: tuple[RoleDefinition, ...] = (
     RoleDefinition(
         "viewer",
         "Viewer",
-        frozenset({Permission.MODELS_READ, Permission.MONITORING_READ, Permission.JOBS_READ}),
+        frozenset(
+            {
+                Permission.MODELS_READ,
+                Permission.MONITORING_READ,
+                Permission.JOBS_READ,
+                Permission.RELIABILITY_READ,
+            }
+        ),
     ),
     RoleDefinition(
         "operator",
@@ -32,6 +39,7 @@ BUILTIN_ROLES: tuple[RoleDefinition, ...] = (
                 Permission.MONITORING_READ,
                 Permission.MODELS_READ,
                 Permission.MODELS_PROMOTE_EVALUATE,
+                Permission.RELIABILITY_READ,
             }
         ),
     ),
@@ -43,6 +51,7 @@ BUILTIN_ROLES: tuple[RoleDefinition, ...] = (
                 Permission.MODELS_READ,
                 Permission.MODELS_PROMOTE_EVALUATE,
                 Permission.MONITORING_READ,
+                Permission.RELIABILITY_READ,
             }
         ),
     ),

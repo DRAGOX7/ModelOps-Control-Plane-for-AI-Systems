@@ -159,3 +159,10 @@ Production hardening should consider:
 - user identity and RBAC integration
 - multi-replica safe audit storage
 - alerting for reload, promotion, rollback, and repeated auth/rate-limit failures
+## Correlation Fields
+
+When a request context exists, audit events carry safe `request_id`,
+`correlation_id`, `trace_id`, `span_id`, and optional `parent_span_id` fields.
+These fields support incident reconstruction without duplicating application
+logs. Raw API keys, secret hashes, payloads, prompts, and generated answers are
+not stored.

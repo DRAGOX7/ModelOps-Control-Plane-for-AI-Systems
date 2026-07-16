@@ -291,3 +291,35 @@ registry and rollback names are `MODEL_REGISTRY_UNAVAILABLE` and
 }
 ```
 
+### RELIABILITY_SLO_NOT_FOUND
+
+| HTTP status | Meaning | Common cause | Suggested fix |
+| --- | --- | --- | --- |
+| 404 | The requested reliability SLO is not registered. | A client supplied an unknown `slo_id`. | List `/v1/reliability/slos` and use a returned identifier. |
+
+```json
+{
+  "detail": {
+    "error_code": "RELIABILITY_SLO_NOT_FOUND",
+    "message": "Reliability SLO not found: api_availability",
+    "details": {"slo_id": "api_availability"}
+  }
+}
+```
+
+### RELIABILITY_UNAVAILABLE
+
+| HTTP status | Meaning | Common cause | Suggested fix |
+| --- | --- | --- | --- |
+| 503 | Reliability data could not be evaluated. | Prometheus is unavailable or has no usable samples. | Check Prometheus readiness and treat the result as unavailable until data is restored. |
+
+```json
+{
+  "detail": {
+    "error_code": "RELIABILITY_UNAVAILABLE",
+    "message": "Reliability data is currently unavailable.",
+    "details": {}
+  }
+}
+```
+

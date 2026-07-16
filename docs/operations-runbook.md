@@ -75,6 +75,7 @@ docker compose logs postgres
 docker compose logs minio
 docker compose logs prometheus
 docker compose logs grafana
+docker compose logs alertmanager loki promtail
 ```
 
 ## Check Health
@@ -162,6 +163,21 @@ http://localhost:3000
 
 Confirm Prometheus can scrape the API target and Grafana shows the ModelOps
 dashboard.
+
+## SLO And Observability Validation
+
+```powershell
+docker compose up -d
+python scripts/validate_observability.py
+Invoke-RestMethod http://localhost:9093/api/v1/status
+Invoke-RestMethod http://localhost:3000/api/health
+Invoke-RestMethod http://localhost:3100/ready
+```
+
+Review `docs/slos-and-observability.md` before interpreting an alert. The SLO
+routes are read-only and return typed `insufficient_data` evaluations when local
+traffic or retention is not sufficient. Synthetic validation uses invalid
+authentication requests only; it never changes model aliases or identity state.
 
 ## Reload Model
 

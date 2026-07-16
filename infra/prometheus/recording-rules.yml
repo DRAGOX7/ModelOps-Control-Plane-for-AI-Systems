@@ -1,0 +1,55 @@
+groups:
+  - name: modelops-sli-recordings
+    interval: 30s
+    rules:
+      - record: modelops:sli_api_availability:ratio
+        expr: |
+          sum(rate(modelops_http_requests_total{status_class=~"2xx|3xx"}[5m]))
+          /
+          clamp_min(sum(rate(modelops_http_requests_total[5m])), 1)
+      - record: modelops:sli_prediction_availability:ratio
+        expr: |
+          sum(rate(modelops_prediction_requests_total{status="success"}[5m]))
+          /
+          clamp_min(sum(rate(modelops_prediction_requests_total[5m])), 1)
+      - record: modelops:sli_api_error_ratio:ratio
+        expr: |
+          sum(rate(modelops_http_requests_total{status_class=~"5xx"}[5m]))
+          /
+          clamp_min(sum(rate(modelops_http_requests_total[5m])), 1)
+      - record: modelops:sli_api_latency_p95:seconds
+        expr: histogram_quantile(0.95, sum by (le) (rate(modelops_http_request_duration_seconds_bucket[5m])))
+      - record: modelops:sli_prediction_latency_p95:seconds
+        expr: histogram_quantile(0.95, sum by (le) (rate(modelops_prediction_latency_seconds_bucket[5m])))
+      - record: modelops:sli_api_latency_p99:seconds
+        expr: histogram_quantile(0.99, sum by (le) (rate(modelops_http_request_duration_seconds_bucket[5m])))
+      - record: modelops:sli_prediction_latency_p99:seconds
+        expr: histogram_quantile(0.99, sum by (le) (rate(modelops_prediction_latency_seconds_bucket[5m])))
+      - record: modelops:sli_job_success:ratio
+        expr: |
+          sum(rate(modelops_jobs_state_total{status="succeeded"}[5m]))
+          /
+          clamp_min(sum(rate(modelops_jobs_state_total{status=~"succeeded|failed"}[5m])), 1)
+      - record: modelops:sli_job_queue_wait_p95:seconds
+        expr: histogram_quantile(0.95, sum by (le) (rate(modelops_job_queue_wait_seconds_bucket[5m])))
+      - record: modelops:sli_job_execution_p95:seconds
+        expr: histogram_quantile(0.95, sum by (le) (rate(modelops_job_execution_seconds_bucket[5m])))
+      - record: modelops:sli_promotion_success:ratio
+        expr: |
+          sum(rate(modelops_promotion_executions_total{execution_status="succeeded"}[5m]))
+          /
+          clamp_min(sum(rate(modelops_promotion_executions_total[5m])), 1)
+      - record: modelops:sli_authentication_failure:ratio
+        expr: |
+          sum(rate(modelops_authentication_attempts_total{result=~"invalid|missing"}[5m]))
+          /
+          clamp_min(sum(rate(modelops_authentication_attempts_total[5m])), 1)
+      - record: modelops:sli_authorization_denial:ratio
+        expr: |
+          sum(rate(modelops_authorization_decisions_total{result="denied"}[5m]))
+          /
+          clamp_min(sum(rate(modelops_authorization_decisions_total[5m])), 1)
+      - record: modelops:slo_api_error_budget_remaining:ratio
+        expr: clamp_min(1 - (1 - modelops:sli_api_availability:ratio) / (1 - 0.995), 0)
+      - record: modelops:slo_prediction_error_budget_remaining:ratio
+        expr: clamp_min(1 - (1 - modelops:sli_prediction_availability:ratio) / (1 - 0.99), 0)

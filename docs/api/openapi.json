@@ -29,6 +29,17 @@
             "title": "Actor Type",
             "type": "string"
           },
+          "correlation_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Correlation Id"
+          },
           "event_id": {
             "title": "Event Id",
             "type": "string"
@@ -53,6 +64,17 @@
             ],
             "title": "Method"
           },
+          "parent_span_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Span Id"
+          },
           "reason": {
             "anyOf": [
               {
@@ -64,6 +86,17 @@
             ],
             "title": "Reason"
           },
+          "request_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Request Id"
+          },
           "route": {
             "anyOf": [
               {
@@ -74,6 +107,17 @@
               }
             ],
             "title": "Route"
+          },
+          "span_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Span Id"
           },
           "status": {
             "anyOf": [
@@ -89,6 +133,17 @@
           "timestamp_utc": {
             "title": "Timestamp Utc",
             "type": "string"
+          },
+          "trace_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trace Id"
           }
         },
         "required": [
@@ -2173,6 +2228,272 @@
           "status"
         ],
         "title": "PromotionExecuteResponse",
+        "type": "object"
+      },
+      "ReliabilityErrorBudgetListResponse": {
+        "properties": {
+          "budgets": {
+            "items": {
+              "$ref": "#/components/schemas/ReliabilityErrorBudgetResponse"
+            },
+            "title": "Budgets",
+            "type": "array"
+          }
+        },
+        "required": [
+          "budgets"
+        ],
+        "title": "ReliabilityErrorBudgetListResponse",
+        "type": "object"
+      },
+      "ReliabilityErrorBudgetResponse": {
+        "properties": {
+          "allowed_bad_events": {
+            "title": "Allowed Bad Events",
+            "type": "number"
+          },
+          "burn_rate": {
+            "title": "Burn Rate",
+            "type": "number"
+          },
+          "consumed_percentage": {
+            "title": "Consumed Percentage",
+            "type": "number"
+          },
+          "insufficient_data": {
+            "title": "Insufficient Data",
+            "type": "boolean"
+          },
+          "observed_bad_events": {
+            "title": "Observed Bad Events",
+            "type": "number"
+          },
+          "remaining_bad_events": {
+            "title": "Remaining Bad Events",
+            "type": "number"
+          },
+          "slo_id": {
+            "title": "Slo Id",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "target": {
+            "title": "Target",
+            "type": "number"
+          },
+          "window": {
+            "title": "Window",
+            "type": "string"
+          }
+        },
+        "required": [
+          "slo_id",
+          "window",
+          "target",
+          "status",
+          "allowed_bad_events",
+          "observed_bad_events",
+          "remaining_bad_events",
+          "consumed_percentage",
+          "burn_rate",
+          "insufficient_data"
+        ],
+        "title": "ReliabilityErrorBudgetResponse",
+        "type": "object"
+      },
+      "ReliabilityEvaluationResponse": {
+        "properties": {
+          "allowed_bad_events": {
+            "title": "Allowed Bad Events",
+            "type": "number"
+          },
+          "burn_rate": {
+            "title": "Burn Rate",
+            "type": "number"
+          },
+          "consumed_percentage": {
+            "title": "Consumed Percentage",
+            "type": "number"
+          },
+          "denominator": {
+            "title": "Denominator",
+            "type": "number"
+          },
+          "details": {
+            "additionalProperties": true,
+            "default": {},
+            "title": "Details",
+            "type": "object"
+          },
+          "numerator": {
+            "title": "Numerator",
+            "type": "number"
+          },
+          "observed_bad_events": {
+            "title": "Observed Bad Events",
+            "type": "number"
+          },
+          "p50_seconds": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "P50 Seconds"
+          },
+          "p95_seconds": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "P95 Seconds"
+          },
+          "p99_seconds": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "P99 Seconds"
+          },
+          "ratio": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ratio"
+          },
+          "remaining_bad_events": {
+            "title": "Remaining Bad Events",
+            "type": "number"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "numerator",
+          "denominator",
+          "observed_bad_events",
+          "ratio",
+          "status",
+          "allowed_bad_events",
+          "remaining_bad_events",
+          "consumed_percentage",
+          "burn_rate"
+        ],
+        "title": "ReliabilityEvaluationResponse",
+        "type": "object"
+      },
+      "ReliabilitySLOListResponse": {
+        "properties": {
+          "slos": {
+            "items": {
+              "$ref": "#/components/schemas/ReliabilitySLOResponse"
+            },
+            "title": "Slos",
+            "type": "array"
+          }
+        },
+        "required": [
+          "slos"
+        ],
+        "title": "ReliabilitySLOListResponse",
+        "type": "object"
+      },
+      "ReliabilitySLOResponse": {
+        "properties": {
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "evaluation": {
+            "$ref": "#/components/schemas/ReliabilityEvaluationResponse"
+          },
+          "event_population": {
+            "title": "Event Population",
+            "type": "string"
+          },
+          "exclusions": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Exclusions",
+            "type": "array"
+          },
+          "latency_threshold_seconds": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latency Threshold Seconds"
+          },
+          "metric_kind": {
+            "title": "Metric Kind",
+            "type": "string"
+          },
+          "minimum_events": {
+            "title": "Minimum Events",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "sli_id": {
+            "title": "Sli Id",
+            "type": "string"
+          },
+          "slo_id": {
+            "title": "Slo Id",
+            "type": "string"
+          },
+          "target": {
+            "title": "Target",
+            "type": "number"
+          },
+          "window": {
+            "title": "Window",
+            "type": "string"
+          }
+        },
+        "required": [
+          "slo_id",
+          "sli_id",
+          "name",
+          "description",
+          "target",
+          "window",
+          "minimum_events",
+          "event_population",
+          "exclusions",
+          "metric_kind",
+          "latency_threshold_seconds",
+          "evaluation"
+        ],
+        "title": "ReliabilitySLOResponse",
         "type": "object"
       },
       "RoleAssignmentRequest": {
@@ -4876,6 +5197,170 @@
           }
         ],
         "summary": "Batch Prediction Report"
+      }
+    },
+    "/v1/reliability/error-budgets": {
+      "get": {
+        "operationId": "list_error_budgets_v1_reliability_error_budgets_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-API-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Api-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReliabilityErrorBudgetListResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "ApiKeyAuth": []
+          }
+        ],
+        "summary": "List Error Budgets"
+      }
+    },
+    "/v1/reliability/slos": {
+      "get": {
+        "operationId": "list_slos_v1_reliability_slos_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-API-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Api-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReliabilitySLOListResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "ApiKeyAuth": []
+          }
+        ],
+        "summary": "List Slos"
+      }
+    },
+    "/v1/reliability/slos/{slo_id}": {
+      "get": {
+        "operationId": "get_slo_v1_reliability_slos__slo_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slo_id",
+            "required": true,
+            "schema": {
+              "maxLength": 100,
+              "minLength": 1,
+              "title": "Slo Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-API-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Api-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReliabilitySLOResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "ApiKeyAuth": []
+          }
+        ],
+        "summary": "Get Slo"
       }
     }
   }

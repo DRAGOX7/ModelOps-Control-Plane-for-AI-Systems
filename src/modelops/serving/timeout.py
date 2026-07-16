@@ -8,6 +8,7 @@ from fastapi import FastAPI, Request, Response, status
 from fastapi.responses import JSONResponse
 
 from modelops.serving.errors import request_timeout_detail
+from modelops.serving.metrics import record_request_timeout
 
 logger = logging.getLogger(__name__)
 
@@ -30,6 +31,26 @@ def is_timeout_excluded_path(path: str) -> bool:
     return path.startswith("/docs/") or path.startswith("/metrics/")
 
 
+def _timeout_route_group(path: str) -> str:
+    if path.startswith("/v1/health") or path == "/health":
+        return "health"
+    if path.startswith("/v1/reliability"):
+        return "reliability"
+    if path.startswith("/v1/predictions") or path.startswith("/predict"):
+        return "predictions"
+    if path.startswith("/v1/jobs"):
+        return "jobs"
+    if path.startswith("/v1/models") or path.startswith("/model"):
+        return "models"
+    if path.startswith("/v1/monitoring") or path.startswith("/monitoring"):
+        return "monitoring"
+    if path.startswith("/metrics"):
+        return "metrics"
+    if path.startswith("/docs") or path in {"/openapi.json", "/redoc"}:
+        return "documentation"
+    return "other"
+
+
 def install_request_timeout_middleware(app: FastAPI, *, timeout_seconds: float) -> None:
     @app.middleware("http")
     async def enforce_request_timeout(
@@ -42,6 +63,7 @@ def install_request_timeout_middleware(app: FastAPI, *, timeout_seconds: float) 
         try:
             return await asyncio.wait_for(call_next(request), timeout=timeout_seconds)
         except (TimeoutError, asyncio.TimeoutError):
+            record_request_timeout(_timeout_route_group(request.url.path))
             request_id = request.headers.get("x-request-id")
             logger.warning(
                 "Request timed out: method=%s route=%s timeout_seconds=%s request_id=%s",

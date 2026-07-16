@@ -36,6 +36,7 @@ from modelops.serving.errors import (
     model_version_not_found_error,
     payload_too_large_error,
 )
+from modelops.serving.metrics import record_dependency_ready
 from modelops.serving.model_loader import reload_champion_model
 from modelops.serving.schemas import (
     AuditEventResponse,
@@ -85,9 +86,14 @@ def health_live() -> HealthResponse:
 @router.get("/health/ready", response_model=HealthResponse)
 def health_ready() -> HealthResponse:
     try:
-        get_prediction_adapter().readiness_details()
+        model_details = get_prediction_adapter().readiness_details()
         state = get_state_components()
         details = state.readiness_details()
+        record_dependency_ready("postgres", bool(details.get("database_ready", False)))
+        record_dependency_ready("minio", bool(details.get("artifact_store_ready", False)))
+        record_dependency_ready("identity_repository", bool(details.get("identity_ready", False)))
+        record_dependency_ready("job_coordination", bool(details.get("coordination_ready", False)))
+        record_dependency_ready("mlflow", bool(model_details.get("model_loaded", True)))
         if not all(value for key, value in details.items() if key.endswith("_ready")):
             raise RuntimeError("Shared operational state is not ready.")
         settings = get_settings()

@@ -23,3 +23,12 @@ Identity and authorization telemetry is bounded and low-cardinality:
 `modelops_identity_credential_events_total`. These metrics identify outcomes,
 permissions, auth mode, principal type, or lifecycle event only; they do not
 contain credentials, principal display names, job IDs, or request payloads.
+
+## SLOs And Centralized Observability
+
+See [SLOs and observability](slos-and-observability.md) for explicit SLI
+populations, configurable objectives, error budgets, burn-rate rules, and
+read-only reliability routes. Prometheus recording and alert rules are mounted
+from `infra/prometheus/`. Alertmanager is a local grouped receiver without
+external paging. Loki and Promtail collect structured container logs with
+bounded labels only.

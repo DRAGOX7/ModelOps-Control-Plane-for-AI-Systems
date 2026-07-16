@@ -82,6 +82,11 @@ flowchart LR
     sbom --> release_artifacts
 ```
 
+The operational path also includes Prometheus recording and alert rules,
+Alertmanager, Grafana dashboards, and Loki/Promtail centralized logs. Request,
+job, promotion, and audit records share safe correlation fields without using
+high-cardinality IDs as metric labels.
+
 Future generation/RAG composition follows a separate path: a versioned prompt
 contract and retriever feed a generation adapter through a transport-neutral
 RAG pipeline. It is contract-only today and is not connected to the deployed

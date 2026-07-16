@@ -80,3 +80,8 @@ This provides at-most-one active lock holder, not transactional guarantees
 across PostgreSQL, MLflow, MinIO, and the serving cache. Production hardening
 should still add an approval service, centralized evidence, stronger identity,
 signed artifacts, and operational rollback validation.
+## Promotion Reliability
+
+Promotion evaluation and execution counters and latency histograms feed the
+promotion SLI and its burn-rate alerts. Request, decision, job, model, and alias
+correlation fields remain operational metadata; they are not Prometheus labels.

@@ -6,6 +6,7 @@ import hashlib
 import json
 import logging
 from collections.abc import Mapping
+from datetime import datetime, timezone
 from pathlib import Path
 from queue import Empty, Full, Queue
 from threading import Event, Lock, Thread
@@ -13,6 +14,7 @@ from time import perf_counter
 from typing import Any
 
 from modelops.audit.logger import write_audit_event
+from modelops.core.correlation import correlation_scope
 from modelops.jobs.contracts import JobExecutionContext
 from modelops.jobs.errors import JobCancellationError, JobQueueFullError
 from modelops.jobs.models import JobStatus
@@ -21,6 +23,7 @@ from modelops.persistence.contracts import JobRepository
 from modelops.serving.metrics import (
     record_job_execution,
     record_job_queue_depth,
+    record_job_queue_wait,
     record_job_state,
 )
 
@@ -127,7 +130,14 @@ class BoundedJobExecutor:
             except Empty:
                 continue
             try:
-                self._execute(job_id, payload)
+                job = self.store.get(job_id)
+                fields = {
+                    key: job.payload_metadata.get(key)
+                    for key in ("request_id", "correlation_id", "trace_id", "span_id")
+                    if job.payload_metadata.get(key)
+                }
+                with correlation_scope(fields):
+                    self._execute(job_id, payload)
             finally:
                 record_job_queue_depth(self._queue.qsize())
                 self._queue.task_done()
@@ -138,6 +148,11 @@ class BoundedJobExecutor:
             if job.status != JobStatus.QUEUED:
                 return
             job = self.store.transition(job_id, JobStatus.RUNNING)
+            created_at = datetime.fromisoformat(job.created_at).astimezone(timezone.utc)
+            record_job_queue_wait(
+                job.job_type,
+                max(0.0, (datetime.now(timezone.utc) - created_at).total_seconds()),
+            )
             record_job_state("running")
             write_audit_event(
                 event_type="JOB_STARTED",

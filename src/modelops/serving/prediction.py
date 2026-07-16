@@ -14,7 +14,7 @@ from modelops.serving.adapters import (
     get_serving_contract,
 )
 from modelops.serving.logging import log_event
-from modelops.serving.metrics import record_prediction_metrics
+from modelops.serving.metrics import record_prediction_metrics, record_prediction_request
 from modelops.serving.model_loader import get_champion_model_uri
 from modelops.serving.model_loader import load_champion_model as load_champion_model  # noqa: F401
 from modelops.serving.schemas import (
@@ -95,5 +95,6 @@ def predict_breast_cancer(
         prediction_label=prediction_result.prediction_label,
         latency_ms=latency_ms,
     )
+    record_prediction_request("success")
 
     return response

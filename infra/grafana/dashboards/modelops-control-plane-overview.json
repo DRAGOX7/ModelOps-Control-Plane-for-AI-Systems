@@ -1,0 +1,21 @@
+{
+  "annotations": {"list": []},
+  "editable": true,
+  "graphTooltip": 1,
+  "panels": [
+    {"id": 1, "type": "stat", "title": "API Availability SLI", "gridPos": {"h": 4, "w": 6, "x": 0, "y": 0}, "fieldConfig": {"defaults": {"unit": "percentunit", "min": 0, "max": 1}, "overrides": []}, "targets": [{"expr": "modelops:sli_api_availability:ratio", "refId": "A"}]},
+    {"id": 2, "type": "stat", "title": "API Error Budget Remaining", "gridPos": {"h": 4, "w": 6, "x": 6, "y": 0}, "fieldConfig": {"defaults": {"unit": "percentunit", "min": 0, "max": 1}, "overrides": []}, "targets": [{"expr": "modelops:slo_api_error_budget_remaining:ratio", "refId": "A"}]},
+    {"id": 3, "type": "stat", "title": "Active API Replicas", "gridPos": {"h": 4, "w": 6, "x": 12, "y": 0}, "fieldConfig": {"defaults": {"unit": "short"}, "overrides": []}, "targets": [{"expr": "sum(up{job=\"modelops-api\"})", "refId": "A"}]},
+    {"id": 4, "type": "stat", "title": "Readiness Dependencies", "gridPos": {"h": 4, "w": 6, "x": 18, "y": 0}, "fieldConfig": {"defaults": {"unit": "short"}, "overrides": []}, "targets": [{"expr": "sum(modelops_dependency_ready) / count(modelops_dependency_ready)", "refId": "A"}]},
+    {"id": 5, "type": "timeseries", "title": "Request Rate", "gridPos": {"h": 8, "w": 12, "x": 0, "y": 4}, "fieldConfig": {"defaults": {"unit": "reqps"}, "overrides": []}, "targets": [{"expr": "sum by (route_group) (rate(modelops_http_requests_total[5m]))", "legendFormat": "{{route_group}}", "refId": "A"}]},
+    {"id": 6, "type": "timeseries", "title": "API p50 / p95 / p99 Latency", "gridPos": {"h": 8, "w": 12, "x": 12, "y": 4}, "fieldConfig": {"defaults": {"unit": "s"}, "overrides": []}, "targets": [{"expr": "histogram_quantile(0.50, sum by (le) (rate(modelops_http_request_duration_seconds_bucket[5m])))", "legendFormat": "p50", "refId": "A"}, {"expr": "modelops:sli_api_latency_p95:seconds", "legendFormat": "p95", "refId": "B"}, {"expr": "modelops:sli_api_latency_p99:seconds", "legendFormat": "p99", "refId": "C"}]},
+    {"id": 7, "type": "timeseries", "title": "Server Error Ratio", "gridPos": {"h": 8, "w": 12, "x": 0, "y": 12}, "fieldConfig": {"defaults": {"unit": "percentunit"}, "overrides": []}, "targets": [{"expr": "modelops:sli_api_error_ratio:ratio", "legendFormat": "5xx ratio", "refId": "A"}]},
+    {"id": 8, "type": "timeseries", "title": "Dependency Readiness", "gridPos": {"h": 8, "w": 12, "x": 12, "y": 12}, "fieldConfig": {"defaults": {"unit": "short", "min": 0, "max": 1}, "overrides": []}, "targets": [{"expr": "modelops_dependency_ready", "legendFormat": "{{dependency}}", "refId": "A"}]}
+  ],
+  "schemaVersion": 40,
+  "tags": ["modelops", "slo", "reliability"],
+  "time": {"from": "now-6h", "to": "now"},
+  "title": "ModelOps Control Plane Overview",
+  "uid": "modelops-control-plane-overview",
+  "version": 1
+}
