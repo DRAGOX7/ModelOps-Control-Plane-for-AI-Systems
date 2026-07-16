@@ -97,3 +97,11 @@ Prometheus query client, bounded request and dependency metrics, correlation
 context, Prometheus recording/alert rules, and local Alertmanager/Loki wiring.
 The reliability routes are application composition around platform services;
 they do not import tabular feature or model code.
+
+## Performance Evidence Boundary
+
+The \`performance/\` package is an external test harness, not part of the serving
+runtime. It exercises the API, background jobs, identity decisions, shared
+PostgreSQL/MinIO state, and observability surfaces through deterministic k6
+scenarios. The Python runner keeps traffic, VUs, duration, and Compose cleanup
+bounded. Performance reports are evidence about the tested local host only.

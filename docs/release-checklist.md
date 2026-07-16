@@ -258,6 +258,18 @@ Tag command:
 git tag -a v0.2.0 -m "Release ModelOps Control Plane v0.2.0"
 ```
 
+## Performance Evidence Checks
+
+- [ ] Run the bounded smoke performance scenario and preserve summary.json.
+- [ ] Run baseline, load, and spike evidence with explicit duration, rate, and VU bounds.
+- [ ] Run multi-replica traffic only with the isolated Compose topology and record
+  that the harness used round-robin distribution.
+- [ ] Review p50/p95/p99, error/timeout rates, queue depth, resource peaks, and
+  first-bottleneck evidence before any tuning.
+- [ ] Keep stress and soak runs manual or scheduled; do not add them to pull-request CI.
+- [ ] Confirm performance reports contain no API keys, credentials, production
+  data, or machine-specific secrets.
+
 ## Scope
 
 - Confirm the release still represents a production-style local MLOps system,

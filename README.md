@@ -98,6 +98,9 @@ For a fast review, start here:
 - [SLOs and observability](docs/slos-and-observability.md) - SLI populations,
   SLO targets, error budgets, burn-rate alerts, dashboards, centralized logs,
   and safe correlation.
+- [Load, stress, and soak testing](docs/load-stress-and-soak-testing.md) -
+  deterministic k6 scenarios, bounded orchestration, reports, and local
+  capacity-limit interpretation.
 - [Release artifacts](docs/release-artifacts.md) - SBOM and security report
   evidence.
 - [Staging deployment blueprint](docs/staging-deployment.md) - simple single-VM

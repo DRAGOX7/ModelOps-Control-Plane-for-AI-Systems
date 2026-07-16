@@ -3,25 +3,25 @@ services:
     extends:
       file: docker-compose.yml
       service: postgres
-    container_name: modelops-multi-postgres
+    container_name: ${MODELOPS_MULTI_CONTAINER_PREFIX:-modelops-multi}-postgres
 
   minio:
     extends:
       file: docker-compose.yml
       service: minio
-    container_name: modelops-multi-minio
+    container_name: ${MODELOPS_MULTI_CONTAINER_PREFIX:-modelops-multi}-minio
 
   create-mlflow-bucket:
     extends:
       file: docker-compose.yml
       service: create-mlflow-bucket
-    container_name: modelops-multi-create-mlflow-bucket
+    container_name: ${MODELOPS_MULTI_CONTAINER_PREFIX:-modelops-multi}-create-mlflow-bucket
 
   mlflow:
     extends:
       file: docker-compose.yml
       service: mlflow
-    container_name: modelops-multi-mlflow
+    container_name: ${MODELOPS_MULTI_CONTAINER_PREFIX:-modelops-multi}-mlflow
 
   trainer:
     extends:
@@ -37,7 +37,7 @@ services:
       file: docker-compose.yml
       service: api
     image: ${MODELOPS_API_IMAGE:-modelops-api:latest}
-    container_name: modelops-api-a
+    container_name: ${MODELOPS_MULTI_CONTAINER_PREFIX:-modelops-multi}-api-a
     ports: !override
       - "8000:8000"
     volumes: !override
@@ -54,7 +54,7 @@ services:
       file: docker-compose.yml
       service: api
     image: ${MODELOPS_API_IMAGE:-modelops-api:latest}
-    container_name: modelops-api-b
+    container_name: ${MODELOPS_MULTI_CONTAINER_PREFIX:-modelops-multi}-api-b
     ports: !override
       - "8001:8000"
     volumes: !override
@@ -68,10 +68,10 @@ services:
 
 volumes:
   postgres_data:
-    name: modelops_multi_postgres_data
+    name: ${MODELOPS_MULTI_VOLUME_PREFIX:-modelops_multi}_postgres_data
   minio_data:
-    name: modelops_multi_minio_data
+    name: ${MODELOPS_MULTI_VOLUME_PREFIX:-modelops_multi}_minio_data
 
 networks:
   default:
-    name: modelops_multi_replica_default
+    name: ${MODELOPS_MULTI_NETWORK_NAME:-modelops_multi_replica_default}

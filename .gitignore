@@ -52,6 +52,7 @@ Thumbs.db
 tmp/template-validation/
 tmp/multi-replica-reports/
 tmp/restore-drills/
+tmp/phase80-soak-console.log
 
 
 
@@ -87,6 +88,7 @@ reports/audit/*.jsonl.*
 # Background-job database and generated artifacts
 reports/jobs/
 reports/promotions/
+reports/performance/
 
 # Generated release/security artifacts
 sbom/

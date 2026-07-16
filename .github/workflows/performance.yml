@@ -1,0 +1,106 @@
+name: Performance Evidence
+
+on:
+  workflow_dispatch:
+    inputs:
+      scenario:
+        description: "Bounded scenario to execute"
+        required: true
+        default: smoke
+        type: choice
+        options:
+          - smoke
+          - baseline
+          - load
+          - stress
+          - spike
+          - soak
+          - recovery
+          - multi-replica
+          - jobs
+          - auth
+          - mixed-api
+      duration:
+        description: "k6 duration override, for example 30s or 5m"
+        required: true
+        default: 30s
+        type: string
+      rate:
+        description: "Arrival rate in requests per second"
+        required: true
+        default: "5"
+        type: string
+      max_vus:
+        description: "Maximum virtual users"
+        required: true
+        default: "20"
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  performance:
+    name: Bounded ${{ inputs.scenario }} performance evidence
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install runner
+        run: python -m pip install -e .
+
+      - name: Build application images
+        run: docker compose build api trainer mlflow
+
+      - name: Start API dependencies
+        run: docker compose up -d api
+
+      - name: Prepare deterministic model
+        run: |
+          docker compose run --rm trainer python -m modelops.data.ingest
+          docker compose run --rm trainer python -m modelops.data.validate
+          docker compose run --rm trainer python -m modelops.data.split
+          docker compose run --rm trainer
+
+      - name: Reload champion model
+        run: |
+          for attempt in {1..30}; do
+            if curl --fail --silent --show-error \
+              -X POST http://localhost:8000/v1/models/reload \
+              -H "X-API-Key: change-me-admin-key"; then
+              exit 0
+            fi
+            sleep 2
+          done
+          exit 1
+
+      - name: Run selected performance scenario
+        env:
+          MODELOPS_LOAD_API_KEY: change-me-api-key
+          MODELOPS_LOAD_ADMIN_API_KEY: change-me-admin-key
+        run: >-
+          python scripts/run_performance_suite.py
+          --scenario "${{ inputs.scenario }}"
+          --duration "${{ inputs.duration }}"
+          --rate "${{ inputs.rate }}"
+          --max-vus "${{ inputs.max_vus }}"
+
+      - name: Upload performance reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: modelops-performance-${{ inputs.scenario }}
+          path: reports/performance/
+          if-no-files-found: warn
+
+      - name: Tear down Compose stack
+        if: always()
+        run: docker compose down --remove-orphans

@@ -142,6 +142,20 @@ failure investigation. See [generated-runtime-ci.md](generated-runtime-ci.md).
 powershell -ExecutionPolicy Bypass -File scripts/load-test.ps1 -Mode smoke
 ```
 
+## Run Performance Scenarios
+
+Use the bounded runner for reproducible local evidence. Example commands:
+
+    python scripts/run_performance_suite.py --scenario smoke --duration 10s --rate 1 --max-vus 2
+    python scripts/run_performance_suite.py --scenario baseline --duration 1m --rate 3 --max-vus 20
+    python scripts/run_performance_suite.py --scenario load --duration 1m --rate 10 --max-vus 50
+
+Reports are written under reports/performance. Stress, spike, soak, recovery,
+jobs, authentication, and multi-replica runs require deliberate bounds and
+review. The runner never uses docker compose down -v; use --keep-stack only for
+debugging. For multi-replica evidence, state that the harness, not a load
+balancer, split the traffic.
+
 ## Check MLflow
 
 Open:

@@ -503,6 +503,13 @@ Required before production:
   bounds the HTTP response path, but synchronous work may continue briefly while
   cancellation unwinds.
 
+The repository includes bounded k6 scenarios and timestamped reports for
+baseline, expected load, stress, spike, soak, recovery, jobs, authentication,
+mixed API, and explicit two-replica traffic. These are local engineering
+measurements only. Production hardening still needs representative staging
+traffic, scheduled soak tests, formal capacity review, resource limits, and
+owned SLOs before any capacity claim is made.
+
 ## Backup And Disaster Recovery
 
 Current state:

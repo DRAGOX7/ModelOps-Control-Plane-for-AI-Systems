@@ -4,6 +4,13 @@ The platform includes a single-node persistent background-job framework with
 bounded local workers and cooperative cancellation. It is not a distributed
 queue and does not provide multi-replica coordination.
 
+## Performance Testing
+
+The \`jobs\` performance scenario submits deterministic batches, polls status, and
+reads completed artifacts at a bounded arrival rate. It measures submission
+latency, queue wait, execution behavior, result availability, and queue depth
+without deleting job records. See [load, stress, and soak testing](load-stress-and-soak-testing.md).
+
 ## Execution Model
 
 The API creates one process-wide `JobService`. It uses a SQLite store and a

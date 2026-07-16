@@ -102,6 +102,11 @@ Credential revocation, principal disablement, role removal, and job ownership
 decisions are therefore re-read by both replicas instead of relying on a
 process-local authorization cache. SQLite remains the default single-process
 identity backend.
+
+The Phase 80 multi-replica performance scenario uses explicit round-robin traffic
+from the test harness to ports 8000 and 8001. It verifies both replicas receive
+requests and share PostgreSQL/MinIO state, but it does not claim that a load
+balancer or automatic failover is configured.
 ## Multi-Replica Observability
 
 Prometheus aggregates bounded per-replica request, job, promotion, dependency,

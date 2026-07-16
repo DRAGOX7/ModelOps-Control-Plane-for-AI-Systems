@@ -85,3 +85,11 @@ be interpreted through Prometheus across replicas. Trace context is correlation
 only, not full distributed tracing. Production deployment still needs durable
 central logging, managed retention, SLO ownership, paging integration, and
 independent availability measurement.
+
+## Performance Validation
+
+Phase 80 supplies deterministic smoke, baseline, load, stress, spike, soak,
+recovery, job, authentication, mixed-API, and explicit multi-replica profiles.
+Use their reports to compare latency, error-budget burn, queue depth, readiness,
+and resource saturation. The local reports do not convert the modeled SLOs into
+production guarantees.
