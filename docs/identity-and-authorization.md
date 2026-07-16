@@ -118,6 +118,11 @@ identity provider, gateway policy, enterprise key rotation workflow, SIEM, or
 browser login. Future work includes OIDC integration, stronger failed-auth
 controls, policy administration, centralized audit retention, and a formal
 credential migration/deprecation plan.
+
+Staging identity credentials are file-backed and mounted only into the API or
+operator paths that need them. The repository never stores generated identity
+secrets; rotate them with the staging secret rotation script and validate the
+secret directory before restarting the stack.
 ## Reliability Read Access
 
 The fixed `reliability:read` permission allows built-in viewers and operational

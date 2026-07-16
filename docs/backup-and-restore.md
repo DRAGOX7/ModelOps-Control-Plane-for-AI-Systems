@@ -197,3 +197,20 @@ The package backs up PostgreSQL MLflow metadata, MinIO artifacts, audit JSONL,
 and batch reports, then writes a checksum manifest. It excludes `.env` files,
 credentials, passwords, source code, and Docker volumes. `restore-check.sh`
 only verifies readability and checksums; it does not mutate the live stack.
+
+For staging, optionally encrypt the archive with `age`. Keep the recipient or
+private key separate from the backup destination:
+
+```bash
+deploy/staging/scripts/backup.sh \
+  --env-file=/opt/modelops/staging/.env.staging \
+  --encrypt --age-recipient="$MODELOPS_BACKUP_AGE_RECIPIENT"
+deploy/staging/scripts/restore-check.sh \
+  --backup-path=/opt/modelops/staging/backups/modelops-staging-...tar.gz.age
+```
+
+The encrypted path removes the plaintext backup directory after successful
+encryption. If `age` is unavailable, the command fails rather than silently
+creating an unencrypted result. Local encryption does not provide off-host
+disaster recovery; use separate least-privilege remote storage and verify
+object existence, retention, and restore readability.

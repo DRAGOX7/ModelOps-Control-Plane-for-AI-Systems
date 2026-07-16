@@ -21,6 +21,9 @@ def test_staging_package_contains_required_operator_files() -> None:
         "systemd/modelops-staging.service",
         "scripts/bootstrap-host.sh",
         "scripts/generate-secrets.sh",
+        "scripts/validate-secrets.sh",
+        "scripts/rotate-secrets.sh",
+        "scripts/verify-image.sh",
         "scripts/configure-firewall.sh",
         "scripts/deploy.sh",
         "scripts/verify.sh",
@@ -30,6 +33,12 @@ def test_staging_package_contains_required_operator_files() -> None:
         "scripts/collect-diagnostics.sh",
         "scripts/external-check.sh",
         "data/prediction.json",
+        "postgres/init-roles.sh",
+        "postgres/01-modelops-roles.sql",
+        "minio/policies/mlflow-artifacts.json",
+        "minio/policies/modelops-api.json",
+        "minio/policies/backup-reader.json",
+        "minio/policies/backup-writer.json",
     )
 
     for relative_path in required:
@@ -47,6 +56,12 @@ def test_staging_compose_has_pinned_images_and_only_edge_ports() -> None:
     for name, service in services.items():
         if name != "proxy":
             assert "ports" not in service
+    assert set(compose["networks"]) == {"edge", "application", "state", "observability"}
+    assert "POSTGRES_PASSWORD_FILE" in services["postgres"]["environment"]
+    assert "MINIO_ROOT_PASSWORD_FILE" in services["minio"]["environment"]
+    assert "MODELOPS_API_KEY_FILE" in services["api"]["environment"]
+    assert "MODELOPS_ADMIN_API_KEY_FILE" in services["api"]["environment"]
+    assert "GF_SECURITY_ADMIN_PASSWORD__FILE" in services["grafana"]["environment"]
 
 
 def test_staging_security_and_no_destructive_volume_commands() -> None:
@@ -70,9 +85,12 @@ def test_staging_env_is_placeholder_only_and_manifest_schema_is_typed() -> None:
     env_text = (STAGING_ROOT / ".env.staging.example").read_text(encoding="utf-8")
     assert "MODELOPS_AUTH_MODE=identity" in env_text
     assert "MODELOPS_STATE_BACKEND=postgres" in env_text
-    assert "POSTGRES_PASSWORD=replace-with" in env_text
-    assert "MINIO_ROOT_PASSWORD=replace-with" in env_text
-    assert "MODELOPS_API_KEY=replace-with" in env_text
+    assert "MODELOPS_SECRET_DIR=/opt/modelops/secrets" in env_text
+    assert "MODELOPS_API_KEY=" not in env_text
+    assert "MODELOPS_ADMIN_API_KEY=" not in env_text
+    assert "POSTGRES_PASSWORD=" not in env_text
+    assert "MINIO_ROOT_PASSWORD=" not in env_text
+    assert "GRAFANA_ADMIN_PASSWORD=" not in env_text
     assert "modelops123" not in env_text
 
     schema = json.loads(
@@ -92,6 +110,6 @@ def test_manual_staging_workflow_is_not_push_triggered_and_uses_secrets() -> Non
     assert "secrets.STAGING_HOST" in workflow_text
     assert "environment: staging" in workflow_text
     assert "timeout-minutes: 30" in workflow_text
-    assert "actions/checkout@v4" in workflow_text
-    assert "actions/upload-artifact@v4" in workflow_text
+    assert "actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5" in workflow_text
+    assert "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02" in workflow_text
     assert "echo $STAGING_SSH_KEY" not in workflow_text

@@ -335,3 +335,20 @@ git push origin v0.3.0
 - [ ] Confirm `/v1/reliability/slos` and `/v1/reliability/error-budgets` return typed data.
 - [ ] Confirm Grafana provisions Prometheus and Loki data sources.
 - [ ] Preserve evidence for readiness, alert evaluation, centralized log correlation, and secret redaction.
+
+## Phase 82 Infrastructure Security Checks
+
+- [ ] Copy `.env.staging.example` without adding secret values to the env file.
+- [ ] Generate and validate `/opt/modelops/secrets` with 0700/0600 permissions.
+- [ ] Run `python scripts/validate_infrastructure_security.py`.
+- [ ] Verify staging Compose uses four networks, only the proxy publishes ports,
+  and services receive only their required secret files.
+- [ ] Review PostgreSQL role grants and MinIO policy JSON before deployment.
+- [ ] Build the digest-pinned staging API image and record its digest.
+- [ ] Run `verify-image.sh`; require Cosign verification when the staging policy
+  enables it.
+- [ ] Confirm CI blocks critical/high findings, uploads API/MLflow SBOMs, and
+  retains security artifacts for a bounded period.
+- [ ] Run an encrypted backup and `restore-check.sh` when `age` is available.
+- [ ] Inspect diagnostics archive contents and confirm no secret/key paths are
+  included.

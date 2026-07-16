@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 import tomllib
@@ -57,11 +58,13 @@ def test_security_ci_uses_supported_gitleaks_configuration() -> None:
 
     security_steps = workflow["jobs"]["security"]["steps"]
     checkout_step = next(step for step in security_steps if "checkout" in step["uses"])
-    assert checkout_step["uses"] == "actions/checkout@v6"
+    assert checkout_step["uses"].startswith("actions/checkout@")
+    assert len(checkout_step["uses"].rsplit("@", 1)[1]) == 40
     assert checkout_step["with"]["fetch-depth"] == 0
 
     gitleaks_step = next(step for step in security_steps if step.get("name") == "Run Gitleaks")
-    assert gitleaks_step["uses"] == "gitleaks/gitleaks-action@v3"
+    assert gitleaks_step["uses"].startswith("gitleaks/gitleaks-action@")
+    assert len(gitleaks_step["uses"].rsplit("@", 1)[1]) == 40
     assert "with" not in gitleaks_step
     assert gitleaks_step["env"]["GITHUB_TOKEN"] == "${{ secrets.GITHUB_TOKEN }}"
     assert gitleaks_step["env"]["GITLEAKS_ENABLE_COMMENTS"] == "false"
@@ -69,3 +72,13 @@ def test_security_ci_uses_supported_gitleaks_configuration() -> None:
 
     assert "GITLEAKS_LICENSE" not in workflow_text
     assert "ACTIONS_ALLOW_USE_UNSECURE_NODE_VERSION" not in workflow_text
+
+
+def test_active_workflow_actions_are_pinned_to_commit_shas() -> None:
+    action_pattern = re.compile(r"uses:\s+[^\s@]+@([0-9a-f]{40})$")
+    for workflow_path in (REPO_ROOT / ".github" / "workflows").glob("*.yml"):
+        for line in workflow_path.read_text(encoding="utf-8").splitlines():
+            if "uses:" in line:
+                assert action_pattern.search(line.strip()), (
+                    f"unpinned action in {workflow_path}: {line}"
+                )

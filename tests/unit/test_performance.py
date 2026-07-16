@@ -135,6 +135,6 @@ def test_performance_workflow_is_manual_bounded_and_cleans_up() -> None:
 
     assert "workflow_dispatch:" in workflow
     assert "timeout-minutes: 45" in workflow
-    assert "upload-artifact@v4" in workflow
+    assert "upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02" in workflow
     assert "docker compose down --remove-orphans" in workflow
     assert "docker compose down -v" not in workflow

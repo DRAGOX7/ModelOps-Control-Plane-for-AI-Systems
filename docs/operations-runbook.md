@@ -347,6 +347,30 @@ with the command printed by the script.
 
 ## Incident Checklist
 
+## Secrets And Infrastructure Checks
+
+Before a staging start or rotation:
+
+```bash
+deploy/staging/scripts/validate-secrets.sh --secret-dir=/opt/modelops/secrets
+python scripts/validate_infrastructure_security.py
+deploy/staging/scripts/verify-image.sh --image="$MODELOPS_API_IMAGE"
+```
+
+Rotate with an explicit operator action. The script backs up a running stack,
+writes 0600 files atomically, and prints no values:
+
+```bash
+deploy/staging/scripts/rotate-secrets.sh \
+  --env-file=/opt/modelops/staging/.env.staging \
+  --secret-dir=/opt/modelops/secrets
+```
+
+Inspect the archive contents before sharing diagnostics. The diagnostics script
+explicitly excludes secret directories, environment files, key material, and
+redacts API authorization headers. Treat Docker socket access and the staging
+deployment account as high-trust operations.
+
 ### Distributed State Rehearsal
 
 For the optional PostgreSQL/MinIO multi-replica mode, verify that each replica

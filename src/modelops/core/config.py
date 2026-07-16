@@ -1,7 +1,10 @@
 from functools import lru_cache
+from urllib.parse import quote, urlsplit, urlunsplit
 
 from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+from modelops.security.secrets import SecretService
 
 
 class Settings(BaseSettings):
@@ -32,12 +35,18 @@ class Settings(BaseSettings):
     aws_access_key_id: str = "modelops"
     aws_secret_access_key: str = "modelops123"
     aws_default_region: str = "us-east-1"
+    aws_access_key_id_file: str | None = None
+    aws_secret_access_key_file: str | None = None
 
     model_name: str = "baseline-classifier"
     model_alias: str = "champion"
 
     modelops_api_key: str | None = None
     modelops_admin_api_key: str | None = None
+    modelops_api_key_file: str | None = None
+    modelops_admin_api_key_file: str | None = None
+    modelops_state_database_password: str | None = None
+    modelops_state_database_password_file: str | None = None
     modelops_auth_mode: str = "legacy"
     modelops_identity_bootstrap_mode: bool = False
     modelops_enforce_promotion_separation_of_duties: bool = True
@@ -102,6 +111,63 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def validate_production_safety_settings(self) -> "Settings":
+        secret_service = SecretService()
+        self.aws_access_key_id = (
+            secret_service.resolve(
+                "AWS_ACCESS_KEY_ID",
+                direct_env_name="AWS_ACCESS_KEY_ID",
+                file_env_name="AWS_ACCESS_KEY_ID_FILE",
+                file_path=self.aws_access_key_id_file,
+                direct_value=self.aws_access_key_id,
+                direct_explicit="aws_access_key_id" in self.model_fields_set,
+                default="modelops",
+                required=True,
+            )
+            or ""
+        )
+        self.aws_secret_access_key = (
+            secret_service.resolve(
+                "AWS_SECRET_ACCESS_KEY",
+                direct_env_name="AWS_SECRET_ACCESS_KEY",
+                file_env_name="AWS_SECRET_ACCESS_KEY_FILE",
+                file_path=self.aws_secret_access_key_file,
+                direct_value=self.aws_secret_access_key,
+                direct_explicit="aws_secret_access_key" in self.model_fields_set,
+                default="modelops123",
+                required=True,
+            )
+            or ""
+        )
+        self.modelops_api_key = secret_service.resolve(
+            "MODELOPS_API_KEY",
+            direct_env_name="MODELOPS_API_KEY",
+            file_env_name="MODELOPS_API_KEY_FILE",
+            file_path=self.modelops_api_key_file,
+            direct_value=self.modelops_api_key,
+            direct_explicit="modelops_api_key" in self.model_fields_set,
+        )
+        self.modelops_admin_api_key = secret_service.resolve(
+            "MODELOPS_ADMIN_API_KEY",
+            direct_env_name="MODELOPS_ADMIN_API_KEY",
+            file_env_name="MODELOPS_ADMIN_API_KEY_FILE",
+            file_path=self.modelops_admin_api_key_file,
+            direct_value=self.modelops_admin_api_key,
+            direct_explicit="modelops_admin_api_key" in self.model_fields_set,
+        )
+        state_database_password = secret_service.resolve(
+            "MODELOPS_STATE_DATABASE_PASSWORD",
+            direct_env_name="MODELOPS_STATE_DATABASE_PASSWORD",
+            file_env_name="MODELOPS_STATE_DATABASE_PASSWORD_FILE",
+            file_path=self.modelops_state_database_password_file,
+            direct_value=self.modelops_state_database_password,
+            direct_explicit="modelops_state_database_password" in self.model_fields_set,
+        )
+        if state_database_password and self.modelops_state_database_url:
+            self.modelops_state_database_url = _add_database_password(
+                self.modelops_state_database_url,
+                state_database_password,
+            )
+
         positive_integer_limits = {
             "MODELOPS_RATE_LIMIT_REQUESTS": self.modelops_rate_limit_requests,
             "MODELOPS_RATE_LIMIT_WINDOW_SECONDS": self.modelops_rate_limit_window_seconds,
@@ -294,6 +360,27 @@ class Settings(BaseSettings):
                 raise ValueError(f"{variable_name} is invalid: missing or empty API key.")
 
         return self
+
+
+def _add_database_password(database_url: str, password: str) -> str:
+    """Add a file-backed database password without logging or exposing it."""
+
+    parsed = urlsplit(database_url)
+    if not parsed.username:
+        raise ValueError(
+            "MODELOPS_STATE_DATABASE_URL is invalid: a username is required when "
+            "MODELOPS_STATE_DATABASE_PASSWORD is configured."
+        )
+    if parsed.password is not None:
+        raise ValueError(
+            "MODELOPS_STATE_DATABASE_URL conflicts with "
+            "MODELOPS_STATE_DATABASE_PASSWORD; use only one password source."
+        )
+    host = parsed.hostname or ""
+    if parsed.port:
+        host = f"{host}:{parsed.port}"
+    netloc = f"{quote(parsed.username, safe='')}:{quote(password, safe='')}@{host}"
+    return urlunsplit((parsed.scheme, netloc, parsed.path, parsed.query, parsed.fragment))
 
 
 @lru_cache

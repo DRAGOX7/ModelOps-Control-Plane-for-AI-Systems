@@ -19,8 +19,18 @@ require_cmd python3
 base_url="${base_url:-https://${MODELOPS_PUBLIC_HOSTNAME}}"
 curl_opts=(--fail --silent --show-error --max-time 10)
 [[ "$skip_tls" == true ]] && curl_opts+=(--insecure)
-api_key="${MODELOPS_VERIFY_API_KEY:-$MODELOPS_API_KEY}"
-admin_key="${MODELOPS_VERIFY_ADMIN_API_KEY:-$MODELOPS_ADMIN_API_KEY}"
+read_secret() {
+  local direct_name="$1" file_name="$2" value=""
+  value="${!direct_name:-}"
+  if [[ -z "$value" && -n "${!file_name:-}" ]]; then
+    [[ -f "${!file_name}" && ! -L "${!file_name}" ]] || die "configured secret file is unavailable"
+    value="$(cat "${!file_name}")"
+  fi
+  [[ -n "$value" ]] || die "required verification credential is unavailable"
+  printf '%s' "$value"
+}
+api_key="$(read_secret MODELOPS_VERIFY_API_KEY MODELOPS_VERIFY_API_KEY_FILE)"
+admin_key="$(read_secret MODELOPS_VERIFY_ADMIN_API_KEY MODELOPS_VERIFY_ADMIN_API_KEY_FILE)"
 fixture="$STAGING_ROOT/data/prediction.json"
 
 pass() { log "PASS $1"; }

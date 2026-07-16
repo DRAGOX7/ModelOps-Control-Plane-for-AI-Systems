@@ -3,12 +3,16 @@ set -euo pipefail
 
 dry_run=false
 output_dir=""
+encrypt=false
+age_recipient="${MODELOPS_BACKUP_AGE_RECIPIENT:-}"
 for arg in "$@"; do
   case "$arg" in
     --dry-run) dry_run=true ;;
     --env-file=*) MODELOPS_ENV_FILE="${arg#*=}" ;;
     --output-dir=*) output_dir="${arg#*=}" ;;
-    *) echo "Usage: $0 [--env-file=PATH] [--output-dir=DIR] [--dry-run]" >&2; exit 2 ;;
+    --encrypt) encrypt=true ;;
+    --age-recipient=*) age_recipient="${arg#*=}" ;;
+    *) echo "Usage: $0 [--env-file=PATH] [--output-dir=DIR] [--dry-run] [--encrypt] [--age-recipient=RECIPIENT]" >&2; exit 2 ;;
   esac
 done
 # shellcheck disable=SC1091
@@ -22,6 +26,10 @@ if [[ "$dry_run" == true ]]; then
   log "DRY RUN: would create $backup_path with PostgreSQL, MinIO artifacts, audit logs, and batch reports."
   log "DRY RUN: .env files, keys, passwords, source code, and Docker volumes are excluded."
   exit 0
+fi
+if [[ "$encrypt" == true ]]; then
+  require_cmd age
+  [[ -n "$age_recipient" ]] || die "--age-recipient or MODELOPS_BACKUP_AGE_RECIPIENT is required with --encrypt"
 fi
 mkdir -p "$backup_path/postgres" "$backup_path/minio" "$backup_path/reports"
 compose exec -T postgres pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" --format=plain \
@@ -59,4 +67,13 @@ manifest = {
 (root / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
 PY
 verify_manifest "$backup_path"
-log "Backup complete: $backup_path"
+if [[ "$encrypt" == true ]]; then
+  archive="$backup_path.tar.gz"
+  tar -czf "$archive" -C "$(dirname "$backup_path")" "$(basename "$backup_path")"
+  age -r "$age_recipient" -o "$archive.age" "$archive"
+  rm -f "$archive"
+  rm -rf "$backup_path"
+  log "Encrypted backup complete: $archive.age (plaintext backup directory removed)."
+else
+  log "Backup complete: $backup_path"
+fi

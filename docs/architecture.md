@@ -113,3 +113,13 @@ runtime. It exercises the API, background jobs, identity decisions, shared
 PostgreSQL/MinIO state, and observability surfaces through deterministic k6
 scenarios. The Python runner keeps traffic, VUs, duration, and Compose cleanup
 bounded. Performance reports are evidence about the tested local host only.
+
+## Staging Security Boundary
+
+The Phase 82 staging blueprint separates edge, application, state, and
+observability networks. PostgreSQL and MinIO are state-only; the API receives
+file-backed application credentials and job-artifact access; the reverse proxy
+is the only published service. Secret files are mounted individually, not as a
+host directory. Container capability drops, no-new-privileges, non-root API
+execution, image digest checks, SBOMs, and optional signature verification are
+deployment controls, not guarantees of certification.

@@ -93,3 +93,9 @@ recovery, job, authentication, mixed-API, and explicit multi-replica profiles.
 Use their reports to compare latency, error-budget burn, queue depth, readiness,
 and resource saturation. The local reports do not convert the modeled SLOs into
 production guarantees.
+
+Prometheus, Loki, and Alertmanager remain internal staging services. They do
+not receive published host ports in the hardened Compose topology, and
+diagnostics archives redact authorization headers and exclude secret/key
+paths. Production use still requires retention, access control, and alert
+ownership review.

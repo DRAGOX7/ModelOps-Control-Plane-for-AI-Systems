@@ -98,3 +98,7 @@ security-reports/
 deploy/staging/.env.staging
 deploy/staging/deployment-manifest.json
 deploy/staging/runtime/
+deploy/staging/.secrets/
+deploy/staging/secret-*
+*.age
+*.enc

@@ -108,3 +108,23 @@ sudo systemctl enable --now modelops-staging.service
 This package is a single-VM staging design. It has no high availability,
 distributed secret manager, centralized audit retention, managed database,
 off-host encrypted backup, or disaster-recovery certification.
+
+## Phase 82 Hardening
+
+Use `generate-secrets.sh` to create a non-secret environment file plus 0600
+secret files under `/opt/modelops/secrets`; use `validate-secrets.sh` before
+startup. The staging Compose file mounts each secret only where required and
+uses `edge`, `application`, `state`, and `observability` networks. The API is
+non-root with dropped capabilities and a digest-pinned Python base image.
+
+```bash
+deploy/staging/scripts/generate-secrets.sh \
+  --output=/opt/modelops/staging/.env.staging \
+  --secret-dir=/opt/modelops/secrets
+deploy/staging/scripts/validate-secrets.sh --secret-dir=/opt/modelops/secrets
+python scripts/validate_infrastructure_security.py
+```
+
+Optional `verify-image.sh --require-signature` and `backup.sh --encrypt` fail
+closed unless Cosign or age configuration is supplied. These are operator
+controls for a production-style local staging blueprint, not a certification.

@@ -24,9 +24,8 @@ load_env() {
 secure_env_file() {
   [[ -f "$ENV_FILE" ]] || die "environment file not found: $ENV_FILE"
   chmod 600 "$ENV_FILE"
-  if grep -Eq '(^|_)(API_KEY|ADMIN_API_KEY|PASSWORD|SECRET|TOKEN)=' "$ENV_FILE" \
-    && grep -Eq 'change-me|replace-with|example\.com' "$ENV_FILE"; then
-    die "environment file still contains placeholder credentials"
+  if grep -Eiq 'change-me|replace-with|example\.com|modelops123|(^|=)(password|secret|changeme)$' "$ENV_FILE"; then
+    die "environment file still contains placeholders or development credentials"
   fi
 }
 

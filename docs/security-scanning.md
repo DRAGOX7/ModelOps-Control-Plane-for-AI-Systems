@@ -45,7 +45,7 @@ bandit -r src tests --skip B101
 gitleaks detect --source . --config .gitleaks.toml --redact --verbose
 trivy fs .
 docker compose build api
-trivy image modelops-api:latest
+trivy image modelops-api:ci
 syft . -o spdx-json=sbom/syft-sbom.spdx.json
 ```
 
@@ -56,3 +56,13 @@ syft . -o spdx-json=sbom/syft-sbom.spdx.json
 - If an ignore is unavoidable, scope it to the exact finding and document why.
 - Never commit real secrets. `.env` is ignored; `.env.example` contains local
   demo placeholders only.
+
+## Phase 82 Infrastructure Gates
+
+CI also validates the staging Compose security contract, scans the staging
+configuration, builds and scans the staging API and MLflow images, and uploads
+separate SBOMs for both images. The blocking policy is critical findings and
+high findings unless a documented, owned, expiring exception is approved;
+medium and low findings remain reportable. Action references are pinned to
+immutable commit SHAs, and the manual staging deployment is protected by a
+GitHub environment rather than a pull-request workflow.

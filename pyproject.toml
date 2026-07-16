@@ -43,6 +43,7 @@ test = [
 security = [
     "bandit[toml]",
     "pip-audit",
+    "pyyaml>=6,<7",
 ]
 cv = [
     "pillow",

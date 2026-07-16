@@ -17,10 +17,10 @@ jobs:
 
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
         with:
           python-version: "3.11"
 
@@ -73,10 +73,10 @@ jobs:
 
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
         with:
           python-version: "3.11"
 
@@ -106,7 +106,7 @@ jobs:
 
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
 
       - name: Build Docker images
         run: docker compose build api trainer mlflow
@@ -217,12 +217,12 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v6
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
         with:
           fetch-depth: 0
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
         with:
           python-version: "3.11"
 
@@ -237,6 +237,20 @@ jobs:
       - name: Prepare security artifact directories
         run: mkdir -p security-reports sbom
 
+      - name: Validate infrastructure security contract
+        run: python scripts/validate_infrastructure_security.py
+
+      - name: Run Trivy staging configuration scan
+        uses: aquasecurity/trivy-action@57a97c7e7821a5776cebc9bb87c984fa69cba8f1
+        with:
+          scan-type: config
+          scan-ref: deploy/staging
+          format: json
+          output: security-reports/trivy-staging-config-report.json
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: "1"
+
       - name: Run pip-audit
         run: |
           pip-audit \
@@ -248,14 +262,14 @@ jobs:
         run: bandit -r src tests --skip B101 --format json --output security-reports/bandit-report.json
 
       - name: Run Gitleaks
-        uses: gitleaks/gitleaks-action@v3
+        uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITLEAKS_ENABLE_COMMENTS: "false"
           GITLEAKS_ENABLE_UPLOAD_ARTIFACT: "true"
 
       - name: Run Trivy filesystem scan
-        uses: aquasecurity/trivy-action@v0.35.0
+        uses: aquasecurity/trivy-action@57a97c7e7821a5776cebc9bb87c984fa69cba8f1
         with:
           scan-type: fs
           scan-ref: .
@@ -266,31 +280,71 @@ jobs:
           exit-code: "1"
 
       - name: Build API image for Trivy
-        run: docker build -f infra/docker/api.Dockerfile -t modelops-api:latest .
+        run: docker build -f infra/docker/api.Dockerfile -t modelops-api:ci .
 
       - name: Run Trivy API image scan
-        uses: aquasecurity/trivy-action@v0.35.0
+        uses: aquasecurity/trivy-action@57a97c7e7821a5776cebc9bb87c984fa69cba8f1
         with:
-          image-ref: modelops-api:latest
+          image-ref: modelops-api:ci
           format: json
           output: security-reports/trivy-image-report.json
           severity: CRITICAL,HIGH
           ignore-unfixed: true
           exit-code: "1"
 
+      - name: Build staging images for security evidence
+        run: |
+          docker build -f deploy/staging/Dockerfile -t modelops-api:staging-ci .
+          docker build -f infra/docker/mlflow.Dockerfile -t modelops-mlflow:staging-ci .
+
+      - name: Run Trivy staging API image scan
+        uses: aquasecurity/trivy-action@57a97c7e7821a5776cebc9bb87c984fa69cba8f1
+        with:
+          image-ref: modelops-api:staging-ci
+          format: json
+          output: security-reports/trivy-staging-api-report.json
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: "1"
+
+      - name: Run Trivy MLflow image scan
+        uses: aquasecurity/trivy-action@57a97c7e7821a5776cebc9bb87c984fa69cba8f1
+        with:
+          image-ref: modelops-mlflow:staging-ci
+          format: json
+          output: security-reports/trivy-mlflow-report.json
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: "1"
+
       - name: Generate Syft SBOM
-        uses: anchore/sbom-action@v0
+        uses: anchore/sbom-action@e22c389904149dbc22b58101806040fa8d37a610
         with:
           path: .
           format: spdx-json
           output-file: sbom/syft-sbom.spdx.json
 
+      - name: Generate staging API SBOM
+        uses: anchore/sbom-action@e22c389904149dbc22b58101806040fa8d37a610
+        with:
+          image: modelops-api:staging-ci
+          format: cyclonedx-json
+          output-file: sbom/modelops-api-staging.cdx.json
+
+      - name: Generate MLflow SBOM
+        uses: anchore/sbom-action@e22c389904149dbc22b58101806040fa8d37a610
+        with:
+          image: modelops-mlflow:staging-ci
+          format: cyclonedx-json
+          output-file: sbom/modelops-mlflow.cdx.json
+
       - name: Upload security and SBOM artifacts
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: security-and-sbom-artifacts
           path: |
             security-reports/*.json
             sbom/*.json
           if-no-files-found: warn
+          retention-days: 7

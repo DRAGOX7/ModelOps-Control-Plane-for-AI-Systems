@@ -31,3 +31,9 @@ Linux staging. The latter verifies checksums and compressed PostgreSQL dump
 readability without changing live Docker state. This is local recovery
 evidence, not disaster-recovery certification; encrypted off-host storage and
 an isolated restore environment remain required.
+
+The staging package supports optional `age` encryption for backup archives and
+keeps the encryption recipient/key separate from the backup path. It also
+provides explicit secret validation, least-privilege object-storage identities,
+and an encrypted archive readability check. These are local recovery controls;
+they do not prove off-host durability or disaster-recovery certification.

@@ -135,4 +135,12 @@ reference workload exists for Template v2, but it is not wired into the
 - **Monitoring-contract boundary:** operational telemetry stays generic; tabular observations, summaries, PSI/KS drift, and drift report formatting live behind the selected monitoring contract.
 - **Template v2 boundary:** generated projects receive a workload manifest plus
   explicit adapter, serving-contract, monitoring-contract, task, and composition
-  packages for the supported tabular and image ONNX reference workloads.
+packages for the supported tabular and image ONNX reference workloads.
+
+## Staging Security Overlays
+
+The staging package adds four explicit Docker networks: `edge`,
+`application`, `state`, and `observability`. Secrets enter services through
+individual read-only mounts. PostgreSQL and MinIO remain off the edge network;
+only the reverse proxy publishes host ports. This is Compose segmentation on a
+single VM, not a replacement for host firewalling or a service mesh.

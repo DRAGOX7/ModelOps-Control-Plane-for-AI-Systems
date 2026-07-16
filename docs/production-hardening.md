@@ -658,6 +658,24 @@ and a manual deployment workflow. This is still a production-style local
 control-plane package, not a verified cloud or production deployment. A real
 staging rollout still requires an owned VM, DNS, TLS certificates, secret
 delivery, firewall review, off-host backups, and an operator-approved change.
+
+### Phase 82 Secrets And Infrastructure Hardening
+
+The staging package now uses file-backed secrets, explicit source conflict
+validation, restrictive secret-file permissions, PostgreSQL role separation,
+MinIO least-privilege policies, four Compose networks, capability drops,
+no-new-privileges, bounded PIDs, a non-root digest-pinned API image, and
+diagnostics redaction. CI adds staging configuration checks, Trivy configuration
+and image evidence, and API/MLflow SBOM artifacts. Optional Cosign verification
+and `age` encrypted backups are structural capabilities that require an
+operator-managed signing identity and encryption key.
+
+This remains a production-style local ModelOps control plane with a staging
+blueprint, not an independently audited or certified production security
+environment. Remaining work includes managed secret delivery, key rotation
+with verified credential overlap, signed provenance/attestations, immutable
+off-host backups, centralized tamper-evident logs, host/VM hardening, external
+TLS validation, and a formal vulnerability exception process.
 ## SLOs And Centralized Observability
 
 Phase 79 adds configurable SLI/SLO definitions, explicit error-budget

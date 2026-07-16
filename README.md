@@ -977,6 +977,19 @@ enterprise identity, autoscaling, centralized secrets, or production SLA/SLOs.
 The staging and hardening docs explain how I would evolve it for a real
 deployment.
 
+## Secrets And Infrastructure Hardening
+
+Phase 82 adds a file-backed secret source, staging secret generation and
+validation, PostgreSQL and MinIO least-privilege identities, four-network
+segmentation, non-root/capability-limited containers, pinned API base-image
+evidence, optional Cosign verification, encrypted `age` backup support, and
+additional CI SBOM/configuration gates. See the
+[infrastructure threat model](docs/security/infrastructure-threat-model.md)
+and [secrets and infrastructure hardening guide](docs/secrets-and-infrastructure-hardening.md).
+These controls strengthen the production-style local staging blueprint; they
+do not make it independently audited, certified, highly available, or cloud
+deployed.
+
 ## Skills Demonstrated
 
 - MLOps system design across training, registry, serving, monitoring, and CI.

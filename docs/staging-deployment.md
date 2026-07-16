@@ -180,3 +180,27 @@ Suggested restricted staging URLs:
 - MLflow, MinIO, Grafana, and PostgreSQL need stronger access control before
   exposure beyond a private staging network.
 - HTTPS and firewall rules are operator responsibilities in this blueprint.
+
+## Phase 82 Secret And Infrastructure Controls
+
+Generate staging configuration with secret files outside the repository:
+
+```bash
+deploy/staging/scripts/generate-secrets.sh \
+  --output=/opt/modelops/staging/.env.staging \
+  --secret-dir=/opt/modelops/secrets
+deploy/staging/scripts/validate-secrets.sh --secret-dir=/opt/modelops/secrets
+python scripts/validate_infrastructure_security.py
+```
+
+The staging Compose file mounts only the secret files needed by each service.
+PostgreSQL and MinIO are state-network-only; the API uses an application role
+and job-artifact policy rather than storage root credentials. The proxy is the
+only published service. `cap_drop: ALL`, no-new-privileges, PID limits, a
+non-root API image, read-only compatible filesystems, and explicit tmpfs paths
+are applied where compatible. Stateful volume services are documented
+exceptions.
+
+The package supports optional Cosign digest/signature verification and `age`
+backup encryption. Neither is claimed as active until the operator supplies a
+signing identity or recipient and enables the corresponding verification.

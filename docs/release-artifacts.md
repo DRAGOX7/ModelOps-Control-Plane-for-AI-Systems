@@ -73,3 +73,13 @@ in time. Normal release evidence should come from CI artifacts.
 - A documented vulnerability exception policy with expiry dates.
 - Published release bundles containing OpenAPI, Postman, SBOM, and scan
   artifacts.
+
+## Phase 82 Staging Evidence
+
+The security workflow now produces configuration-scan output plus application
+and MLflow image SBOMs. It also runs the infrastructure validator, which checks
+secret-file wiring, network membership, published ports, dropped capabilities,
+non-root API image construction, least-privilege policy files, and forbidden
+secret markers. These artifacts are review evidence for the local staging
+blueprint, not a signed provenance claim unless Cosign signing and verification
+are explicitly performed.
