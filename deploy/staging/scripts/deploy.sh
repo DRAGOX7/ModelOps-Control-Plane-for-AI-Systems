@@ -97,13 +97,15 @@ release_id="${git_sha:0:12}-$(date -u +%Y%m%d%H%M%S)"
 image_digest="$(compose images -q api | head -n 1 | xargs -r docker image inspect --format '{{index .RepoDigests 0}}' 2>/dev/null || echo unknown)"
 python3 - "$MODELOPS_RELEASE_DIR/current.json" "$release_id" "$git_sha" "$image_digest" "$compose_checksum" "$env_checksum" "$deployed_at" "${previous_release:+$MODELOPS_RELEASE_DIR/previous.json}" <<'PY'
 import json
+import os
 import pathlib
 import sys
 
 path, release_id, git_sha, image_digest, compose_checksum, env_checksum, deployed_at, previous = sys.argv[1:]
+release_version = os.environ["MODELOPS_VERSION"]
 data = {
     "release_id": release_id,
-    "application_version": "0.3.0",
+    "application_version": release_version,
     "git_sha": git_sha,
     "image_tag": image_digest,
     "image_digest": image_digest,
@@ -111,7 +113,7 @@ data = {
     "deployed_by": "staging-deploy-script",
     "compose_checksum": f"sha256:{compose_checksum}",
     "env_checksum": f"sha256:{env_checksum}",
-    "openapi_version": "0.3.0",
+    "openapi_version": release_version,
     "openapi_path_count": 56,
     "migration_version": 1,
     "backup_result": "passed",

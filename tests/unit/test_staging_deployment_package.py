@@ -71,6 +71,7 @@ def test_staging_compose_has_pinned_images_and_only_edge_ports() -> None:
 def test_staging_security_and_no_destructive_volume_commands() -> None:
     dockerfile = (STAGING_ROOT / "Dockerfile").read_text(encoding="utf-8")
     nginx = (STAGING_ROOT / "nginx/conf.d/modelops.conf").read_text(encoding="utf-8")
+    deploy_script = (STAGING_ROOT / "scripts/deploy.sh").read_text(encoding="utf-8")
     scripts = "\n".join(
         path.read_text(encoding="utf-8") for path in (STAGING_ROOT / "scripts").glob("*.sh")
     )
@@ -83,6 +84,9 @@ def test_staging_security_and_no_destructive_volume_commands() -> None:
     assert "client_max_body_size 1m" in nginx
     assert "listen 443 ssl" in nginx
     assert 'echo "$MODELOPS_API_KEY"' not in scripts
+    assert 'release_version = os.environ["MODELOPS_VERSION"]' in deploy_script
+    assert '"application_version": "0.3.0"' not in deploy_script
+    assert '"openapi_version": "0.3.0"' not in deploy_script
 
 
 def test_staging_env_is_placeholder_only_and_manifest_schema_is_typed() -> None:

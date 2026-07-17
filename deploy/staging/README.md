@@ -56,7 +56,7 @@ Compose YAML, or a service log.
 
 ```bash
 deploy/staging/scripts/deploy.sh --env-file=/opt/modelops/staging/.env.staging --dry-run
-deploy/staging/scripts/deploy.sh --env-file=/opt/modelops/staging/.env.staging --image-tag=staging-0.3.0
+deploy/staging/scripts/deploy.sh --env-file=/opt/modelops/staging/.env.staging --image-tag=staging-0.4.0
 deploy/staging/scripts/verify.sh --env-file=/opt/modelops/staging/.env.staging --base-url=https://staging.example.com
 ```
 
