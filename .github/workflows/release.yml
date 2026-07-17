@@ -232,7 +232,7 @@ jobs:
           test -f docs/api/openapi.json && ls -l docs/api/openapi.json || true
 
       - name: Verify required release artifacts
-        if: always()
+        if: ${{ success() }}
         shell: bash
         run: |
           set -euo pipefail
@@ -259,8 +259,21 @@ jobs:
           printf 'Security reports: %s\n' "${#security_reports[@]}"
           printf 'SBOM reports: %s\n' "${#sbom_reports[@]}"
 
+      - name: Upload partial release debug artifacts
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: modelops-v0.4.0-partial-debug-evidence
+          path: |
+            reports/releases/v0.4.0/
+            docs/api/openapi.json
+            security-reports/*.json
+            sbom/*.json
+          if-no-files-found: warn
+          retention-days: 14
+
       - name: Upload release validation artifacts
-        if: always()
+        if: success()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: modelops-v0.4.0-release-evidence
@@ -274,7 +287,7 @@ jobs:
 
   publish:
     name: Publish Release Artifacts
-    if: ${{ inputs.publish_images || inputs.create_github_release }}
+    if: ${{ needs.validate.result == 'success' && (inputs.publish_images || inputs.create_github_release) }}
     needs: validate
     runs-on: ubuntu-24.04
     timeout-minutes: 30

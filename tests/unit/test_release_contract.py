@@ -95,6 +95,24 @@ def test_release_workflow_is_manual_and_pinned() -> None:
     assert "Inventory release artifacts" in workflow
     assert "Verify required release artifacts" in workflow
     assert "if-no-files-found: error" in workflow
+    assert "name: Upload partial release debug artifacts" in workflow
+    assert "if: failure()" in workflow
+    assert "name: modelops-v0.4.0-partial-debug-evidence" in workflow
+    assert "if-no-files-found: warn" in workflow
+    assert "if: ${{ success() }}" in workflow
+    assert "name: modelops-v0.4.0-release-evidence" in workflow
+    assert "needs.validate.result == 'success'" in workflow
+    inventory_index = workflow.index("- name: Inventory release artifacts")
+    strict_index = workflow.index("- name: Verify required release artifacts")
+    partial_index = workflow.index("- name: Upload partial release debug artifacts")
+    complete_index = workflow.index("- name: Upload release validation artifacts")
+    assert inventory_index < strict_index < partial_index < complete_index
+    assert "if: always()" in workflow[inventory_index:strict_index]
+    assert "if: ${{ success() }}" in workflow[strict_index:partial_index]
+    assert "if: failure()" in workflow[partial_index:complete_index]
+    assert "if-no-files-found: warn" in workflow[partial_index:complete_index]
+    assert "if: success()" in workflow[complete_index:]
+    assert "needs: validate" in workflow
     checkout_index = workflow.index("- name: Checkout release commit")
     source_index = workflow.index("- name: Validate release source ref")
     setup_index = workflow.index("- name: Set up Python")
