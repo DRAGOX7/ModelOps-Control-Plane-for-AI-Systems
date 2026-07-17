@@ -122,3 +122,15 @@ def test_trivy_staging_image_has_reporting_and_blocking_scans() -> None:
         "ignore-unfixed": True,
         "exit-code": "1",
     }
+
+
+def test_security_ci_uses_the_reviewed_pip_audit_gate() -> None:
+    workflow = yaml.safe_load((REPO_ROOT / ".github" / "workflows" / "ci.yml").read_text())
+    security_steps = workflow["jobs"]["security"]["steps"]
+    pip_audit_step = next(step for step in security_steps if step.get("name") == "Run pip-audit")
+    run_command = pip_audit_step["run"]
+
+    assert "scripts/run_pip_audit_gate.py" in run_command
+    assert "--ignore-vuln CVE-2025-69872" in run_command
+    assert "|| true" not in run_command
+    assert "pip-audit \\" not in run_command

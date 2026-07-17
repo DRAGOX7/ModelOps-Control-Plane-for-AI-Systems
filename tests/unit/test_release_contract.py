@@ -91,6 +91,8 @@ def test_release_workflow_is_manual_and_pinned() -> None:
     assert "security-reports/trivy-mlflow-image.json" in workflow
     assert "sbom/modelops-api.spdx.json" in workflow
     assert "zricethezav/gitleaks@sha256:" in workflow
+    assert "scripts/run_pip_audit_gate.py" in workflow
+    assert "--ignore-vuln CVE-2025-69872" in workflow
     assert 'git rev-parse "${RELEASE_SHA}^{commit}"' in workflow
     assert "Inventory release artifacts" in workflow
     assert "Verify required release artifacts" in workflow

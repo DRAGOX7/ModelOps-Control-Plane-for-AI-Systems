@@ -1,0 +1,12 @@
+{
+  "exceptions": [
+    {
+      "id": "CVE-2025-69872",
+      "package": "diskcache",
+      "justification": "The finding is introduced through DVC's diskcache dependency and pip-audit reports no fixed version.",
+      "mitigation": "Keep the exception limited to this CVE, monitor DVC and diskcache releases, and fail the gate for every remaining finding.",
+      "owner": "ModelOps Control Plane maintainers",
+      "review_by": "2026-10-31"
+    }
+  ]
+}

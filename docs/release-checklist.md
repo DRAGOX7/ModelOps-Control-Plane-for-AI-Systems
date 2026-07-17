@@ -191,7 +191,9 @@ trivy image modelops-api
 ```powershell
 mkdir security-reports
 mkdir sbom
-pip-audit --ignore-vuln CVE-2025-69872 --format json --output security-reports/pip-audit-report.json
+python scripts/run_pip_audit_gate.py `
+  --output security-reports/pip-audit-report.json `
+  --ignore-vuln CVE-2025-69872
 bandit -r src tests --skip B101 --format json --output security-reports/bandit-report.json
 trivy fs --format json --output security-reports/trivy-fs-report.json .
 trivy image --format json --output security-reports/trivy-image-report.json modelops-api:latest

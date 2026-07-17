@@ -261,10 +261,9 @@ jobs:
 
       - name: Run pip-audit
         run: |
-          pip-audit \
-            --ignore-vuln CVE-2025-69872 \
-            --format json \
-            --output security-reports/pip-audit-report.json
+          python scripts/run_pip_audit_gate.py \
+            --output security-reports/pip-audit-report.json \
+            --ignore-vuln CVE-2025-69872
 
       - name: Run Bandit
         run: bandit -r src tests --skip B101 --format json --output security-reports/bandit-report.json

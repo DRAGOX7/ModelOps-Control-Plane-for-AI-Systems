@@ -8,8 +8,8 @@ security review.
 
 GitHub Actions runs a `security` job after the normal quality gates:
 
-- `pip-audit --ignore-vuln CVE-2025-69872` for Python dependency vulnerability
-  scanning.
+- `scripts/run_pip_audit_gate.py` for Python dependency vulnerability scanning
+  with its reviewed exception policy.
 - `bandit -r src tests --skip B101` for Python static security scanning.
 - `gitleaks detect --source . --config .gitleaks.toml --redact --verbose` for
   secret scanning.
@@ -21,8 +21,13 @@ The job uploads `security-and-sbom-artifacts` with JSON reports for pip-audit,
 Bandit, Trivy filesystem, Trivy image, and the Syft SBOM when those files are
 produced.
 
-The `pip-audit` ignore is limited to `CVE-2025-69872`, currently reported
-through DVC's `diskcache` dependency with no fixed version in the audit output.
+The pip-audit exception is limited to `CVE-2025-69872` for DVC's `diskcache`
+dependency, which has no fixed version in the audit output. Its owner,
+mitigation, and review date are version-controlled in
+[`configs/security/pip-audit-exceptions.json`](../configs/security/pip-audit-exceptions.json).
+The reusable gate preserves the JSON report and fails for malformed reports,
+unexpected tool failures, expired exceptions, or any vulnerability not covered
+by that exact record.
 The Bandit `B101` skip is limited to assert statements in tests. The Gitleaks
 configuration allowlists only documented local placeholder values from
 `.env.example` and `docker-compose.yml`. The `# nosec B104` in
@@ -40,7 +45,9 @@ pip install -e ".[security]"
 Run the local scans:
 
 ```powershell
-pip-audit --ignore-vuln CVE-2025-69872
+python scripts/run_pip_audit_gate.py `
+  --output security-reports/pip-audit-report.json `
+  --ignore-vuln CVE-2025-69872
 bandit -r src tests --skip B101
 gitleaks detect --source . --config .gitleaks.toml --redact --verbose
 trivy fs .
