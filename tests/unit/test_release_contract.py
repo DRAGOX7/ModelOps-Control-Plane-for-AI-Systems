@@ -6,19 +6,23 @@ from pathlib import Path
 
 import tomllib
 
+from modelops.release import VERSION
 from modelops.release.validation import validate_evidence
+from modelops.serving.app import create_app
 
 ROOT = Path(__file__).resolve().parents[2]
 
 
 def test_release_version_surfaces_are_consistent() -> None:
     pyproject = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
-    assert pyproject["project"]["version"] == "0.4.0"
-    app_text = (ROOT / "src" / "modelops" / "serving" / "app.py").read_text(encoding="utf-8")
-    assert "version=VERSION" in app_text
-    assert 'VERSION = "0.4.0"' in (ROOT / "src" / "modelops" / "release" / "__init__.py").read_text(
-        encoding="utf-8"
-    )
+    expected_version = pyproject["project"]["version"]
+    assert expected_version == "0.4.0"
+    assert VERSION == expected_version
+
+    application = create_app()
+    assert application.version == expected_version
+    assert application.openapi()["info"]["version"] == expected_version
+
     assert "MODELOPS_VERSION=0.4.0" in (
         ROOT / "deploy" / "staging" / ".env.staging.example"
     ).read_text(encoding="utf-8")
