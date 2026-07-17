@@ -11,7 +11,7 @@ COPY requirements-api.txt pyproject.toml README.md ./
 COPY src ./src
 COPY scripts/bootstrap_identity.py ./scripts/bootstrap_identity.py
 RUN python -m pip install --upgrade pip \
-    && python -m pip install --no-cache-dir --upgrade --force-reinstall "setuptools==82.0.0" \
+    && python -m pip install --no-cache-dir --upgrade --force-reinstall "setuptools==83.0.0" \
     && pip install --no-cache-dir -r requirements-api.txt \
     && pip install --no-cache-dir --no-deps .
 
@@ -32,7 +32,7 @@ ENV VIRTUAL_ENV=/opt/venv \
     PYTHONDONTWRITEBYTECODE=1 \
     PYTHONPATH=/app/src
 
-RUN python -m pip install --no-cache-dir --upgrade --force-reinstall "setuptools==82.0.0" \
+RUN python -m pip install --no-cache-dir --upgrade --force-reinstall "setuptools==83.0.0" \
     && groupadd --system --gid 10001 modelops \
     && useradd --system --uid 10001 --gid 10001 --create-home --home-dir /home/modelops modelops \
     && mkdir -p /app/reports /app/data /tmp \
