@@ -36,6 +36,15 @@ jobs:
       - name: Verify Copier is available
         run: python -m copier --version
 
+      - name: Verify runtime source resolution
+        run: |
+          python -c "import modelops; print('modelops file:', modelops.__file__)"
+          python -c "import modelops.release as r; print('release file:', r.__file__, 'VERSION:', r.VERSION)"
+          python -c "import modelops.serving.app as a; print('app module:', a.__file__); x=a.create_app(); print('app version:', x.version)"
+          python -c "import sys; print('\\n'.join(sys.path))"
+          python -m pip show modelops-control-plane
+          python -m pip list
+
       - name: Run Ruff lint
         run: ruff check .
 

@@ -13,6 +13,7 @@ from modelops.audit.logger import write_audit_event
 from modelops.core.config import get_settings
 from modelops.core.correlation import new_context, reset_context, set_context
 from modelops.core.logging import configure_logging
+from modelops.release import VERSION
 from modelops.serving.deployment_composition import reset_deployment_service
 from modelops.serving.deployment_routes import router as deployment_router
 from modelops.serving.errors import ApiErrorCode, build_error_detail, validation_exception_handler
@@ -57,7 +58,7 @@ def create_app() -> FastAPI:
 
     app = FastAPI(
         title=settings.app_name,
-        version="0.3.0",
+        version=VERSION,
         description="ModelOps Control Plane inference and lifecycle API.",
         lifespan=lifespan,
     )

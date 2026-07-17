@@ -6,11 +6,17 @@ from pathlib import Path
 
 import tomllib
 
+import modelops
 from modelops.release import VERSION
 from modelops.release.validation import validate_evidence
 from modelops.serving.app import create_app
 
 ROOT = Path(__file__).resolve().parents[2]
+
+
+def test_runtime_modules_resolve_to_current_checkout() -> None:
+    assert modelops.__file__ is not None
+    assert (ROOT / "src") in Path(modelops.__file__).resolve().parents
 
 
 def test_release_version_surfaces_are_consistent() -> None:
