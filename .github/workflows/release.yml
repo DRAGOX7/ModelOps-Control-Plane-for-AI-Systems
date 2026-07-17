@@ -8,7 +8,7 @@ on:
         required: true
         type: string
       commit_sha:
-        description: Full commit SHA to validate and release
+        description: Full commit or annotated tag-object SHA to validate and release
         required: true
         type: string
       publish_images:
@@ -60,7 +60,9 @@ jobs:
         run: |
           set -euo pipefail
           test "$RELEASE_VERSION" = "0.4.0"
-          test "$RELEASE_SHA" = "$(git rev-parse HEAD)"
+          resolved_sha="$(git rev-parse "${RELEASE_SHA}^{commit}")"
+          test "$resolved_sha" = "$(git rev-parse HEAD)"
+          echo "Validated release commit: $resolved_sha"
           test -z "$(git status --porcelain)"
 
       - name: Run release quality gates
@@ -136,7 +138,7 @@ jobs:
           docker build -f infra/docker/api.Dockerfile -t modelops-api:release-validation .
           docker build -f deploy/staging/Dockerfile \
             --build-arg MODELOPS_VERSION=0.4.0 \
-            --build-arg MODELOPS_GIT_SHA="${{ inputs.commit_sha }}" \
+            --build-arg MODELOPS_GIT_SHA="$(git rev-parse HEAD)" \
             -t modelops-api:staging-release-validation .
           docker build -f infra/docker/mlflow.Dockerfile \
             -t modelops-mlflow:release-validation .
@@ -199,6 +201,48 @@ jobs:
           python scripts/generate_release_checksums.py --root reports/releases/v0.4.0
           python scripts/generate_release_checksums.py --root reports/releases/v0.4.0 --verify
 
+      - name: Inventory release artifacts
+        if: always()
+        shell: bash
+        run: |
+          set -u
+          echo "=== Release reports ==="
+          find reports/releases/v0.4.0 -maxdepth 3 -type f -print 2>/dev/null || true
+          echo "=== Security reports ==="
+          find security-reports -maxdepth 2 -type f -print 2>/dev/null || true
+          echo "=== SBOM files ==="
+          find sbom -maxdepth 2 -type f -print 2>/dev/null || true
+          echo "=== OpenAPI ==="
+          test -f docs/api/openapi.json && ls -l docs/api/openapi.json || true
+
+      - name: Verify required release artifacts
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          test -d reports/releases/v0.4.0
+          test -f reports/releases/v0.4.0/release-evidence.json
+          test -f reports/releases/v0.4.0/SHA256SUMS
+          test -f docs/api/openapi.json
+
+          shopt -s nullglob
+          security_reports=(security-reports/*.json)
+          sbom_reports=(sbom/*.json)
+
+          if (( ${#security_reports[@]} == 0 )); then
+            echo "::error::No security reports were generated."
+            exit 1
+          fi
+
+          if (( ${#sbom_reports[@]} == 0 )); then
+            echo "::error::No SBOM files were generated."
+            exit 1
+          fi
+
+          printf 'Security reports: %s\n' "${#security_reports[@]}"
+          printf 'SBOM reports: %s\n' "${#sbom_reports[@]}"
+
       - name: Upload release validation artifacts
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -234,11 +278,21 @@ jobs:
           name: modelops-v0.4.0-release-evidence
           path: reports/releases/v0.4.0
 
+      - name: Resolve release commit
+        id: release-ref
+        env:
+          RELEASE_REF: ${{ inputs.commit_sha }}
+        run: |
+          set -euo pipefail
+          resolved_sha="$(git rev-parse "${RELEASE_REF}^{commit}")"
+          test "$resolved_sha" = "$(git rev-parse HEAD)"
+          echo "release_sha=$resolved_sha" >> "$GITHUB_OUTPUT"
+
       - name: Build immutable release images
         if: ${{ inputs.publish_images }}
         env:
           RELEASE_VERSION: ${{ inputs.version }}
-          RELEASE_SHA: ${{ inputs.commit_sha }}
+          RELEASE_SHA: ${{ steps.release-ref.outputs.release_sha }}
         run: |
           set -euo pipefail
           SHORT_SHA="${RELEASE_SHA:0:7}"
