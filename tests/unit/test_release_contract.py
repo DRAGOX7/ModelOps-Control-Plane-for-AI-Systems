@@ -95,6 +95,17 @@ def test_release_workflow_is_manual_and_pinned() -> None:
     assert "Inventory release artifacts" in workflow
     assert "Verify required release artifacts" in workflow
     assert "if-no-files-found: error" in workflow
+    checkout_index = workflow.index("- name: Checkout release commit")
+    source_index = workflow.index("- name: Validate release source ref")
+    setup_index = workflow.index("- name: Set up Python")
+    install_index = workflow.index("- name: Install release dependencies")
+    assert checkout_index < source_index < setup_index < install_index
+
+    source_end = workflow.index("- name: Set up Python", source_index)
+    source_block = workflow[source_index:source_end]
+    assert 'if [[ -n "$(git status --porcelain)" ]]' in source_block
+    post_install = workflow[install_index:]
+    assert 'test -z "$(git status --porcelain)"' not in post_install
     assert 'exit-code: "0"' not in workflow
     assert not re.search(r"uses:\s+[^\s@]+@(main|master|v\d+)$", workflow, re.MULTILINE)
 

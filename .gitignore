@@ -11,6 +11,7 @@ __pycache__/
 .venv/
 venv/
 env/
+*.egg-info/
 
 # Environment variables
 .env
@@ -53,6 +54,8 @@ tmp/template-validation/
 tmp/multi-replica-reports/
 tmp/restore-drills/
 tmp/phase80-soak-console.log
+tmp/trivy-clean/
+tmp/trivy-clean.tar
 
 
 
@@ -92,10 +95,12 @@ reports/deployments/*.tmp
 reports/jobs/
 reports/promotions/
 reports/performance/
+reports/releases/
 
 # Generated release/security artifacts
 sbom/
 security-reports/
+modelops-control-plane-v*-source.tar.gz
 
 # Generated staging deployment state
 deploy/staging/.env.staging

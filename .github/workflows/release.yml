@@ -42,6 +42,30 @@ jobs:
           ref: ${{ inputs.commit_sha }}
           fetch-depth: 0
 
+      - name: Validate release source ref
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
+          RELEASE_SHA: ${{ inputs.commit_sha }}
+        run: |
+          set -euo pipefail
+          test "$RELEASE_VERSION" = "0.4.0"
+
+          resolved_sha="$(git rev-parse "${RELEASE_SHA}^{commit}")"
+          head_sha="$(git rev-parse HEAD)"
+
+          if [[ "$resolved_sha" != "$head_sha" ]]; then
+            echo "::error::Release ref resolves to $resolved_sha but checkout is $head_sha"
+            exit 1
+          fi
+
+          if [[ -n "$(git status --porcelain)" ]]; then
+            echo "::error::Release checkout is not clean before dependency installation."
+            git status --short
+            exit 1
+          fi
+
+          echo "Validated release commit: $resolved_sha"
+
       - name: Set up Python
         uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
         with:
@@ -53,17 +77,9 @@ jobs:
           python -m pip install -r requirements-api.txt dvc mypy pytest ruff copier bandit pip-audit pyyaml
           python -m pip install -e ".[test,dev,security]"
 
-      - name: Validate release version and clean ref
-        env:
-          RELEASE_VERSION: ${{ inputs.version }}
-          RELEASE_SHA: ${{ inputs.commit_sha }}
+      - name: Inspect generated workspace state
         run: |
-          set -euo pipefail
-          test "$RELEASE_VERSION" = "0.4.0"
-          resolved_sha="$(git rev-parse "${RELEASE_SHA}^{commit}")"
-          test "$resolved_sha" = "$(git rev-parse HEAD)"
-          echo "Validated release commit: $resolved_sha"
-          test -z "$(git status --porcelain)"
+          git status --short
 
       - name: Run release quality gates
         run: |
