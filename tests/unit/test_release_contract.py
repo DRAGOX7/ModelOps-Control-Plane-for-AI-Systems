@@ -1,0 +1,97 @@
+from __future__ import annotations
+
+import json
+import re
+from pathlib import Path
+
+import tomllib
+
+from modelops.release.validation import validate_evidence
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+def test_release_version_surfaces_are_consistent() -> None:
+    pyproject = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+    assert pyproject["project"]["version"] == "0.4.0"
+    app_text = (ROOT / "src" / "modelops" / "serving" / "app.py").read_text(encoding="utf-8")
+    assert "version=VERSION" in app_text
+    assert 'VERSION = "0.4.0"' in (ROOT / "src" / "modelops" / "release" / "__init__.py").read_text(
+        encoding="utf-8"
+    )
+    assert "MODELOPS_VERSION=0.4.0" in (
+        ROOT / "deploy" / "staging" / ".env.staging.example"
+    ).read_text(encoding="utf-8")
+
+
+def test_openapi_release_contract_is_current() -> None:
+    schema = json.loads((ROOT / "docs" / "api" / "openapi.json").read_text(encoding="utf-8"))
+    assert schema["info"]["version"] == "0.4.0"
+    assert len(schema["paths"]) == 56
+    assert "/v1/health/live" in schema["paths"]
+    assert "/v1/health/ready" in schema["paths"]
+
+
+def test_release_evidence_schema_and_deferred_decision_are_present() -> None:
+    schema = json.loads(
+        (ROOT / "docs" / "releases" / "release-evidence.schema.json").read_text(encoding="utf-8")
+    )
+    assert set(schema["required"]) >= {
+        "release_version",
+        "openapi",
+        "checks",
+        "known_limitations",
+    }
+    assessment = (ROOT / "docs" / "kubernetes-readiness-assessment.md").read_text(encoding="utf-8")
+    assert "KUBERNETES_DEFERRED" in assessment
+
+
+def test_release_evidence_validator_rejects_secrets_and_wrong_openapi_count() -> None:
+    evidence = {
+        "release_version": "0.4.0",
+        "git_sha": "a" * 40,
+        "build_timestamp": "2026-07-17T00:00:00Z",
+        "runtime": {},
+        "openapi": {"version": "0.4.0", "path_count": 55, "sha256": "a" * 64},
+        "tests": {},
+        "checks": {"quality": {"status": "VERIFIED"}},
+        "performance": {},
+        "deployment": {"kubernetes_decision": "KUBERNETES_DEFERRED"},
+        "known_limitations": ["local only"],
+        "missing_evidence": [],
+        "api_key=secret-value": "should fail",
+    }
+    errors = validate_evidence(evidence, expected_version="0.4.0", root=ROOT)
+    assert any("path count" in error for error in errors)
+    assert any("secret" in error for error in errors)
+
+
+def test_release_workflow_is_manual_and_pinned() -> None:
+    workflow = (ROOT / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8")
+    assert "workflow_dispatch:" in workflow
+    assert "contents: write" in workflow
+    assert "actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5" in workflow
+    assert "actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065" in workflow
+    assert "latest" not in workflow
+    assert "v0.4.0" in workflow
+    assert "security-reports/trivy-staging-config.json" in workflow
+    assert "security-reports/trivy-filesystem.json" in workflow
+    assert "security-reports/trivy-api-image.json" in workflow
+    assert "security-reports/trivy-staging-api-image.json" in workflow
+    assert "security-reports/trivy-mlflow-image.json" in workflow
+    assert "sbom/modelops-api.spdx.json" in workflow
+    assert "zricethezav/gitleaks@sha256:" in workflow
+    assert 'exit-code: "0"' not in workflow
+    assert not re.search(r"uses:\s+[^\s@]+@(main|master|v\d+)$", workflow, re.MULTILINE)
+
+
+def test_release_helper_documents_external_staging_pending() -> None:
+    for name in (
+        "v0.4.0-release-scope.md",
+        "v0.4.0-release-notes.md",
+        "v0.4.0-upgrade-guide.md",
+        "v0.4.0-rollback-guide.md",
+        "v0.4.0-operational-readiness.md",
+    ):
+        text = (ROOT / "docs" / "releases" / name).read_text(encoding="utf-8")
+        assert "remote staging" in text.lower() or "remote staging" in text.lower()

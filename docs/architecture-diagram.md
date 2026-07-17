@@ -8,6 +8,10 @@ This diagram is source documentation for the production-style local ModelOps
 Control Plane. It describes implemented local components plus CI/release
 evidence flows. It does not claim cloud production deployment.
 
+Kubernetes was evaluated in Phase 84 and deferred. No Kubernetes workload is
+shown as an implemented runtime component; the deployment boundary remains the
+single-VM Compose package.
+
 ```mermaid
 flowchart LR
     user["API consumer or demo script"] --> api["FastAPI /v1 API"]

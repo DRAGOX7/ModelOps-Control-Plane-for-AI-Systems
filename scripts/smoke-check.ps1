@@ -17,6 +17,13 @@ $env:PYTHONPATH = (Join-Path $repoRoot "src")
 
 $results = [System.Collections.Generic.List[object]]::new()
 $secretValues = @($ApiKey, $AdminApiKey) | Where-Object { -not [string]::IsNullOrWhiteSpace($_) }
+$HttpAttemptTimeoutSeconds = 15
+$HttpMaxAttempts = 4
+$HttpInitialDelaySeconds = 2
+$ReadinessMaxWaitSeconds = 150
+$ReadinessPollSeconds = 5
+$ReadinessAttemptTimeoutSeconds = 10
+$TransientHttpStatuses = @(502, 503, 504)
 
 function Redact-Secrets {
     param([string]$Value)
@@ -75,16 +82,128 @@ function Invoke-NativeChecked {
     return $output
 }
 
+function Get-HttpStatusCodeFromError {
+    param(
+        [object]$ErrorRecord
+    )
+
+    $response = $ErrorRecord.Exception.Response
+    if ($null -eq $response) {
+        return 0
+    }
+    $statusProperty = $response.PSObject.Properties["StatusCode"]
+    if ($null -eq $statusProperty) {
+        return 0
+    }
+    return [int]$statusProperty.Value
+}
+
+function Test-TransientModelOpsError {
+    param(
+        [int]$StatusCode = 0,
+        [string]$Message = ""
+    )
+
+    if ($TransientHttpStatuses -contains $StatusCode) {
+        return $true
+    }
+
+    return $Message -match "(?i)(timed out|timeout|connection refused|connection reset|actively refused|name or service not known|no such host|could not resolve|dns|underlying connection was closed|connection.*closed)"
+}
+
+function Get-TransientDelaySeconds {
+    param(
+        [int]$Attempt,
+        [int]$InitialDelay = $HttpInitialDelaySeconds
+    )
+
+    return [Math]::Min(8, [int]([Math]::Pow(2, $Attempt - 1) * $InitialDelay))
+}
+
+function Invoke-ModelOpsRequest {
+    param(
+        [Parameter(Mandatory = $true)]
+        [string]$Uri,
+        [ValidateSet("GET", "POST")]
+        [string]$Method = "GET",
+        [hashtable]$Headers = @{},
+        [object]$Body = $null,
+        [string]$ContentType = "",
+        [int]$TimeoutSeconds = $HttpAttemptTimeoutSeconds,
+        [int]$MaxAttempts = $HttpMaxAttempts,
+        [int]$InitialDelaySeconds = $HttpInitialDelaySeconds,
+        [int[]]$ExpectedStatusCodes = @(200)
+    )
+
+    if ($TimeoutSeconds -le 0 -or $MaxAttempts -le 0 -or $InitialDelaySeconds -lt 0) {
+        throw "HTTP helper received invalid bounded retry settings."
+    }
+
+    $lastError = "no response"
+    for ($attempt = 1; $attempt -le $MaxAttempts; $attempt++) {
+        try {
+            $requestParameters = @{
+                Uri             = $Uri
+                Method          = $Method
+                Headers         = $Headers
+                UseBasicParsing = $true
+                TimeoutSec      = $TimeoutSeconds
+            }
+            if ($null -ne $Body) {
+                $requestParameters.Body = $Body | ConvertTo-Json -Depth 20 -Compress
+                $requestParameters.ContentType = if ([string]::IsNullOrWhiteSpace($ContentType)) {
+                    "application/json"
+                }
+                else {
+                    $ContentType
+                }
+            }
+
+            $response = Invoke-WebRequest @requestParameters
+            $statusCode = [int]$response.StatusCode
+            if ($ExpectedStatusCodes -notcontains $statusCode) {
+                $lastError = "Unexpected HTTP status $statusCode"
+                if (-not (Test-TransientModelOpsError -StatusCode $statusCode)) {
+                    throw "$lastError from $(Redact-Secrets $Uri)"
+                }
+                if ($attempt -ge $MaxAttempts) {
+                    throw "$lastError from $(Redact-Secrets $Uri)"
+                }
+                $delaySeconds = Get-TransientDelaySeconds -Attempt $attempt -InitialDelay $InitialDelaySeconds
+                Write-Host "Transient HTTP failure for $Method $(Redact-Secrets $Uri) (attempt $attempt/$MaxAttempts): $lastError. Retrying in ${delaySeconds}s."
+                Start-Sleep -Seconds $delaySeconds
+                continue
+            }
+
+            return [pscustomobject]@{
+                StatusCode = $statusCode
+                Content    = [string]$response.Content
+            }
+        }
+        catch {
+            $statusCode = Get-HttpStatusCodeFromError -ErrorRecord $_
+            $lastError = Redact-Secrets $_.Exception.Message
+            $isTransient = Test-TransientModelOpsError -StatusCode $statusCode -Message $lastError
+            if (-not $isTransient -or $attempt -ge $MaxAttempts) {
+                throw "HTTP $Method $(Redact-Secrets $Uri) failed after $attempt attempt(s): $lastError"
+            }
+
+            $delaySeconds = Get-TransientDelaySeconds -Attempt $attempt -InitialDelay $InitialDelaySeconds
+            Write-Host "Transient HTTP failure for $Method $(Redact-Secrets $Uri) (attempt $attempt/$MaxAttempts): $lastError. Retrying in ${delaySeconds}s."
+            Start-Sleep -Seconds $delaySeconds
+        }
+    }
+
+    throw "HTTP $Method $(Redact-Secrets $Uri) failed after $MaxAttempts attempt(s): $lastError"
+}
+
 function Invoke-HttpStatus {
     param(
         [string]$Uri,
         [hashtable]$Headers = @{}
     )
 
-    $response = Invoke-WebRequest -Uri $Uri -Headers $Headers -UseBasicParsing -TimeoutSec 10
-    if ($response.StatusCode -lt 200 -or $response.StatusCode -ge 300) {
-        throw "Unexpected HTTP status $($response.StatusCode) from $Uri"
-    }
+    $response = Invoke-ModelOpsRequest -Uri $Uri -Headers $Headers
     return "HTTP $($response.StatusCode)"
 }
 
@@ -94,7 +213,11 @@ function Invoke-JsonGet {
         [hashtable]$Headers = @{}
     )
 
-    return Invoke-RestMethod -Method Get -Uri "$BaseUrl$Path" -Headers $Headers -TimeoutSec 10
+    $response = Invoke-ModelOpsRequest -Uri "$BaseUrl$Path" -Headers $Headers
+    if ([string]::IsNullOrWhiteSpace($response.Content)) {
+        return $null
+    }
+    return $response.Content | ConvertFrom-Json
 }
 
 function Invoke-JsonPost {
@@ -104,14 +227,103 @@ function Invoke-JsonPost {
         [hashtable]$Headers = @{}
     )
 
-    $jsonBody = $Body | ConvertTo-Json -Depth 20
-    return Invoke-RestMethod `
-        -Method Post `
+    $response = Invoke-ModelOpsRequest `
+        -Method POST `
         -Uri "$BaseUrl$Path" `
-        -ContentType "application/json" `
         -Headers $Headers `
-        -Body $jsonBody `
-        -TimeoutSec 20
+        -Body $Body `
+        -ContentType "application/json"
+    if ([string]::IsNullOrWhiteSpace($response.Content)) {
+        return $null
+    }
+    return $response.Content | ConvertFrom-Json
+}
+
+function Wait-ForStartupBarrier {
+    $targets = @(
+        [pscustomobject]@{ Key = "api_liveness"; Name = "API liveness"; Uri = "$BaseUrl/v1/health/live"; Kind = "http" }
+        [pscustomobject]@{ Key = "api_readiness"; Name = "API readiness"; Uri = "$BaseUrl/v1/health/ready"; Kind = "http" }
+        [pscustomobject]@{ Key = "api_health"; Name = "API container health"; Uri = ""; Kind = "container" }
+        [pscustomobject]@{ Key = "mlflow"; Name = "MLflow"; Uri = "http://localhost:5000"; Kind = "http" }
+        [pscustomobject]@{ Key = "prometheus"; Name = "Prometheus"; Uri = "http://localhost:9090/-/ready"; Kind = "http" }
+        [pscustomobject]@{ Key = "grafana"; Name = "Grafana"; Uri = "http://localhost:3000/api/health"; Kind = "http" }
+    )
+    $ready = @{}
+    $lastFailures = @{}
+    $deadline = [DateTime]::UtcNow.AddSeconds($ReadinessMaxWaitSeconds)
+
+    Write-Host "Waiting for bounded startup barrier (${ReadinessMaxWaitSeconds}s maximum)..."
+    while ([DateTime]::UtcNow -lt $deadline) {
+        foreach ($target in $targets) {
+            if ($ready.ContainsKey($target.Key)) {
+                continue
+            }
+
+            try {
+                if ($target.Kind -eq "container") {
+                    $health = docker inspect --format "{{.State.Health.Status}}" modelops-api 2>$null
+                    if ($LASTEXITCODE -ne 0 -or $health -ne "healthy") {
+                        throw "modelops-api health is $health"
+                    }
+                }
+                else {
+                    Invoke-ModelOpsRequest `
+                        -Uri $target.Uri `
+                        -TimeoutSeconds $ReadinessAttemptTimeoutSeconds `
+                        -MaxAttempts 1 `
+                        -InitialDelaySeconds 0 | Out-Null
+                }
+                $ready[$target.Key] = $true
+                Write-Host "Startup barrier ready: $($target.Name)"
+            }
+            catch {
+                $lastFailures[$target.Key] = Redact-Secrets $_.Exception.Message
+            }
+        }
+
+        if ($ready.Count -eq $targets.Count) {
+            Write-Host "Startup barrier passed."
+            return @{}
+        }
+
+        $remaining = [int][Math]::Ceiling(($deadline - [DateTime]::UtcNow).TotalSeconds)
+        if ($remaining -le 0) {
+            break
+        }
+        Write-Host "Startup barrier waiting: $($ready.Count)/$($targets.Count) ready; ${remaining}s remaining."
+        Start-Sleep -Seconds ([Math]::Min($ReadinessPollSeconds, $remaining))
+    }
+
+    foreach ($target in $targets) {
+        if (-not $ready.ContainsKey($target.Key)) {
+            $failure = if ($lastFailures.ContainsKey($target.Key)) {
+                $lastFailures[$target.Key]
+            }
+            else {
+                "no response before deadline"
+            }
+            Write-Host "Startup barrier failed: $($target.Name) - $failure"
+        }
+    }
+    return @{
+        api_liveness  = if (-not $ready.ContainsKey("api_liveness")) { $lastFailures["api_liveness"] } else { $null }
+        api_readiness = if (-not $ready.ContainsKey("api_readiness")) { $lastFailures["api_readiness"] } else { $null }
+        api_health    = if (-not $ready.ContainsKey("api_health")) { $lastFailures["api_health"] } else { $null }
+        mlflow        = if (-not $ready.ContainsKey("mlflow")) { $lastFailures["mlflow"] } else { $null }
+        prometheus    = if (-not $ready.ContainsKey("prometheus")) { $lastFailures["prometheus"] } else { $null }
+        grafana       = if (-not $ready.ContainsKey("grafana")) { $lastFailures["grafana"] } else { $null }
+    }
+}
+
+function Assert-StartupBarrierTarget {
+    param(
+        [string]$Key,
+        [string]$Name
+    )
+
+    if ($startupBarrierFailures.ContainsKey($Key) -and $null -ne $startupBarrierFailures[$Key]) {
+        throw "Startup barrier did not pass for $Name. Last failure: $($startupBarrierFailures[$Key])"
+    }
 }
 
 function New-BreastCancerSample {
@@ -152,6 +364,7 @@ function New-BreastCancerSample {
 $apiHeaders = @{ "X-API-Key" = $ApiKey }
 $adminHeaders = @{ "X-API-Key" = $AdminApiKey }
 $requiredServices = @("api", "postgres", "minio", "mlflow", "prometheus", "grafana")
+$startupBarrierFailures = Wait-ForStartupBarrier
 
 Invoke-SmokeCheck "Docker daemon" {
     Invoke-NativeChecked -Command { docker info --format "{{.ServerVersion}}" } -FailureMessage "Docker daemon is unavailable."
@@ -169,6 +382,7 @@ Invoke-SmokeCheck "Required Compose containers" {
 }
 
 Invoke-SmokeCheck "API container health" {
+    Assert-StartupBarrierTarget -Key "api_health" -Name "API container health"
     $health = Invoke-NativeChecked -Command {
         docker inspect --format "{{.State.Health.Status}}" modelops-api
     } -FailureMessage "Could not inspect modelops-api health."
@@ -179,14 +393,17 @@ Invoke-SmokeCheck "API container health" {
 }
 
 Invoke-SmokeCheck "API liveness" {
+    Assert-StartupBarrierTarget -Key "api_liveness" -Name "API liveness"
     Invoke-HttpStatus -Uri "$BaseUrl/v1/health/live"
 }
 
 Invoke-SmokeCheck "API readiness" {
+    Assert-StartupBarrierTarget -Key "api_readiness" -Name "API readiness"
     Invoke-HttpStatus -Uri "$BaseUrl/v1/health/ready"
 }
 
 Invoke-SmokeCheck "MLflow reachability" {
+    Assert-StartupBarrierTarget -Key "mlflow" -Name "MLflow"
     Invoke-HttpStatus -Uri "http://localhost:5000"
 }
 
@@ -226,10 +443,12 @@ if (-not $SkipPrediction) {
 }
 
 Invoke-SmokeCheck "Prometheus reachability" {
+    Assert-StartupBarrierTarget -Key "prometheus" -Name "Prometheus"
     Invoke-HttpStatus -Uri "http://localhost:9090/-/ready"
 }
 
 Invoke-SmokeCheck "Grafana reachability" {
+    Assert-StartupBarrierTarget -Key "grafana" -Name "Grafana"
     Invoke-HttpStatus -Uri "http://localhost:3000/api/health"
 }
 

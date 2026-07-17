@@ -39,3 +39,11 @@ and an encrypted archive readability check. These are local recovery controls;
 they do not prove off-host durability or disaster-recovery certification.
 
 Deployment rollback is bounded to versioned application and configuration evidence. PostgreSQL schema downgrades, host changes, DNS, TLS, and Docker Engine changes are separate manual recovery operations.
+
+## Kubernetes Boundary
+
+Kubernetes is not currently a disaster-recovery target. Phase 84 recorded
+`KUBERNETES_DEFERRED`; a future cluster would still require external database
+and object-storage backups, tested restore procedures, storage ownership, and
+an explicit RPO/RTO. Deleting a kind cluster must never be described as a
+production recovery test.

@@ -47,3 +47,10 @@ The manual GitHub Actions workflow `.github/workflows/rollback-staging.yml` is p
 
 The system does not automatically reverse destructive schema migrations, host OS or Docker Engine changes, firewall/DNS/TLS changes, database engine upgrades, or cloud infrastructure. These require a verified snapshot and documented operator runbook. A rollback is therefore auditable and checkpointed, but not a cross-system transaction.
 
+## Kubernetes Boundary
+
+Phase 84 deferred Kubernetes adoption. The current rollback source of truth is
+the application and single-VM staging workflow documented here; Kubernetes
+rollout undo is not implemented or treated as sufficient rollback evidence.
+Any future cluster package must preserve release metadata, compatibility gates,
+verified backups, maintenance mode, approval, and post-rollback verification.

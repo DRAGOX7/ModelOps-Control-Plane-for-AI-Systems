@@ -25,6 +25,16 @@ public HTTPS verification remain pending.
 This is a realistic staging plan for ModelOps Control Plane on a single VM. It
 is a blueprint, not an implemented cloud deployment.
 
+## Kubernetes Evaluation
+
+Phase 84 evaluated Kubernetes and recorded `KUBERNETES_DEFERRED`. The current
+traffic, single-host availability scope, and operating model do not justify
+replacing this Compose package. Reconsider Kubernetes when measured traffic
+requires more than one host, API and workers need independent scaling, or a
+strict availability target and platform owner exist. See the
+[readiness assessment](kubernetes-readiness-assessment.md) and
+[cost comparison](kubernetes-operational-cost.md).
+
 The project remains a production-style local prototype. This document describes
 how a small staging environment could be operated with Docker Compose before a
 larger production deployment is designed.

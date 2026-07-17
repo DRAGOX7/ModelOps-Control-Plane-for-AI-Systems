@@ -36,6 +36,16 @@ the only edge service publishing 80/443; API, MLflow, PostgreSQL, MinIO,
 Prometheus, Alertmanager, Loki, Promtail, and Grafana use the internal Compose
 network and persistent storage. The package is a deployable blueprint whose
 remote VM and HTTPS execution still require operator-supplied infrastructure.
+
+## Kubernetes Deployment Decision
+
+Phase 84 evaluated a future Kubernetes target and recorded
+`KUBERNETES_DEFERRED`. The current recommended deployment remains the Phase 81
+single-VM Compose package. Application code stays platform-neutral: it uses
+environment-driven configuration, standard HTTP health endpoints, PostgreSQL
+and MinIO contracts, and separate API/worker boundaries without importing a
+Kubernetes client. See [kubernetes-readiness-assessment.md](kubernetes-readiness-assessment.md)
+and [kubernetes-operational-cost.md](kubernetes-operational-cost.md).
 The existing tabular breast-cancer workload now runs through the `ModelAdapter`
 contract. The repository also includes a lightweight ONNX image-classification
 reference workload for Template v2, but the deployed product API remains the

@@ -3,6 +3,12 @@
 This runbook is for local or simple staging operation of ModelOps Control Plane.
 It assumes Docker Compose and PowerShell or a compatible shell are available.
 
+The supported operational path remains Docker Compose on one host. Kubernetes
+was evaluated and deferred in Phase 84; this runbook does not assume a cluster,
+`kubectl`, or Kubernetes-specific recovery behavior. See the
+[Kubernetes readiness assessment](kubernetes-readiness-assessment.md) before
+proposing a new deployment target.
+
 ## Background Jobs
 
 Submit and inspect the deterministic reference job with the regular API key:

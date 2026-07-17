@@ -4,6 +4,27 @@ ModelOps Control Plane generates release and security evidence for local review
 and GitHub Actions CI. These artifacts support supply-chain inspection; they do
 not by themselves prove production readiness.
 
+## v0.4.0 Evidence Package
+
+The v0.4.0 package is defined in the [artifact inventory](releases/v0.4.0-artifact-inventory.md)
+and validated by `scripts/generate_release_evidence.py`. It records OpenAPI
+version/path-count evidence, quality-gate summaries, security and SBOM artifact
+checksums, local performance references, deployment decisions, and explicit
+limitations. Remote staging remains pending without an external host, and
+image signing is recorded as not performed without an approved identity.
+
+Generate and validate the local package with:
+
+```powershell
+python scripts/generate_release_evidence.py --version 0.4.0 --strict --allow-missing-remote-staging
+python scripts/validate_release_evidence.py reports/releases/v0.4.0/release-evidence.json
+python scripts/generate_release_checksums.py --root reports/releases/v0.4.0
+python scripts/generate_release_checksums.py --root reports/releases/v0.4.0 --verify
+```
+
+The manual [release workflow](../.github/workflows/release.yml) repeats the
+blocking security scans and image SBOM generation before uploading the package.
+
 ## SBOM
 
 An SBOM, or software bill of materials, lists software components included in a

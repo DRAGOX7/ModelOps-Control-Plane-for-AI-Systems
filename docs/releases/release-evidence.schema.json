@@ -1,0 +1,93 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ModelOps release evidence",
+  "type": "object",
+  "required": [
+    "release_version",
+    "git_sha",
+    "build_timestamp",
+    "runtime",
+    "openapi",
+    "tests",
+    "checks",
+    "performance",
+    "deployment",
+    "known_limitations",
+    "missing_evidence"
+  ],
+  "properties": {
+    "release_version": {"type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"},
+    "git_sha": {"type": "string", "pattern": "^[0-9a-f]{7,64}$"},
+    "build_timestamp": {"type": "string", "format": "date-time"},
+    "runtime": {
+      "type": "object",
+      "required": ["python", "operating_system", "docker", "compose"],
+      "additionalProperties": {"type": "string", "maxLength": 300}
+    },
+    "openapi": {
+      "type": "object",
+      "required": ["version", "path_count", "sha256", "artifact"],
+      "properties": {
+        "version": {"type": "string"},
+        "path_count": {"type": "integer", "const": 56},
+        "sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "artifact": {"type": "string", "pattern": "^[^/].*"}
+      },
+      "additionalProperties": false
+    },
+    "tests": {"type": "object"},
+    "checks": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": {
+        "type": "object",
+        "required": ["status", "summary", "artifacts"],
+        "properties": {
+          "status": {
+            "enum": [
+              "VERIFIED",
+              "LOCALLY_VERIFIED",
+              "STRUCTURALLY_VALIDATED",
+              "PENDING_EXTERNAL_INFRASTRUCTURE",
+              "DEFERRED",
+              "NOT_SUPPORTED",
+              "MISSING"
+            ]
+          },
+          "summary": {"type": "string", "maxLength": 500},
+          "artifacts": {"type": "array", "items": {"type": "string", "maxLength": 300}}
+        },
+        "additionalProperties": false
+      }
+    },
+    "performance": {"type": "object"},
+    "deployment": {
+      "type": "object",
+      "required": ["kubernetes_decision"],
+      "properties": {
+        "kubernetes_decision": {"const": "KUBERNETES_DEFERRED"}
+      },
+      "additionalProperties": true
+    },
+    "known_limitations": {
+      "type": "array",
+      "minItems": 1,
+      "items": {"type": "string", "maxLength": 500}
+    },
+    "missing_evidence": {"type": "array", "items": {"type": "string"}},
+    "artifact_checksums": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["path", "sha256"],
+        "properties": {
+          "path": {"type": "string", "maxLength": 300},
+          "sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"}
+        },
+        "additionalProperties": false
+      }
+    },
+    "security": {"type": "object"}
+  },
+  "additionalProperties": false
+}

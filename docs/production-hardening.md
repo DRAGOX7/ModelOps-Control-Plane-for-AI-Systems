@@ -690,3 +690,18 @@ required.
 ## Deployment Rollback Controls
 
 The platform provides planned, auditable rollback of application images and versioned deployment configuration with release history, fingerprints, compatibility gates, verified-backup requirements, maintenance mode, distributed locking, checkpoints, and post-rollback verification. It does not automatically reverse destructive database or host infrastructure changes. Production hardening still requires signed release metadata, immutable off-host backups, staged rollback rehearsals, and infrastructure-as-code for host-level changes.
+
+## Kubernetes Readiness Decision
+
+Phase 84 evaluated Kubernetes against the current traffic, availability,
+storage, staffing, observability, security, recovery, and deployment evidence.
+The result is `KUBERNETES_DEFERRED`: the single-VM Compose package remains the
+recommended deployment for this low-volume production-style local control plane.
+The application contains no Kubernetes-specific runtime logic.
+
+Kubernetes should be reconsidered only after measured requirements establish a
+need for more than one host, independent API/worker scaling, automatic host
+failure recovery, multiple controlled environments, stricter availability
+targets, tenant isolation, or a managed cluster with an accountable operator.
+See [kubernetes-readiness-assessment.md](kubernetes-readiness-assessment.md)
+and [kubernetes-operational-cost.md](kubernetes-operational-cost.md).

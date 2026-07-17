@@ -2,6 +2,55 @@
 
 All notable changes to this project are documented here.
 
+## v0.4.0 - 2026-07-17
+
+### Added
+
+- Task-agnostic workload contracts and generated tabular, image, text, and
+  deterministic RAG reference workloads.
+- Persistent jobs, PostgreSQL coordination, automated promotion policies,
+  identity authorization, deployment rollback controls, and the single-VM
+  staging package.
+- Release evidence generation, JSON Schema validation, deterministic checksums,
+  source archive generation, claims/link validation, and a manual release
+  workflow.
+
+### Changed
+
+- Consolidated operational, security, recovery, performance, and Kubernetes
+  readiness evidence into a versioned release package.
+- Updated current runtime, staging, Docker metadata, and template metadata to
+  `0.4.0`.
+
+### Security
+
+- File-backed secrets, least-privilege PostgreSQL/MinIO identities, segmented
+  networks, non-root containers, vulnerability gates, image scanning, and SBOM
+  evidence are included in the release scope.
+- Image signing remains explicitly unperformed when no external signing identity
+  is available.
+
+### Performance
+
+- Release evidence records bounded local smoke and existing Phase 80
+  performance/soak reports without presenting them as production capacity.
+
+### Operations
+
+- Backup, restore, rollback, readiness, smoke-check, observability, and
+  single-VM deployment evidence are inventoried for release review.
+
+### Documentation
+
+- Added v0.4.0 scope, notes, architecture snapshot, readiness matrix, upgrade,
+  rollback, artifact inventory, verification commands, and GitHub release body.
+
+### Known Limitations
+
+- Remote staging remains pending external infrastructure; Kubernetes is
+  deferred; there is no multi-zone HA, managed cloud deployment, GPU serving
+  validation, or independent security certification.
+
 ## v0.3.0
 
 - Added explicit Docker/API healthcheck support plus separate liveness and

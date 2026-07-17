@@ -9,7 +9,7 @@
 
 A production-style MLOps portfolio project for training, registering, serving, batch
 scoring, monitoring, validating, and operating a breast cancer RandomForest
-classifier. Current release target: `v0.3.0`.
+classifier. Current release target: `v0.4.0`.
 
 ## Executive Summary
 
@@ -105,6 +105,10 @@ For a fast review, start here:
   evidence.
 - [Staging deployment blueprint](docs/staging-deployment.md) - simple single-VM
   staging plan.
+- [Kubernetes readiness assessment](docs/kubernetes-readiness-assessment.md) -
+  evidence-based decision to defer Kubernetes and adoption triggers.
+- [Kubernetes operational cost comparison](docs/kubernetes-operational-cost.md) -
+  Compose versus future cluster cost and maintenance drivers.
 - [Operations runbook](docs/operations-runbook.md) - local/staging operating
   commands.
 - [Operational smoke check](docs/operational-smoke-check.md) - one-command
@@ -242,7 +246,7 @@ validation details.
 
 ## Policy-Controlled Promotion
 
-The v0.3.0 platform can evaluate a candidate against the configured
+The v0.4.0 platform can evaluate a candidate against the configured
 `tabular-classifier-v1` policy before changing aliases. Evaluation is a dry run;
 execution is admin-protected, runs through the existing background-job service,
 and rechecks registry/evidence fingerprints to reject stale decisions. Champion
@@ -268,6 +272,13 @@ For simple staging planning, see
 [docs/operations-runbook.md](docs/operations-runbook.md). These are operational
 blueprints, not evidence of an active cloud or production deployment.
 
+Phase 84 evaluated Kubernetes and recorded a `KUBERNETES_DEFERRED` decision.
+Docker Compose remains the recommended deployment for the current single-host,
+low-volume portfolio scope. See the
+[Kubernetes readiness assessment](docs/kubernetes-readiness-assessment.md) for
+the evidence and adoption triggers; no Kubernetes manifests or cluster
+deployment are claimed as implemented.
+
 Phase 81 adds a concrete single-VM package under
 [`deploy/staging/`](deploy/staging/), including a hardened API image, isolated
 staging Compose topology, Nginx configuration, secret generation, firewall
@@ -278,9 +289,16 @@ certificate issuer, or staging GitHub environment.
 
 ## Release Checklist
 
-See [docs/release-checklist.md](docs/release-checklist.md) for the local
-validation and tagging checklist used for public releases. The current release
-notes are in [docs/releases/v0.3.0.md](docs/releases/v0.3.0.md).
+See [docs/release-checklist.md](docs/release-checklist.md) for the historical
+validation checklist and [the v0.4.0 release checklist](docs/releases/v0.4.0-release-checklist.md)
+for the current release. Read the [release scope](docs/releases/v0.4.0-release-scope.md),
+[release notes](docs/releases/v0.4.0-release-notes.md), and
+[operational readiness matrix](docs/releases/v0.4.0-operational-readiness.md)
+before tagging.
+
+The release package includes [artifact inventory](docs/releases/v0.4.0-artifact-inventory.md),
+[verification commands](docs/releases/v0.4.0-verification-commands.md), and
+[release evidence validation](docs/releases/release-evidence.schema.json).
 
 Release evidence and supply-chain artifacts are documented in
 [docs/release-artifacts.md](docs/release-artifacts.md), including SBOM and CI
@@ -1009,7 +1027,8 @@ deployed.
 - Docker Compose uses `.env.example` local demo credentials for MinIO, PostgreSQL, MLflow artifact access, and Grafana. These are not production secrets.
 - The stable `/v1` API has simple local API-key authentication, but the local
   stack does not implement enterprise identity management, TLS, cloud
-  deployment, autoscaling, or Kubernetes.
+  deployment, autoscaling, or Kubernetes. Kubernetes was evaluated and deferred
+  for the current scope.
 - Staging deployment documentation is a single-VM blueprint, not an implemented
   hosted environment.
 - The included k6 tests are local smoke/development checks, not production

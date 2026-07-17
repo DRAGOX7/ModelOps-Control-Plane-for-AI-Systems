@@ -86,3 +86,10 @@ Deployment rollback evaluates secret-reference compatibility by logical name
 only. It never restores old plaintext secrets, stores raw environment files in
 release evidence, or treats a secret rotation as a transactional rollback. A
 target requiring an unavailable logical secret is blocked for operator review.
+
+## Kubernetes Boundary
+
+Phase 84 evaluated but deferred Kubernetes. No Kubernetes Secret, RBAC object,
+or cluster credential is committed. If adoption is revisited, secrets should
+be externally created or supplied by an approved secret-management process;
+placeholder values must remain outside tracked manifests.

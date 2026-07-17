@@ -365,3 +365,15 @@ git push origin v0.3.0
 - [ ] Verify maintenance mode, checkpoints, health, smoke, metrics, and audit events.
 - [ ] Confirm no down migration or volume deletion command is present.
 - [ ] Exercise the local dry-run rollback rehearsal without deleting volumes.
+
+## Phase 84 Kubernetes Evaluation Checks
+
+- [ ] Review [docs/kubernetes-readiness-assessment.md](kubernetes-readiness-assessment.md).
+- [ ] Confirm the decision is `KUBERNETES_DEFERRED` for the current release.
+- [ ] Confirm Docker Compose remains the recommended single-host deployment.
+- [ ] Confirm no Kubernetes manifests, cluster credentials, or real Secret
+  objects were added without an approved implementation decision.
+- [ ] Review [docs/kubernetes-operational-cost.md](kubernetes-operational-cost.md)
+  and record any changed traffic, availability, staffing, or cost assumptions.
+- [ ] Reopen Kubernetes adoption only after a documented trigger and measured
+  capacity/availability evidence exist.

@@ -37,6 +37,14 @@ powershell -ExecutionPolicy Bypass -File scripts/smoke-check.ps1 `
 
 API keys are never printed. Known key values are redacted from failure messages.
 
+Before recording the required results, the script uses a bounded startup barrier
+with a 150-second maximum wait. The barrier checks API liveness, API readiness,
+API container health, MLflow, Prometheus, and Grafana. Each HTTP request uses a
+15-second attempt timeout and at most four attempts with bounded exponential
+backoff. Only connection/startup errors, timeouts, and HTTP 502/503/504 are
+retryable. Authentication, authorization, schema, prediction, and model-state
+failures are reported immediately.
+
 ## Checks
 
 The script prints `PASS` or `FAIL` for:
@@ -57,6 +65,10 @@ The script prints `PASS` or `FAIL` for:
 
 Exit code is `0` only when all required checks pass. Any failed check returns a
 non-zero exit code.
+
+The normal run reports exactly 12 required checks. The optional backup manifest
+verification is an additional check only when `-BackupPath` is supplied; it does
+not replace any required check.
 
 ## CI And Operations Use
 
