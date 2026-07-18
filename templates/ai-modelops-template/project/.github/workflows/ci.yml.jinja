@@ -24,7 +24,7 @@ jobs:
 
       - name: Install test dependencies
         run: |
-          python -m pip install --upgrade pip
+          python -m pip install --upgrade "pip" "setuptools==83.0.0" "wheel>=0.46.2"
           python -m pip install -e ".[test]"
 
       - name: Verify required CLI tools
@@ -73,7 +73,7 @@ jobs:
 
       - name: Install security dependencies
         run: |
-          python -m pip install --upgrade pip
+          python -m pip install --upgrade "pip" "setuptools==83.0.0" "wheel>=0.46.2"
           python -m pip install -e ".[security]"
 
       - name: Create security report directory
@@ -177,7 +177,7 @@ jobs:
 
       - name: Install runtime dependencies
         run: |
-          python -m pip install --upgrade pip
+          python -m pip install --upgrade "pip" "setuptools==83.0.0" "wheel>=0.46.2"
           python -m pip install -e ".[test]"
 
       - name: Run workload runtime smoke

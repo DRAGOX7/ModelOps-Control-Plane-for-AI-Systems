@@ -179,6 +179,7 @@ docker compose config
 - Run security scans:
 
 ```powershell
+python -m pip install --upgrade "pip" "setuptools==83.0.0" "wheel>=0.46.2"
 pip-audit
 bandit -r src tests
 gitleaks detect --source .

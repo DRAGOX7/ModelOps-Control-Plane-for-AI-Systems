@@ -140,3 +140,14 @@ def test_release_helper_documents_external_staging_pending() -> None:
     ):
         text = (ROOT / "docs" / "releases" / name).read_text(encoding="utf-8")
         assert "remote staging" in text.lower() or "remote staging" in text.lower()
+
+
+def test_release_workflow_bootstraps_patched_setuptools_before_dependencies() -> None:
+    workflow = (ROOT / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8")
+    bootstrap = 'python -m pip install --upgrade "pip" "setuptools==83.0.0" "wheel>=0.46.2"'
+
+    assert bootstrap in workflow
+    assert workflow.index(bootstrap) < workflow.index(
+        "python -m pip install -r requirements-api.txt"
+    )
+    assert "setuptools==79.0.1" not in workflow

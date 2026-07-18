@@ -24,8 +24,8 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Upgrade pip
-        run: python -m pip install --upgrade pip
+      - name: Bootstrap packaging tools
+        run: python -m pip install --upgrade "pip" "setuptools==83.0.0" "wheel>=0.46.2"
 
       - name: Install project dependencies
         run: python -m pip install -r requirements-api.txt dvc mypy pytest ruff
@@ -89,8 +89,8 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Upgrade pip
-        run: python -m pip install --upgrade pip
+      - name: Bootstrap packaging tools
+        run: python -m pip install --upgrade "pip" "setuptools==83.0.0" "wheel>=0.46.2"
 
       - name: Install runtime validator dependencies
         run: python -m pip install -r requirements-api.txt dvc mypy pytest ruff
@@ -235,8 +235,8 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Upgrade pip
-        run: python -m pip install --upgrade pip "setuptools>=83.0.0"
+      - name: Bootstrap packaging tools
+        run: python -m pip install --upgrade "pip" "setuptools==83.0.0" "wheel>=0.46.2"
 
       - name: Install security scan dependencies
         run: |

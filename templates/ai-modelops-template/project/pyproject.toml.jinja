@@ -28,6 +28,11 @@ dependencies = [
 {% endif %}
 ]
 
+
+[build-system]
+requires = ["setuptools==83.0.0", "wheel>=0.46.2"]
+build-backend = "setuptools.build_meta"
+
 [project.optional-dependencies]
 test = [
     "httpx",

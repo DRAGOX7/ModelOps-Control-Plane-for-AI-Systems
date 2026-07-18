@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import re
 from pathlib import Path
 
@@ -134,3 +135,61 @@ def test_security_ci_uses_the_reviewed_pip_audit_gate() -> None:
     assert "--ignore-vuln CVE-2025-69872" in run_command
     assert "|| true" not in run_command
     assert "pip-audit \\" not in run_command
+
+
+def test_packaging_bootstrap_pins_patched_setuptools_in_ci_and_templates() -> None:
+    expected_bootstrap = (
+        'python -m pip install --upgrade "pip" "setuptools==83.0.0" "wheel>=0.46.2"'
+    )
+    workflow = yaml.safe_load((REPO_ROOT / ".github" / "workflows" / "ci.yml").read_text())
+    installation_steps = {
+        "quality-gates": "Install project dependencies",
+        "generated-project-runtime": "Install runtime validator dependencies",
+        "security": "Install security scan dependencies",
+    }
+    for job_name, installation_step_name in installation_steps.items():
+        steps = workflow["jobs"][job_name]["steps"]
+        bootstrap_index = next(
+            index
+            for index, step in enumerate(steps)
+            if step.get("name") == "Bootstrap packaging tools"
+        )
+        installation_index = next(
+            index for index, step in enumerate(steps) if step.get("name") == installation_step_name
+        )
+        assert expected_bootstrap in steps[bootstrap_index]["run"]
+        assert bootstrap_index < installation_index
+
+    pyproject = tomllib.loads((REPO_ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+    assert pyproject["build-system"] == {
+        "requires": ["setuptools==83.0.0", "wheel>=0.46.2"],
+        "build-backend": "setuptools.build_meta",
+    }
+
+    exceptions = json.loads(
+        (REPO_ROOT / "configs" / "security" / "pip-audit-exceptions.json").read_text(
+            encoding="utf-8"
+        )
+    )
+    assert [entry["id"] for entry in exceptions["exceptions"]] == ["CVE-2025-69872"]
+
+    workflow_text = (REPO_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+    assert "setuptools==79.0.1" not in workflow_text
+    assert "setuptools==79.0.1" not in (
+        REPO_ROOT / ".github" / "workflows" / "release.yml"
+    ).read_text(encoding="utf-8")
+
+    template_pyproject = (
+        REPO_ROOT / "templates" / "ai-modelops-template" / "project" / "pyproject.toml.jinja"
+    ).read_text(encoding="utf-8")
+    template_workflow = (
+        REPO_ROOT
+        / "templates"
+        / "ai-modelops-template"
+        / "project"
+        / ".github"
+        / "workflows"
+        / "ci.yml.jinja"
+    ).read_text(encoding="utf-8")
+    assert 'requires = ["setuptools==83.0.0", "wheel>=0.46.2"]' in template_pyproject
+    assert template_workflow.count(expected_bootstrap) == 3
