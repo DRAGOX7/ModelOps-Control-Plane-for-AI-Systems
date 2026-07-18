@@ -87,8 +87,9 @@ jobs:
           python scripts/export-openapi.py
           ruff check .
           ruff format --check .
-          pytest
-          mypy src tests
+          mkdir -p reports/releases/v0.4.0/verification
+          pytest 2>&1 | tee reports/releases/v0.4.0/verification/pytest.txt
+          mypy src tests 2>&1 | tee reports/releases/v0.4.0/verification/mypy.txt
           dvc dag
           docker compose config
           bandit -r src tests --skip B101

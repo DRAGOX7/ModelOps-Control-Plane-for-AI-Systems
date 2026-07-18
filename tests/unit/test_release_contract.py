@@ -151,3 +151,18 @@ def test_release_workflow_bootstraps_patched_setuptools_before_dependencies() ->
         "python -m pip install -r requirements-api.txt"
     )
     assert "setuptools==79.0.1" not in workflow
+
+
+def test_release_workflow_writes_pytest_and_mypy_evidence_before_generation() -> None:
+    workflow = (ROOT / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8")
+    quality_index = workflow.index("- name: Run release quality gates")
+    evidence_index = workflow.index("- name: Generate release evidence")
+    quality_block = workflow[quality_index:evidence_index]
+
+    assert "set -euo pipefail" in quality_block
+    assert "mkdir -p reports/releases/v0.4.0/verification" in quality_block
+    assert "pytest 2>&1 | tee reports/releases/v0.4.0/verification/pytest.txt" in quality_block
+    assert (
+        "mypy src tests 2>&1 | tee reports/releases/v0.4.0/verification/mypy.txt" in quality_block
+    )
+    assert quality_index < evidence_index
