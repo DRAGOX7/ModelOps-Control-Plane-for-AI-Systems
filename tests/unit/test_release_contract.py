@@ -5,6 +5,7 @@ import re
 from pathlib import Path
 
 import tomllib
+import yaml
 
 import modelops
 from modelops.release import VERSION
@@ -173,3 +174,13 @@ def test_release_filesystem_dependency_lock_uses_patched_pillow() -> None:
 
     assert "pillow==12.3.0" in requirements
     assert "pillow==12.2.0" not in requirements
+
+
+def test_release_publish_restores_evidence_at_the_workspace_root() -> None:
+    workflow = yaml.safe_load((ROOT / ".github" / "workflows" / "release.yml").read_text())
+    publish_steps = workflow["jobs"]["publish"]["steps"]
+    download_step = next(
+        step for step in publish_steps if step["name"] == "Download release evidence"
+    )
+
+    assert download_step["with"] == {"name": "modelops-v0.4.0-release-evidence"}
