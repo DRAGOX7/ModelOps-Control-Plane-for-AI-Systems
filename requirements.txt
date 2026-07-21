@@ -111,7 +111,7 @@ packaging==26.2
 pandas==2.3.3
 pandera==0.32.0
 pathspec==1.1.1
-pillow==12.2.0
+pillow==12.3.0
 platformdirs==4.10.0
 pluggy==1.6.0
 pre_commit==4.6.0

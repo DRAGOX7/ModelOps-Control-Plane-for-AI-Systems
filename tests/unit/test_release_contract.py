@@ -166,3 +166,10 @@ def test_release_workflow_writes_pytest_and_mypy_evidence_before_generation() ->
         "mypy src tests 2>&1 | tee reports/releases/v0.4.0/verification/mypy.txt" in quality_block
     )
     assert quality_index < evidence_index
+
+
+def test_release_filesystem_dependency_lock_uses_patched_pillow() -> None:
+    requirements = (ROOT / "requirements.txt").read_text(encoding="utf-8")
+
+    assert "pillow==12.3.0" in requirements
+    assert "pillow==12.2.0" not in requirements
