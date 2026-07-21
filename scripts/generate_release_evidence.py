@@ -59,13 +59,17 @@ def _verification_summary(version: str) -> dict[str, Any]:
     }
     if path.is_file():
         text = path.read_text(encoding="utf-8", errors="replace")
-        match = re.search(r"(\d+) passed, (\d+) skipped, (\d+) warning", text)
+        match = re.search(
+            r"(?P<passed>\d+) passed(?:, (?P<skipped>\d+) skipped)?"
+            r"(?:, (?P<warnings>\d+) warnings?)?",
+            text,
+        )
         if match:
             result["pytest"] = {
                 "status": "LOCALLY_VERIFIED",
-                "passed": int(match.group(1)),
-                "skipped": int(match.group(2)),
-                "warnings": int(match.group(3)),
+                "passed": int(match["passed"]),
+                "skipped": int(match["skipped"] or 0),
+                "warnings": int(match["warnings"] or 0),
             }
     mypy_path = path.parent / "mypy.txt" if path.parent.exists() else None
     if mypy_path and mypy_path.is_file():
