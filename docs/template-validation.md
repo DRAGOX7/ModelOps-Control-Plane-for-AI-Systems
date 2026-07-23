@@ -116,16 +116,16 @@ docker compose config
 - `pytest` passed.
 - `mypy src tests` passed.
 - Phase 69 adds a separate CI runtime matrix that generates, installs, starts,
-  and exercises both supported workload shapes on clean Linux runners. See
+  and exercises all four supported workload shapes on clean Linux runners. See
   [generated-runtime-ci.md](generated-runtime-ci.md).
 
 ## Known Limitations
 
-- Template v2 currently supports complete tabular/sklearn/synchronous/cpu and
-  image/onnx/synchronous/cpu generated starters.
-- NLP, LLM, object-detection, segmentation, video, streaming, CUDA, and
-  production CV workloads are explicit future extension points, not implemented
-  generated runtimes.
+- Template v2 currently supports tabular/sklearn, image/onnx, text/onnx, and
+  deterministic RAG synchronous CPU reference starters.
+- Production NLP, production LLM/RAG, object detection, segmentation, video,
+  streaming, CUDA, and production CV workloads are explicit future extension
+  points, not implemented generated runtimes.
 - Real feature schema, training data loading, model logic, drift logic,
   evaluation metrics, and sample request bodies still require project-specific
   implementation.

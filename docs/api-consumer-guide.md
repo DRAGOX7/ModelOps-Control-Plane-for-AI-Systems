@@ -100,7 +100,7 @@ The secured `/v1` API has basic local abuse-protection defaults:
 | `MODELOPS_RATE_LIMIT_WINDOW_SECONDS` | `60` | Sliding window size in seconds. |
 | `MODELOPS_MAX_BATCH_ROWS` | `1000` | Maximum records accepted by JSON or CSV batch prediction. |
 | `MODELOPS_MAX_CSV_UPLOAD_BYTES` | `1048576` | Maximum CSV upload size. |
-| `MODELOPS_MAX_JSON_BODY_BYTES` | `1048576` | Maximum JSON request body size when `Content-Length` is available. |
+| `MODELOPS_MAX_JSON_BODY_BYTES` | `1048576` | Maximum `/v1` JSON request body size, enforced from the declared or streamed body size. |
 | `MODELOPS_REQUEST_TIMEOUT_SECONDS` | `30` | Maximum application request execution time before HTTP `504`. |
 | `MODELOPS_DRIFT_PSI_THRESHOLD_LOW` | `0.1` | PSI threshold where medium drift begins. |
 | `MODELOPS_DRIFT_PSI_THRESHOLD_HIGH` | `0.25` | PSI threshold where high drift begins. |
@@ -111,6 +111,10 @@ Rate-limited requests return HTTP `429` with `RATE_LIMIT_EXCEEDED`. Oversized
 payloads return HTTP `413` with either `PAYLOAD_TOO_LARGE` or
 `BATCH_SIZE_EXCEEDED`. Requests that exceed `MODELOPS_REQUEST_TIMEOUT_SECONDS`
 return HTTP `504` with `REQUEST_TIMEOUT`.
+
+The JSON byte limit applies even when a client omits `Content-Length` or uses
+chunked transfer encoding. CSV uploads retain their separate upload-size and
+row-count validation.
 
 The timeout guard excludes lightweight operational endpoints: `/health`,
 `/v1/health`, `/v1/health/live`, `/v1/health/ready`, `/metrics/`, `/docs`, and

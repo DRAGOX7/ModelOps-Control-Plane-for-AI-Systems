@@ -176,6 +176,16 @@ def test_release_filesystem_dependency_lock_uses_patched_pillow() -> None:
     assert "pillow==12.2.0" not in requirements
 
 
+def test_documented_full_install_uses_patched_pip_audit_dependencies() -> None:
+    requirements = (ROOT / "requirements.txt").read_text(encoding="utf-8")
+
+    assert "GitPython==3.1.52" in requirements
+    assert "GitPython==3.1.51" not in requirements
+    assert "GitPython==3.1.50" not in requirements
+    assert "pyasn1==0.6.4" in requirements
+    assert "pyasn1==0.6.3" not in requirements
+
+
 def test_release_publish_restores_evidence_at_the_workspace_root() -> None:
     workflow = yaml.safe_load((ROOT / ".github" / "workflows" / "release.yml").read_text())
     publish_steps = workflow["jobs"]["publish"]["steps"]

@@ -148,7 +148,7 @@ implementation exists.
 powershell -ExecutionPolicy Bypass -File scripts/validate-template.ps1
 ```
 
-The validator generates both supported reference projects into
+The validator generates all four supported reference workloads into
 `tmp/template-validation/`, checks `configs/workload.yaml`, validates expected
 and absent workload files, checks workload-specific dependencies and routes,
 formats generated code, runs ruff, pytest, mypy, and validates `docker compose

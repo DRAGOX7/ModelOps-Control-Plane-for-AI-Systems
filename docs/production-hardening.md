@@ -154,8 +154,9 @@ Current state:
 
 - The stable `/v1` product API uses simple local API-key authentication with
   `X-API-Key`.
-- The `/v1` API has in-process rate limiting and request-size limits for local
-  abuse protection.
+- The `/v1` API has in-process rate limiting and stream-aware JSON request-size
+  limits for local abuse protection; the JSON limit is enforced even when a
+  client omits `Content-Length`.
 - `/v1/health` and `/v1/metadata` are public.
 - `/v1/models/reload` requires the admin API key.
 - `/v1/models/rollback` requires the admin API key because it mutates the
@@ -164,6 +165,11 @@ Current state:
   admin API key because they mutate MLflow aliases.
 - Legacy unversioned routes remain unprotected for backward compatibility.
 - This is not enterprise identity management.
+
+For a remote deployment, retain application-level limits and also enforce
+request-body limits at the reverse proxy or gateway. The local in-process guard
+is intentionally single-instance and is not a substitute for distributed edge
+controls.
 
 Production options:
 
@@ -373,11 +379,10 @@ Current state:
 
 - Ruff, pytest, mypy, DVC DAG validation, Docker Compose config validation, and
   Compose smoke testing are implemented.
-- Template v2 has generated-project tests and a local validation script for the
-  supported tabular/sklearn/synchronous/cpu and image/onnx/synchronous/cpu
-  workloads.
+- Template v2 has generated-project tests and a local validation script for
+  tabular, image, text, and deterministic RAG CPU reference workloads.
 - CI runtime smoke tests generate, install, start, and serve predictions from
-  both supported Template v2 projects in isolated Linux jobs.
+  all four supported Template v2 workloads in isolated Linux jobs.
 - Template v2 generated projects now render workload-aware quality, security,
   Docker build, and runtime smoke jobs with short-lived artifacts.
 

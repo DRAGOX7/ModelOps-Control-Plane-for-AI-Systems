@@ -59,7 +59,7 @@ The API returns standardized JSON errors with this shape:
 | `MODEL_ROLLBACK_FAILED` | 500 | Alias rollback failed while updating MLflow or reloading the model. | MLflow alias update failed or reload after rollback failed. | Check MLflow logs, target version, and API reload logs. |
 | `MODEL_PROMOTION_FAILED` | 500 | Alias promotion failed while updating MLflow or reloading the promoted champion. | MLflow alias update failed or reload after champion promotion failed. | Check MLflow logs, staging alias state, and API reload logs. |
 | `RATE_LIMIT_EXCEEDED` | 429 | API key exceeded the configured in-process request rate. | Too many protected `/v1` requests in the rate-limit window. | Retry later or adjust local `MODELOPS_RATE_LIMIT_*` settings. |
-| `PAYLOAD_TOO_LARGE` | 413 | Request body or CSV upload is larger than the configured limit. | Large JSON body or CSV file. | Reduce payload size or adjust the local max-byte settings. |
+| `PAYLOAD_TOO_LARGE` | 413 | Request body or CSV upload is larger than the configured limit. | Large JSON body, including streamed or chunked JSON, or CSV file. | Reduce payload size or adjust the local max-byte settings. |
 | `BATCH_SIZE_EXCEEDED` | 413 | Batch request has more rows than allowed. | JSON or CSV batch exceeds `MODELOPS_MAX_BATCH_ROWS`. | Split the batch or raise the local row limit. |
 | `REQUEST_TIMEOUT` | 504 | Request exceeded the configured execution timeout. | A protected API request ran longer than `MODELOPS_REQUEST_TIMEOUT_SECONDS`. | Retry later, reduce workload size, inspect API logs, or adjust the local timeout only after validating the workload. |
 | `AUTHENTICATION_REQUIRED` | 401 | No identity credential was provided in identity mode. | Missing `X-API-Key`. | Supply a valid identity credential. |
@@ -272,7 +272,7 @@ registry and rollback names are `MODEL_REGISTRY_UNAVAILABLE` and
 {
   "detail": {
     "error_code": "PAYLOAD_TOO_LARGE",
-    "message": "CSV upload exceeds the configured size limit.",
+    "message": "JSON request body exceeds the configured size limit.",
     "details": {
       "limit_bytes": 1048576
     }
