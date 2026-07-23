@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_VERSION = "0.4.0"
+DEFAULT_VERSION = "0.4.1"
 
 sys.path.insert(0, str(ROOT / "src"))
 
@@ -228,7 +228,7 @@ def build_evidence(
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--version", default=DEFAULT_VERSION)
-    parser.add_argument("--output", default="reports/releases/v0.4.0/release-evidence.json")
+    parser.add_argument("--output", default="reports/releases/v0.4.1/release-evidence.json")
     parser.add_argument("--strict", action="store_true")
     parser.add_argument("--allow-missing-remote-staging", action="store_true")
     parser.add_argument("--source-date-epoch", type=int)

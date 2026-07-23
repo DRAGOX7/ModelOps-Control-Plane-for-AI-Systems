@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: Release version, for example 0.4.0
+        description: Release version, for example 0.x.y
         required: true
         type: string
       commit_sha:
@@ -48,7 +48,12 @@ jobs:
           RELEASE_SHA: ${{ inputs.commit_sha }}
         run: |
           set -euo pipefail
-          test "$RELEASE_VERSION" = "0.4.0"
+          project_version="$(sed -n 's/^version = "\([^"]*\)"$/\1/p' pyproject.toml)"
+          test -n "$project_version"
+          if [[ "$RELEASE_VERSION" != "$project_version" ]]; then
+            echo "::error::Requested release version $RELEASE_VERSION does not match pyproject.toml version $project_version"
+            exit 1
+          fi
 
           resolved_sha="$(git rev-parse "${RELEASE_SHA}^{commit}")"
           head_sha="$(git rev-parse HEAD)"
@@ -82,14 +87,17 @@ jobs:
           git status --short
 
       - name: Run release quality gates
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
         run: |
           set -euo pipefail
           python scripts/export-openapi.py
           ruff check .
           ruff format --check .
-          mkdir -p reports/releases/v0.4.0/verification
-          pytest 2>&1 | tee reports/releases/v0.4.0/verification/pytest.txt
-          mypy src tests 2>&1 | tee reports/releases/v0.4.0/verification/mypy.txt
+          release_dir="reports/releases/v${RELEASE_VERSION}/verification"
+          mkdir -p "$release_dir"
+          pytest 2>&1 | tee "$release_dir/pytest.txt"
+          mypy src tests 2>&1 | tee "$release_dir/mypy.txt"
           dvc dag
           docker compose config
           bandit -r src tests --skip B101
@@ -97,12 +105,15 @@ jobs:
           python scripts/validate_markdown_links.py
 
       - name: Validate OpenAPI contract
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
         run: |
           python - <<'PY'
           import json
+          import os
           from pathlib import Path
           schema = json.loads(Path("docs/api/openapi.json").read_text())
-          assert schema["info"]["version"] == "0.4.0"
+          assert schema["info"]["version"] == os.environ["RELEASE_VERSION"]
           assert len(schema["paths"]) == 56
           assert "/v1/health/live" in schema["paths"]
           assert "/v1/health/ready" in schema["paths"]
@@ -153,7 +164,7 @@ jobs:
         run: |
           docker build -f infra/docker/api.Dockerfile -t modelops-api:release-validation .
           docker build -f deploy/staging/Dockerfile \
-            --build-arg MODELOPS_VERSION=0.4.0 \
+            --build-arg MODELOPS_VERSION="${{ inputs.version }}" \
             --build-arg MODELOPS_GIT_SHA="$(git rev-parse HEAD)" \
             -t modelops-api:staging-release-validation .
           docker build -f infra/docker/mlflow.Dockerfile \
@@ -211,19 +222,24 @@ jobs:
           output-file: sbom/modelops-mlflow.spdx.json
 
       - name: Generate release evidence
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
         run: |
-          python scripts/generate_release_evidence.py --version 0.4.0 --strict --allow-missing-remote-staging
-          python scripts/validate_release_evidence.py reports/releases/v0.4.0/release-evidence.json
-          python scripts/generate_release_checksums.py --root reports/releases/v0.4.0
-          python scripts/generate_release_checksums.py --root reports/releases/v0.4.0 --verify
+          release_dir="reports/releases/v${RELEASE_VERSION}"
+          python scripts/generate_release_evidence.py --version "$RELEASE_VERSION" --strict --allow-missing-remote-staging
+          python scripts/validate_release_evidence.py "$release_dir/release-evidence.json" --version "$RELEASE_VERSION"
+          python scripts/generate_release_checksums.py --root "$release_dir"
+          python scripts/generate_release_checksums.py --root "$release_dir" --verify
 
       - name: Inventory release artifacts
         if: always()
         shell: bash
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
         run: |
           set -u
           echo "=== Release reports ==="
-          find reports/releases/v0.4.0 -maxdepth 3 -type f -print 2>/dev/null || true
+          find "reports/releases/v${RELEASE_VERSION}" -maxdepth 3 -type f -print 2>/dev/null || true
           echo "=== Security reports ==="
           find security-reports -maxdepth 2 -type f -print 2>/dev/null || true
           echo "=== SBOM files ==="
@@ -234,12 +250,15 @@ jobs:
       - name: Verify required release artifacts
         if: ${{ success() }}
         shell: bash
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
         run: |
           set -euo pipefail
 
-          test -d reports/releases/v0.4.0
-          test -f reports/releases/v0.4.0/release-evidence.json
-          test -f reports/releases/v0.4.0/SHA256SUMS
+          release_dir="reports/releases/v${RELEASE_VERSION}"
+          test -d "$release_dir"
+          test -f "$release_dir/release-evidence.json"
+          test -f "$release_dir/SHA256SUMS"
           test -f docs/api/openapi.json
 
           shopt -s nullglob
@@ -263,9 +282,9 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: modelops-v0.4.0-partial-debug-evidence
+          name: modelops-v${{ inputs.version }}-partial-debug-evidence
           path: |
-            reports/releases/v0.4.0/
+            reports/releases/v${{ inputs.version }}/
             docs/api/openapi.json
             security-reports/*.json
             sbom/*.json
@@ -276,9 +295,9 @@ jobs:
         if: success()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: modelops-v0.4.0-release-evidence
+          name: modelops-v${{ inputs.version }}-release-evidence
           path: |
-            reports/releases/v0.4.0/
+            reports/releases/v${{ inputs.version }}/
             docs/api/openapi.json
             security-reports/*.json
             sbom/*.json
@@ -304,7 +323,7 @@ jobs:
       - name: Download release evidence
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
-          name: modelops-v0.4.0-release-evidence
+          name: modelops-v${{ inputs.version }}-release-evidence
 
       - name: Resolve release commit
         id: release-ref
@@ -353,8 +372,8 @@ jobs:
           gh release create "v${{ inputs.version }}" \
             --draft \
             --title "ModelOps Control Plane v${{ inputs.version }}" \
-            --notes-file docs/releases/v0.4.0-github-release.md \
-            reports/releases/v0.4.0/SHA256SUMS \
-            reports/releases/v0.4.0/release-evidence.json \
+            --notes-file "docs/releases/v${{ inputs.version }}-github-release.md" \
+            "reports/releases/v${{ inputs.version }}/SHA256SUMS" \
+            "reports/releases/v${{ inputs.version }}/release-evidence.json" \
             docs/api/openapi.json \
             docs/api/postman_collection.json

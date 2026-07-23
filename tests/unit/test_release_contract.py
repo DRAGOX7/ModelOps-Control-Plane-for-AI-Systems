@@ -23,21 +23,21 @@ def test_runtime_modules_resolve_to_current_checkout() -> None:
 def test_release_version_surfaces_are_consistent() -> None:
     pyproject = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
     expected_version = pyproject["project"]["version"]
-    assert expected_version == "0.4.0"
+    assert expected_version == "0.4.1"
     assert VERSION == expected_version
 
     application = create_app()
     assert application.version == expected_version
     assert application.openapi()["info"]["version"] == expected_version
 
-    assert "MODELOPS_VERSION=0.4.0" in (
+    assert "MODELOPS_VERSION=0.4.1" in (
         ROOT / "deploy" / "staging" / ".env.staging.example"
     ).read_text(encoding="utf-8")
 
 
 def test_openapi_release_contract_is_current() -> None:
     schema = json.loads((ROOT / "docs" / "api" / "openapi.json").read_text(encoding="utf-8"))
-    assert schema["info"]["version"] == "0.4.0"
+    assert schema["info"]["version"] == "0.4.1"
     assert len(schema["paths"]) == 56
     assert "/v1/health/live" in schema["paths"]
     assert "/v1/health/ready" in schema["paths"]
@@ -59,11 +59,11 @@ def test_release_evidence_schema_and_deferred_decision_are_present() -> None:
 
 def test_release_evidence_validator_rejects_secrets_and_wrong_openapi_count() -> None:
     evidence = {
-        "release_version": "0.4.0",
+        "release_version": "0.4.1",
         "git_sha": "a" * 40,
         "build_timestamp": "2026-07-17T00:00:00Z",
         "runtime": {},
-        "openapi": {"version": "0.4.0", "path_count": 55, "sha256": "a" * 64},
+        "openapi": {"version": "0.4.1", "path_count": 55, "sha256": "a" * 64},
         "tests": {},
         "checks": {"quality": {"status": "VERIFIED"}},
         "performance": {},
@@ -72,7 +72,7 @@ def test_release_evidence_validator_rejects_secrets_and_wrong_openapi_count() ->
         "missing_evidence": [],
         "api_key=secret-value": "should fail",
     }
-    errors = validate_evidence(evidence, expected_version="0.4.0", root=ROOT)
+    errors = validate_evidence(evidence, expected_version="0.4.1", root=ROOT)
     assert any("path count" in error for error in errors)
     assert any("secret" in error for error in errors)
 
@@ -84,7 +84,9 @@ def test_release_workflow_is_manual_and_pinned() -> None:
     assert "actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5" in workflow
     assert "actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065" in workflow
     assert "latest" not in workflow
-    assert "v0.4.0" in workflow
+    assert "${{ inputs.version }}" in workflow
+    assert "v0.4.0" not in workflow
+    assert 'project_version="$(sed -n' in workflow
     assert "security-reports/trivy-staging-config.json" in workflow
     assert "security-reports/trivy-filesystem.json" in workflow
     assert "security-reports/trivy-api-image.json" in workflow
@@ -100,10 +102,10 @@ def test_release_workflow_is_manual_and_pinned() -> None:
     assert "if-no-files-found: error" in workflow
     assert "name: Upload partial release debug artifacts" in workflow
     assert "if: failure()" in workflow
-    assert "name: modelops-v0.4.0-partial-debug-evidence" in workflow
+    assert "name: modelops-v${{ inputs.version }}-partial-debug-evidence" in workflow
     assert "if-no-files-found: warn" in workflow
     assert "if: ${{ success() }}" in workflow
-    assert "name: modelops-v0.4.0-release-evidence" in workflow
+    assert "name: modelops-v${{ inputs.version }}-release-evidence" in workflow
     assert "needs.validate.result == 'success'" in workflow
     inventory_index = workflow.index("- name: Inventory release artifacts")
     strict_index = workflow.index("- name: Verify required release artifacts")
@@ -133,11 +135,11 @@ def test_release_workflow_is_manual_and_pinned() -> None:
 
 def test_release_helper_documents_external_staging_pending() -> None:
     for name in (
-        "v0.4.0-release-scope.md",
-        "v0.4.0-release-notes.md",
-        "v0.4.0-upgrade-guide.md",
-        "v0.4.0-rollback-guide.md",
-        "v0.4.0-operational-readiness.md",
+        "v0.4.1-release-scope.md",
+        "v0.4.1-release-notes.md",
+        "v0.4.1-artifact-inventory.md",
+        "v0.4.1-release-checklist.md",
+        "v0.4.1-github-release.md",
     ):
         text = (ROOT / "docs" / "releases" / name).read_text(encoding="utf-8")
         assert "remote staging" in text.lower() or "remote staging" in text.lower()
@@ -161,11 +163,9 @@ def test_release_workflow_writes_pytest_and_mypy_evidence_before_generation() ->
     quality_block = workflow[quality_index:evidence_index]
 
     assert "set -euo pipefail" in quality_block
-    assert "mkdir -p reports/releases/v0.4.0/verification" in quality_block
-    assert "pytest 2>&1 | tee reports/releases/v0.4.0/verification/pytest.txt" in quality_block
-    assert (
-        "mypy src tests 2>&1 | tee reports/releases/v0.4.0/verification/mypy.txt" in quality_block
-    )
+    assert 'release_dir="reports/releases/v${RELEASE_VERSION}/verification"' in quality_block
+    assert 'pytest 2>&1 | tee "$release_dir/pytest.txt"' in quality_block
+    assert 'mypy src tests 2>&1 | tee "$release_dir/mypy.txt"' in quality_block
     assert quality_index < evidence_index
 
 
@@ -193,4 +193,21 @@ def test_release_publish_restores_evidence_at_the_workspace_root() -> None:
         step for step in publish_steps if step["name"] == "Download release evidence"
     )
 
-    assert download_step["with"] == {"name": "modelops-v0.4.0-release-evidence"}
+    assert download_step["with"] == {"name": "modelops-v${{ inputs.version }}-release-evidence"}
+
+
+def test_v040_release_records_remain_historical_and_template_version_is_independent() -> None:
+    historical_notes = (ROOT / "docs" / "releases" / "v0.4.0-release-notes.md").read_text(
+        encoding="utf-8"
+    )
+    post_release_audit = (ROOT / "docs" / "audits" / "v0.4.0-post-release-audit.md").read_text(
+        encoding="utf-8"
+    )
+    template_pyproject = (
+        ROOT / "templates" / "ai-modelops-template" / "project" / "pyproject.toml.jinja"
+    ).read_text(encoding="utf-8")
+
+    assert "v0.4.0" in historical_notes
+    assert "v0.4.0" in post_release_audit
+    assert 'version = "0.1.0"' in template_pyproject
+    assert "0.4.0" not in template_pyproject

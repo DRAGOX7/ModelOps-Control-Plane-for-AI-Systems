@@ -53,3 +53,25 @@ def test_verification_summary_accepts_valid_pytest_summary_variants(
         "warnings": expected[2],
     }
     assert result["mypy"] == {"status": "LOCALLY_VERIFIED", "source_files": 269}
+
+
+def test_verification_summary_isolated_by_release_version(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    generator = _load_release_evidence_generator()
+    old_verification = tmp_path / "reports" / "releases" / "v0.4.0" / "verification"
+    current_verification = tmp_path / "reports" / "releases" / "v0.4.1" / "verification"
+    old_verification.mkdir(parents=True)
+    current_verification.mkdir(parents=True)
+    (old_verification / "pytest.txt").write_text("1 passed in 1.00s", encoding="utf-8")
+    (current_verification / "pytest.txt").write_text("2 passed in 1.00s", encoding="utf-8")
+    (current_verification / "mypy.txt").write_text(
+        "Success: no issues found in 2 source files", encoding="utf-8"
+    )
+    monkeypatch.setattr(generator, "ROOT", tmp_path)
+
+    result = generator._verification_summary("0.4.1")
+
+    assert result["pytest"]["passed"] == 2
+    assert result["mypy"]["source_files"] == 2
