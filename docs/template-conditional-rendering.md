@@ -31,7 +31,7 @@ and avoids implying unsupported multi-workload behavior.
 
 ## Validation
 
-`scripts/validate-template.ps1` generates both supported workload shapes. It
+`scripts/validate-template.ps1` generates all four supported workload shapes. It
 checks the manifest, expected and absent task files, workload-specific
 dependencies, route capability pruning, unresolved templates, formatting,
 tests, type checks, and Docker Compose syntax.
@@ -40,8 +40,8 @@ tests, type checks, and Docker Compose syntax.
 powershell -ExecutionPolicy Bypass -File scripts/validate-template.ps1
 ```
 
-The template remains an early reusable scaffold. Text, LLM, object detection,
-segmentation, video, CUDA, streaming, and production CV workloads are not
+The template remains an early reusable scaffold. Production NLP, production
+LLM/RAG, object detection, segmentation, video, CUDA, streaming, and production CV workloads are not
 generated or supported.
 
 CI also runs both generated serving paths at runtime; see

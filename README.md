@@ -71,9 +71,11 @@ For a fast review, start here:
 - [Deterministic RAG reference](docs/deterministic-rag-reference.md) - offline
   fixture corpus, keyword retrieval, grounded generation, and limitations.
 - [Generated runtime CI](docs/generated-runtime-ci.md) - Linux CI smoke tests
-  for both supported generated projects.
+  for all four supported generated workloads.
 - [Generated project CI/CD](docs/generated-project-cicd.md) - workload-aware
   quality, security, build, and runtime workflows.
+- [Post-v0.4.0 audit](docs/audits/v0.4.0-post-release-audit.md) - bounded
+  engineering and security review with validated remediation and residual risks.
 - [Tabular adapter](docs/tabular-adapter.md) - current breast-cancer workload
   implementation of the adapter contract.
 - [ONNX image reference workload](docs/cv-reference-workload.md) - lightweight
@@ -964,7 +966,8 @@ scaling.
 - Baseline CI security scanning with dependency, SAST, secret, filesystem, and image scans.
 - Syft SBOM generation and uploaded CI security/release artifacts.
 - Baseline k6 smoke load testing for the stable `/v1` API surface.
-- In-process `/v1` rate limiting and request-size limits for local abuse protection.
+- In-process `/v1` rate limiting and stream-aware JSON request-size limits for
+  local abuse protection.
 - Local JSONL audit log for auth failures, abuse rejections, reloads, and
   rollbacks, with size-based rotation and retention.
 - Fail-fast startup validation for production-safety config including rate

@@ -9,7 +9,6 @@ from fastapi.openapi.utils import get_openapi
 from fastapi.responses import JSONResponse
 from prometheus_client import make_asgi_app
 
-from modelops.audit.logger import write_audit_event
 from modelops.core.config import get_settings
 from modelops.core.correlation import new_context, reset_context, set_context
 from modelops.core.logging import configure_logging
@@ -25,6 +24,7 @@ from modelops.serving.promotion_composition import reset_promotion_service
 from modelops.serving.promotion_routes import router as promotion_router
 from modelops.serving.reliability_composition import reset_reliability_service
 from modelops.serving.reliability_routes import router as reliability_router
+from modelops.serving.request_size import install_json_body_size_limit_middleware
 from modelops.serving.routes import router
 from modelops.serving.security_composition import reset_authorization_service
 from modelops.serving.state_composition import reset_state_components
@@ -142,42 +142,10 @@ def create_app() -> FastAPI:
             )
         return await call_next(request)
 
-    @app.middleware("http")
-    async def enforce_v1_json_body_size(
-        request: Request,
-        call_next: Callable[[Request], Awaitable[Response]],
-    ) -> Response:
-        settings = get_settings()
-        content_type = request.headers.get("content-type", "")
-        content_length = request.headers.get("content-length")
-
-        if (
-            request.url.path.startswith("/v1/")
-            and "application/json" in content_type
-            and content_length is not None
-            and int(content_length) > settings.modelops_max_json_body_bytes
-        ):
-            write_audit_event(
-                event_type="PAYLOAD_REJECTED",
-                actor_key=request.headers.get("x-api-key"),
-                route=request.url.path,
-                method=request.method,
-                status="failed",
-                reason="JSON request body exceeds the configured size limit.",
-                metadata={"limit_bytes": settings.modelops_max_json_body_bytes},
-            )
-            return JSONResponse(
-                status_code=413,
-                content={
-                    "detail": build_error_detail(
-                        error_code=ApiErrorCode.PAYLOAD_TOO_LARGE,
-                        message="JSON request body exceeds the configured size limit.",
-                        details={"limit_bytes": settings.modelops_max_json_body_bytes},
-                    )
-                },
-            )
-
-        return await call_next(request)
+    install_json_body_size_limit_middleware(
+        app,
+        max_bytes_provider=lambda: get_settings().modelops_max_json_body_bytes,
+    )
 
     install_request_timeout_middleware(
         app,

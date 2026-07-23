@@ -39,15 +39,17 @@ times out, and captures server output in a per-run log file. When a check fails,
 the log content is included in the failure message. Generated projects use a
 unique package identity so editable-install metadata cannot leak between runs.
 
-Run either workload locally:
+Run any supported workload locally:
 
 ```powershell
 python scripts/validate_generated_runtime.py --workload tabular
 python scripts/validate_generated_runtime.py --workload image
+python scripts/validate_generated_runtime.py --workload text
+python scripts/validate_generated_runtime.py --workload rag
 ```
 
-This is evidence that the two supported generated reference projects can start
-and serve real predictions in a clean Linux runner. It is not production
+This is evidence that the four supported generated reference workloads can
+start and serve their workload-specific requests in a clean Linux runner. It is not production
 deployment or capacity certification.
 
 Template v2 also renders a self-contained CI/CD workflow for each generated

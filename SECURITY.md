@@ -9,8 +9,8 @@ The latest release on the `main` branch is actively maintained and receives secu
 | Version | Supported |
 |---------|-----------|
 | main | ✅ |
-| v0.1.x | ✅ |
-| Older versions | ❌ |
+| v0.4.x | ✅ |
+| v0.1.x - v0.3.x | ❌ |
 
 ## Reporting a Vulnerability
 
