@@ -13,7 +13,7 @@ security certification.
 
 | ID | Category | Severity | Confidence | Affected location | Reachable entry point | Resolution and test |
 | --- | --- | --- | --- | --- | --- | --- |
-| SEC-001 | Dependency supply chain | High | High | `requirements.txt:60,122` | Documented full local installation | `GitPython==3.1.50` and `pyasn1==0.6.3` were vulnerable while CI resolved newer dependencies. Pinned patched releases in `68ffff1`; `test_documented_full_install_uses_patched_pip_audit_dependencies` prevents regression. |
+| SEC-001 | Dependency supply chain | High | High | `requirements.txt:63,122` | Documented full local installation | GitPython and pyasn1 pins required patching. GitPython is now `3.1.52` for `GHSA-rwj8-pgh3-r573`; pyasn1 remains `0.6.4`. `test_documented_full_install_uses_patched_pip_audit_dependencies` prevents regression. |
 | SEC-002 | Request-body DoS | Medium | High | legacy size middleware in `src/modelops/serving/app.py` | Chunked `/v1` JSON request | Replaced declared-header-only validation with stream-aware ASGI enforcement in `bc0af2e`; `tests/unit/test_request_size.py` proves rejection, audit event generation, and legacy-route boundary. |
 
 `pip-audit -r requirements.txt --ignore-vuln CVE-2025-69872` now completed with

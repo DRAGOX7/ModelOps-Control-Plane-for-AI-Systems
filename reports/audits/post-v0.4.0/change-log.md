@@ -2,7 +2,8 @@
 
 ## `68ffff1` Pin patched full-install dependencies
 
-- Updated the documented full-install GitPython and pyasn1 pins.
+- Updated the documented full-install GitPython and pyasn1 pins. GitPython was
+  then advanced to `3.1.52` for `GHSA-rwj8-pgh3-r573`.
 - Added a release-contract regression test.
 - Verified the requirements-file pip-audit result has no non-ignored finding.
 

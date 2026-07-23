@@ -10,7 +10,8 @@ were reviewed.
 
 The documented full install had an inconsistency with the clean CI resolver:
 `requirements.txt` pinned vulnerable GitPython and pyasn1 versions. Commit
-`68ffff1` pins `GitPython==3.1.51` and `pyasn1==0.6.4`.
+`68ffff1` originally pinned GitPython and pyasn1; the follow-up security fix
+pins `GitPython==3.1.52` and retains `pyasn1==0.6.4`.
 
 The requirements-file scan now reports no known vulnerabilities and one
 explicitly ignored finding. The only exception remains `CVE-2025-69872`; no new
