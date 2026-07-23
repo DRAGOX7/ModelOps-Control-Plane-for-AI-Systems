@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--version", default="0.4.0")
+    parser.add_argument("--version", default="0.4.1")
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
     output = args.output or Path(f"modelops-control-plane-v{args.version}-source.tar.gz")

@@ -2,6 +2,28 @@
 
 All notable changes to this project are documented here.
 
+## v0.4.1 - 2026-07-23
+
+### Security and Reliability
+
+- Upgraded GitPython to `3.1.52` to remediate `GHSA-rwj8-pgh3-r573`.
+- Upgraded pyasn1 to `0.6.4` in the full-install dependency set.
+- Enforced JSON request-size limits while the ASGI body stream is consumed, so
+  chunked requests cannot bypass the existing `413 PAYLOAD_TOO_LARGE` guard.
+
+### Release Engineering
+
+- Added regression coverage for streamed request limits and patched dependency
+  contracts.
+- Added post-v0.4.0 audit evidence and made the manual release workflow
+  version-input-driven for future maintenance releases.
+
+### Known Limitations
+
+- `CVE-2025-69872` in the DVC tooling dependency `diskcache==5.6.3` remains a
+  tracked no-fix exception and is not imported by the API runtime.
+- Remote staging and image signing still require external infrastructure.
+
 ## v0.4.0 - 2026-07-17
 
 ### Added

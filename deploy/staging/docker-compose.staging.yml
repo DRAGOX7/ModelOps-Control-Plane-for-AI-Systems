@@ -140,7 +140,7 @@ services:
       args:
         MODELOPS_GIT_SHA: ${MODELOPS_GIT_SHA:-unknown}
         MODELOPS_BUILD_DATE: ${MODELOPS_BUILD_DATE:-unknown}
-        MODELOPS_VERSION: ${MODELOPS_VERSION:-0.4.0}
+        MODELOPS_VERSION: ${MODELOPS_VERSION:-0.4.1}
     depends_on:
       postgres:
         condition: service_healthy

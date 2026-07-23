@@ -9,7 +9,7 @@
 
 A production-style MLOps portfolio project for training, registering, serving, batch
 scoring, monitoring, validating, and operating a breast cancer RandomForest
-classifier. Current release target: `v0.4.0`.
+classifier. Current release target: `v0.4.1`.
 
 ## Executive Summary
 
@@ -292,14 +292,13 @@ certificate issuer, or staging GitHub environment.
 ## Release Checklist
 
 See [docs/release-checklist.md](docs/release-checklist.md) for the historical
-validation checklist and [the v0.4.0 release checklist](docs/releases/v0.4.0-release-checklist.md)
-for the current release. Read the [release scope](docs/releases/v0.4.0-release-scope.md),
-[release notes](docs/releases/v0.4.0-release-notes.md), and
-[operational readiness matrix](docs/releases/v0.4.0-operational-readiness.md)
+validation checklist and [the v0.4.1 release checklist](docs/releases/v0.4.1-release-checklist.md)
+for the current release. Read the [release scope](docs/releases/v0.4.1-release-scope.md),
+[release notes](docs/releases/v0.4.1-release-notes.md), and
+[artifact inventory](docs/releases/v0.4.1-artifact-inventory.md)
 before tagging.
 
-The release package includes [artifact inventory](docs/releases/v0.4.0-artifact-inventory.md),
-[verification commands](docs/releases/v0.4.0-verification-commands.md), and
+The release package includes [verification commands](docs/releases/v0.4.1-verification-commands.md), and
 [release evidence validation](docs/releases/release-evidence.schema.json).
 
 Release evidence and supply-chain artifacts are documented in

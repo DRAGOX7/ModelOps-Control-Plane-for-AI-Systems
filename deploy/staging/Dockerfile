@@ -19,7 +19,7 @@ FROM ${MODELOPS_PYTHON_IMAGE} AS runtime
 
 ARG MODELOPS_GIT_SHA=unknown
 ARG MODELOPS_BUILD_DATE=unknown
-ARG MODELOPS_VERSION=0.4.0
+ARG MODELOPS_VERSION=0.4.1
 
 LABEL org.opencontainers.image.title="ModelOps Control Plane API" \
       org.opencontainers.image.version="$MODELOPS_VERSION" \
