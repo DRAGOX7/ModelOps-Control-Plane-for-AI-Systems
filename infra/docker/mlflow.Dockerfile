@@ -4,7 +4,8 @@ WORKDIR /app
 
 RUN python -m pip install --no-cache-dir --upgrade pip \
     && python -m pip install --no-cache-dir \
-        mlflow \
+        "mlflow==3.15.1" \
+        "cryptography==49.0.0" \
         boto3 \
         psycopg2-binary \
     && python -m pip install --no-cache-dir --upgrade --force-reinstall \

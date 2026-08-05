@@ -121,8 +121,55 @@ def test_trivy_staging_image_has_reporting_and_blocking_scans() -> None:
         "format": "table",
         "severity": "CRITICAL,HIGH",
         "ignore-unfixed": True,
+        "trivyignores": ".trivyignore.yaml",
         "exit-code": "1",
     }
+
+
+def test_trivy_vulnerability_scans_use_reviewed_expiring_exception() -> None:
+    workflow = yaml.safe_load(
+        (REPO_ROOT / ".github" / "workflows" / "ci.yml").read_text()
+    )
+    security_steps = workflow["jobs"]["security"]["steps"]
+
+    expected_scan_names = {
+        "Run Trivy filesystem scan",
+        "Run Trivy API image scan",
+        "Block on Trivy staging API image findings",
+        "Run Trivy MLflow image scan",
+    }
+
+    scans = [
+        step
+        for step in security_steps
+        if step.get("name") in expected_scan_names
+    ]
+
+    assert {step["name"] for step in scans} == expected_scan_names
+    assert all(
+        step["with"]["trivyignores"] == ".trivyignore.yaml"
+        for step in scans
+    )
+
+    report = next(
+        step
+        for step in security_steps
+        if step.get("name") == "Report Trivy staging API image scan"
+    )
+    assert "trivyignores" not in report["with"]
+
+    ignore_config = yaml.safe_load(
+        (REPO_ROOT / ".trivyignore.yaml").read_text(encoding="utf-8")
+    )
+    exceptions = ignore_config["vulnerabilities"]
+
+    assert len(exceptions) == 1
+    assert exceptions[0]["id"] == "CVE-2026-69247"
+    assert exceptions[0]["purls"] == [
+        "pkg:pypi/cryptography@49.0.0"
+    ]
+    assert str(exceptions[0]["expired_at"]) == "2026-08-31"
+    assert "cryptography 50.0.0" in exceptions[0]["statement"]
 
 
 def test_security_ci_uses_the_reviewed_pip_audit_gate() -> None:

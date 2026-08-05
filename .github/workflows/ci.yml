@@ -285,6 +285,7 @@ jobs:
           output: security-reports/trivy-fs-report.json
           severity: CRITICAL,HIGH
           ignore-unfixed: true
+          trivyignores: .trivyignore.yaml
           exit-code: "1"
 
       - name: Build API image for Trivy
@@ -298,6 +299,7 @@ jobs:
           output: security-reports/trivy-image-report.json
           severity: CRITICAL,HIGH
           ignore-unfixed: true
+          trivyignores: .trivyignore.yaml
           exit-code: "1"
 
       - name: Build staging images for security evidence
@@ -322,6 +324,7 @@ jobs:
           format: table
           severity: CRITICAL,HIGH
           ignore-unfixed: true
+          trivyignores: .trivyignore.yaml
           exit-code: "1"
 
       - name: Run Trivy MLflow image scan
@@ -332,6 +335,7 @@ jobs:
           output: security-reports/trivy-mlflow-report.json
           severity: CRITICAL,HIGH
           ignore-unfixed: true
+          trivyignores: .trivyignore.yaml
           exit-code: "1"
 
       - name: Generate Syft SBOM

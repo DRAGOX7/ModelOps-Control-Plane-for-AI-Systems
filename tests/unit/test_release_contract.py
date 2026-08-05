@@ -187,6 +187,16 @@ def test_documented_full_install_uses_patched_pip_audit_dependencies() -> None:
     assert "GitPython==3.1.57" not in requirements
     assert "GitPython==3.1.52" not in requirements
 
+    assert "cryptography==49.0.0" in requirements
+    assert "cryptography==48.0.1" not in requirements
+
+    assert "mlflow==3.15.1" in requirements
+    assert "mlflow-skinny==3.15.1" in requirements
+    assert "mlflow-tracing==3.15.1" in requirements
+
+    assert "scipy==1.17.1" in requirements
+    assert "scipy==1.18.0" not in requirements
+
     assert "pyasn1==0.6.4" in requirements
     assert "pyasn1==0.6.3" not in requirements
 
