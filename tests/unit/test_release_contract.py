@@ -218,11 +218,14 @@ def test_v040_release_records_remain_historical_and_template_version_is_independ
     post_release_audit = (ROOT / "docs" / "audits" / "v0.4.0-post-release-audit.md").read_text(
         encoding="utf-8"
     )
-    template_pyproject = (
-        ROOT / "templates" / "ai-modelops-template" / "project" / "pyproject.toml.jinja"
-    ).read_text(encoding="utf-8")
+    template_root = ROOT / "templates" / "ai-modelops-template"
+    template_answers = yaml.safe_load((template_root / "copier.yml").read_text(encoding="utf-8"))
+    template_pyproject = (template_root / "project" / "pyproject.toml.jinja").read_text(
+        encoding="utf-8"
+    )
 
     assert "v0.4.0" in historical_notes
     assert "v0.4.0" in post_release_audit
-    assert 'version = "0.1.0"' in template_pyproject
+    assert template_answers["project_version"]["default"] == "0.1.0"
+    assert 'version = "{{ project_version }}"' in template_pyproject
     assert "0.4.0" not in template_pyproject

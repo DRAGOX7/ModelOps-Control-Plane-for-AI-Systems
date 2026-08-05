@@ -11,6 +11,11 @@ project_slug:
   help: Repository or directory slug.
   default: ai-modelops-control-plane
 
+project_version:
+  type: str
+  help: Initial project version for generated metadata.
+  default: 0.1.0
+
 package_name:
   type: str
   help: Python package name. Use snake_case.

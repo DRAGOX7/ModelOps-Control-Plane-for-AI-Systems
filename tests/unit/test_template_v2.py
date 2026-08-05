@@ -131,6 +131,42 @@ def _supported_rag_answers() -> dict[str, str]:
     }
 
 
+def test_template_v2_renders_configurable_project_version(
+    tmp_path: Path,
+) -> None:
+    default_project = tmp_path / "generated-default-version"
+
+    default_result = _copy_template(
+        default_project,
+        **_supported_answers(),
+    )
+
+    assert default_result.returncode == 0, default_result.stderr + default_result.stdout
+
+    default_pyproject = tomllib.loads(
+        (default_project / "pyproject.toml").read_text(encoding="utf-8")
+    )
+    assert default_pyproject["project"]["version"] == "0.1.0"
+
+    custom_project = tmp_path / "generated-custom-version"
+    custom_answers = {
+        **_supported_answers(),
+        "project_version": "2.3.4",
+    }
+
+    custom_result = _copy_template(
+        custom_project,
+        **custom_answers,
+    )
+
+    assert custom_result.returncode == 0, custom_result.stderr + custom_result.stdout
+
+    custom_pyproject = tomllib.loads(
+        (custom_project / "pyproject.toml").read_text(encoding="utf-8")
+    )
+    assert custom_pyproject["project"]["version"] == "2.3.4"
+
+
 def test_template_v2_generates_supported_tabular_project(tmp_path: Path) -> None:
     project_dir = tmp_path / "generated"
 
