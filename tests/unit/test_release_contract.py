@@ -179,9 +179,24 @@ def test_release_filesystem_dependency_lock_uses_patched_pillow() -> None:
 def test_documented_full_install_uses_patched_pip_audit_dependencies() -> None:
     requirements = (ROOT / "requirements.txt").read_text(encoding="utf-8")
 
-    assert "GitPython==3.1.52" in requirements
-    assert "GitPython==3.1.51" not in requirements
-    assert "GitPython==3.1.50" not in requirements
+    assert "aiohttp==3.14.3" in requirements
+    assert "aiohttp==3.14.2" not in requirements
+    assert "aiohttp==3.14.1" not in requirements
+
+    assert "GitPython==3.1.58" in requirements
+    assert "GitPython==3.1.57" not in requirements
+    assert "GitPython==3.1.52" not in requirements
+
+    assert "cryptography==49.0.0" in requirements
+    assert "cryptography==48.0.1" not in requirements
+
+    assert "mlflow==3.15.1" in requirements
+    assert "mlflow-skinny==3.15.1" in requirements
+    assert "mlflow-tracing==3.15.1" in requirements
+
+    assert "scipy==1.17.1" in requirements
+    assert "scipy==1.18.0" not in requirements
+
     assert "pyasn1==0.6.4" in requirements
     assert "pyasn1==0.6.3" not in requirements
 

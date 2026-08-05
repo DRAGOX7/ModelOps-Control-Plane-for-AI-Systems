@@ -1,0 +1,11 @@
+vulnerabilities:
+  - id: CVE-2026-69247
+    purls:
+      - pkg:pypi/cryptography@49.0.0
+    expired_at: 2026-08-31
+    statement: >-
+      MLflow 3.15.1 currently requires cryptography<50, while this
+      vulnerability is fixed only in cryptography 50.0.0. Repository
+      code has no direct calls to the affected PKCS#7 EnvelopedData
+      decryption APIs. Remove this exception as soon as MLflow allows
+      cryptography 50.

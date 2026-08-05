@@ -85,6 +85,24 @@ def test_active_workflow_actions_are_pinned_to_commit_shas() -> None:
                 )
 
 
+def test_runtime_images_remove_pip_build_tooling() -> None:
+    expected_counts = {
+        "infra/docker/api.Dockerfile": 1,
+        "infra/docker/mlflow.Dockerfile": 1,
+        "deploy/staging/Dockerfile": 2,
+    }
+
+    pip_absent_check = "importlib.util.find_spec('pip') is None"
+    setuptools_check = "importlib.metadata.version('setuptools') == '83.0.0'"
+
+    for relative_path, expected_count in expected_counts.items():
+        dockerfile = (REPO_ROOT / relative_path).read_text(encoding="utf-8")
+
+        assert dockerfile.count("python -m pip uninstall -y pip") == expected_count
+        assert dockerfile.count(pip_absent_check) == expected_count
+        assert dockerfile.count(setuptools_check) == expected_count
+
+
 def test_trivy_staging_image_has_reporting_and_blocking_scans() -> None:
     workflow = yaml.safe_load((REPO_ROOT / ".github" / "workflows" / "ci.yml").read_text())
     security_steps = workflow["jobs"]["security"]["steps"]
@@ -121,8 +139,40 @@ def test_trivy_staging_image_has_reporting_and_blocking_scans() -> None:
         "format": "table",
         "severity": "CRITICAL,HIGH",
         "ignore-unfixed": True,
+        "trivyignores": ".trivyignore.yaml",
         "exit-code": "1",
     }
+
+
+def test_trivy_vulnerability_scans_use_reviewed_expiring_exception() -> None:
+    workflow = yaml.safe_load((REPO_ROOT / ".github" / "workflows" / "ci.yml").read_text())
+    security_steps = workflow["jobs"]["security"]["steps"]
+
+    expected_scan_names = {
+        "Run Trivy filesystem scan",
+        "Run Trivy API image scan",
+        "Block on Trivy staging API image findings",
+        "Run Trivy MLflow image scan",
+    }
+
+    scans = [step for step in security_steps if step.get("name") in expected_scan_names]
+
+    assert {step["name"] for step in scans} == expected_scan_names
+    assert all(step["with"]["trivyignores"] == ".trivyignore.yaml" for step in scans)
+
+    report = next(
+        step for step in security_steps if step.get("name") == "Report Trivy staging API image scan"
+    )
+    assert "trivyignores" not in report["with"]
+
+    ignore_config = yaml.safe_load((REPO_ROOT / ".trivyignore.yaml").read_text(encoding="utf-8"))
+    exceptions = ignore_config["vulnerabilities"]
+
+    assert len(exceptions) == 1
+    assert exceptions[0]["id"] == "CVE-2026-69247"
+    assert exceptions[0]["purls"] == ["pkg:pypi/cryptography@49.0.0"]
+    assert str(exceptions[0]["expired_at"]) == "2026-08-31"
+    assert "cryptography 50.0.0" in exceptions[0]["statement"]
 
 
 def test_security_ci_uses_the_reviewed_pip_audit_gate() -> None:
@@ -133,6 +183,7 @@ def test_security_ci_uses_the_reviewed_pip_audit_gate() -> None:
 
     assert "scripts/run_pip_audit_gate.py" in run_command
     assert "--ignore-vuln CVE-2025-69872" in run_command
+    assert "--ignore-vuln PYSEC-2026-3552" in run_command
     assert "|| true" not in run_command
     assert "pip-audit \\" not in run_command
 
@@ -171,7 +222,10 @@ def test_packaging_bootstrap_pins_patched_setuptools_in_ci_and_templates() -> No
             encoding="utf-8"
         )
     )
-    assert [entry["id"] for entry in exceptions["exceptions"]] == ["CVE-2025-69872"]
+    assert [entry["id"] for entry in exceptions["exceptions"]] == [
+        "CVE-2025-69872",
+        "PYSEC-2026-3552",
+    ]
 
     workflow_text = (REPO_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
     assert "setuptools==79.0.1" not in workflow_text
