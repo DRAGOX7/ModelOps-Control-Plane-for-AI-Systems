@@ -85,6 +85,24 @@ def test_active_workflow_actions_are_pinned_to_commit_shas() -> None:
                 )
 
 
+def test_runtime_images_remove_pip_build_tooling() -> None:
+    expected_counts = {
+        "infra/docker/api.Dockerfile": 1,
+        "infra/docker/mlflow.Dockerfile": 1,
+        "deploy/staging/Dockerfile": 2,
+    }
+
+    pip_absent_check = "importlib.util.find_spec('pip') is None"
+    setuptools_check = "importlib.metadata.version('setuptools') == '83.0.0'"
+
+    for relative_path, expected_count in expected_counts.items():
+        dockerfile = (REPO_ROOT / relative_path).read_text(encoding="utf-8")
+
+        assert dockerfile.count("python -m pip uninstall -y pip") == expected_count
+        assert dockerfile.count(pip_absent_check) == expected_count
+        assert dockerfile.count(setuptools_check) == expected_count
+
+
 def test_trivy_staging_image_has_reporting_and_blocking_scans() -> None:
     workflow = yaml.safe_load((REPO_ROOT / ".github" / "workflows" / "ci.yml").read_text())
     security_steps = workflow["jobs"]["security"]["steps"]

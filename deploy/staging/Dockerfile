@@ -13,7 +13,9 @@ COPY scripts/bootstrap_identity.py ./scripts/bootstrap_identity.py
 RUN python -m pip install --upgrade pip \
     && python -m pip install --no-cache-dir --upgrade --force-reinstall "setuptools==83.0.0" \
     && pip install --no-cache-dir -r requirements-api.txt \
-    && pip install --no-cache-dir --no-deps .
+    && pip install --no-cache-dir --no-deps . \
+    && python -m pip uninstall -y pip \
+    && python -c "import importlib.util, importlib.metadata; assert importlib.util.find_spec('pip') is None; assert importlib.metadata.version('setuptools') == '83.0.0'"
 
 FROM ${MODELOPS_PYTHON_IMAGE} AS runtime
 
@@ -33,6 +35,8 @@ ENV VIRTUAL_ENV=/opt/venv \
     PYTHONPATH=/app/src
 
 RUN python -m pip install --no-cache-dir --upgrade --force-reinstall "setuptools==83.0.0" \
+    && python -m pip uninstall -y pip \
+    && python -c "import importlib.util, importlib.metadata; assert importlib.util.find_spec('pip') is None; assert importlib.metadata.version('setuptools') == '83.0.0'" \
     && groupadd --system --gid 10001 modelops \
     && useradd --system --uid 10001 --gid 10001 --create-home --home-dir /home/modelops modelops \
     && mkdir -p /app/reports /app/data /tmp \

@@ -13,7 +13,9 @@ RUN python -m pip install --upgrade pip \
     && pip install --no-cache-dir -r requirements-api.txt \
     && pip install --no-cache-dir -e . \
     && python -m pip install --no-cache-dir --upgrade "wheel>=0.46.2" "jaraco.context>=6.1.0" \
-    && python -m pip install --no-cache-dir --upgrade --force-reinstall "setuptools==83.0.0"
+    && python -m pip install --no-cache-dir --upgrade --force-reinstall "setuptools==83.0.0" \
+    && python -m pip uninstall -y pip \
+    && python -c "import importlib.util, importlib.metadata; assert importlib.util.find_spec('pip') is None; assert importlib.metadata.version('setuptools') == '83.0.0'"
 
 EXPOSE 8000
 
