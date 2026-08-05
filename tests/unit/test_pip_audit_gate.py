@@ -190,5 +190,8 @@ def test_gate_requires_exact_reviewed_exception_set(tmp_path: Path) -> None:
         )
 
 
-def test_version_controlled_exception_record_has_only_the_reviewed_cve() -> None:
-    assert gate.load_exception_records(gate.DEFAULT_EXCEPTIONS_PATH) == {"CVE-2025-69872"}
+def test_version_controlled_exception_record_has_only_reviewed_findings() -> None:
+    assert gate.load_exception_records(gate.DEFAULT_EXCEPTIONS_PATH) == {
+        "CVE-2025-69872",
+        "PYSEC-2026-3552",
+    }

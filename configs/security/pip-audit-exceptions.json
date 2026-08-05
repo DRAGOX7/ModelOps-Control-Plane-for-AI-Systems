@@ -7,6 +7,14 @@
       "mitigation": "Keep the exception limited to this CVE, monitor DVC and diskcache releases, and fail the gate for every remaining finding.",
       "owner": "ModelOps Control Plane maintainers",
       "review_by": "2026-10-31"
+    },
+    {
+      "id": "PYSEC-2026-3552",
+      "package": "cryptography",
+      "justification": "MLflow 3.15.1 requires cryptography>=43,<50, while PYSEC-2026-3552 is fixed only in cryptography 50.0.0. No patched version currently satisfies MLflow's dependency constraint.",
+      "mitigation": "The control plane does not call the affected PKCS#7 EnvelopedData decryption APIs. Keep that path disabled, monitor MLflow dependency metadata, and remove this exception immediately when cryptography 50 becomes compatible.",
+      "owner": "ModelOps Control Plane maintainers",
+      "review_by": "2026-08-31"
     }
   ]
 }

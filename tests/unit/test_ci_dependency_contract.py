@@ -133,6 +133,7 @@ def test_security_ci_uses_the_reviewed_pip_audit_gate() -> None:
 
     assert "scripts/run_pip_audit_gate.py" in run_command
     assert "--ignore-vuln CVE-2025-69872" in run_command
+    assert "--ignore-vuln PYSEC-2026-3552" in run_command
     assert "|| true" not in run_command
     assert "pip-audit \\" not in run_command
 
@@ -171,7 +172,10 @@ def test_packaging_bootstrap_pins_patched_setuptools_in_ci_and_templates() -> No
             encoding="utf-8"
         )
     )
-    assert [entry["id"] for entry in exceptions["exceptions"]] == ["CVE-2025-69872"]
+    assert [entry["id"] for entry in exceptions["exceptions"]] == [
+        "CVE-2025-69872",
+        "PYSEC-2026-3552",
+    ]
 
     workflow_text = (REPO_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
     assert "setuptools==79.0.1" not in workflow_text
